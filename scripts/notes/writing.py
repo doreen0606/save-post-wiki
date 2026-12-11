@@ -1,0 +1,159 @@
+from scripts.notes.evidence import attach
+from scripts.notes.note_tags import normalize_tag
+from scripts.models.telemetry import report
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from scripts.storage.library import ROOT, RULES, Library, atomic, clean_name, digest, encode, passed
+
+
+def groups(lib, examples=True):
+    by_topic=defaultdict(list)
+    for src,d,_ in lib.rows():
+        if d and (examples or not src['example']):
+            by_topic[d['topic']].append({'source':attach(src),'classification':d})
+    return by_topic
+
+
+def draft_role(lib, role, topics, feedback=None):
+    inputs=[]
+    for topic, entries in topics.items():
+        by_anchor=defaultdict(list)
+        for entry in entries: by_anchor[entry['classification']['anchor']].append(entry)
+        for anchor,parts in by_anchor.items():
+            expected='inspire' if parts[0]['classification']['intent']=='靈感' else 'learn'
+            if role==expected:
+                inputs.append({'topic':topic,'anchor':anchor,'materials':parts})
+    if not inputs: return {}
+    items=lib.infer(role,{'sections':inputs,'feedback':feedback or {}})
+    expected={i['anchor'] for i in inputs}
+    if len(items)!=len(expected) or {i['anchor'] for i in items}!=expected:
+        raise ValueError('Writer did not return each section exactly once')
+    for i in items:
+        checks=i.get('feedback')
+        if isinstance(checks,list) and all(isinstance(v,str) for v in checks):
+            i['feedback']='\n'.join('- '+v for v in checks)
+        if not isinstance(i.get('tools'),list) or not all(isinstance(v,str) for v in i['tools']):
+            raise ValueError('Tools must be a list of names.')
+        if not all(isinstance(i.get(k),str) and i[k].strip() for k in ['heading','summary','feedback']) or not all(isinstance(i.get(k),list) and i[k] and all(isinstance(v,str) for v in i[k]) for k in ['points','tags']):
+            raise ValueError('Invalid writer output')
+    return {i['anchor']:i for i in items}
+
+
+def render(topic,entries,sections,overview=None):
+    by_anchor=defaultdict(list)
+    for e in entries: by_anchor[e['classification']['anchor']].append(e)
+    tags=sorted({norm for a in by_anchor for tag in sections[a]['tags'] if (norm:=normalize_tag(tag))})
+    intents=sorted({e['classification']['intent'] for e in entries})
+    media=sorted({{'threads':'Threads','x':'X','linkedin':'LinkedIn','example':'校準示例'}.get(e['source']['id'].split(':')[0], '手動匯入') for e in entries})
+    tools=sorted({v for a in by_anchor for v in sections[a].get('tools',[]) if isinstance(v,str) and v.strip()})
+    exclude={normalize_tag(v).casefold() for v in intents+media+tools}
+    tags=[v for v in tags if v.casefold() not in exclude]
+    out=['---','intent: '+encode(intents),'media: '+encode(media),'tool: '+encode(tools),'tags: '+encode(tags),'---','# '+topic,'']
+    if overview:
+        out+=['## 摘要與最佳建議','',overview,'']
+    if len(by_anchor)>1:
+        out+=['**本篇目錄**','']
+        out += ['- [[#'+sections[a]['heading']+']]' for a in by_anchor]+['']
+    for a,parts in by_anchor.items():
+        d=parts[0]['classification']; w=sections[a]; creative=d['intent']=='靈感'
+        out+=['## '+w['heading'],'',*( [w['summary'],''] if overview!=w['summary'] else [] ),'**'+('值得留意的細節' if creative else '重點學習')+'**','']
+        out+=['- '+p for p in w['points']]
+        out+=['','**AI 反饋**','',w.get('feedback') or w.get('next',''),'']
+        for e in parts:
+            s=e['source']
+            out+=['來源：['+(s['author'] or '原文')+']('+s['url']+') · '+s['coverage']+' · '+s['date']]
+        out+=['','^s-'+digest(a)[:12],'']
+
+    return '\n'.join(out)
+
+
+def make_preview(lib, repair=False):
+    topics=groups(lib)
+    if not topics: raise ValueError('No classified material.')
+    prior=lib.get('preview',{})
+    feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
+    versions={r:[lib.routes[r],(ROOT/RULES[r]).read_text()] for r in ('learn','inspire','synthesize','grade')}
+    user_feedback=lib.get('writing_feedback',{})
+    signatures={t:digest([es,versions,user_feedback.get(t,[])]) for t,es in topics.items()}
+    selected={t:es for t,es in topics.items() if t in feedback or signatures[t]!=prior.get('signatures',{}).get(t)}
+    if not selected and prior.get('fingerprint')==fingerprint(lib): return prior
+    sections=dict(prior.get('sections',{}))
+    grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
+    abstracts=dict(prior.get('abstracts',{}))
+    drafts={t:v for t,v in prior.get('drafts',{}).items() if t in topics}
+    def produce(entry):
+        topic,materials=entry
+        child=Library(lib.path)
+        try:
+            written={}
+            note_feedback={'reader':user_feedback.get(topic,[]),'grader':feedback.get(topic)}
+            for role in ['learn','inspire']:
+                written.update(draft_role(child,role,{topic:materials},note_feedback))
+            item,=child.infer('synthesize',{'topic':topic,'sections':written})
+            overview=item['overview']
+            draft=render(topic,materials,written,overview)
+            grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]})
+            if grade['topic']!=topic: raise ValueError('Unexpected grade topic')
+            return topic,written,overview,draft,grade
+        finally: child.db.close()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for topic,written,overview,draft,grade in pool.map(produce,selected.items()):
+            sections.update(written)
+            abstracts[topic]=overview
+            drafts[topic]=draft
+            grades[topic]=grade
+    if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
+    preview={'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    with lib.db:
+        lib.put('preview',preview)
+        lib.put('draft_pending',False)
+    export_preview(lib)
+    return preview
+
+def fingerprint(lib):
+    return digest([(s,d) for s,d,_ in lib.rows()])
+
+def export_preview(lib):
+    p=lib.get('preview')
+    folder=Path(lib.get('review_dir',str(lib.path/'review')))
+    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐筆核對原文、用途與收錄位置，最後核准整批試稿。','',
+         '| 編號 | 分類 | 主題筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
+    details=[]
+    for n,(s,d,c) in enumerate(lib.rows(),1):
+        if not d: continue
+        t=d['topic']; name=clean_name(t); g=p['grades'][t]
+        heading=p['sections'][d['anchor']]['heading']
+        out.append(f"| {n} | {d['intent']} | [[{name}#{heading}|{t}・{heading}]] | {sum(g['scores'])}/100 | {'已確認' if c else '待確認'} |")
+        original=lib.db.execute('select initial from source where id=?',(s['id'],)).fetchone()[0]
+        import json
+        original=json.loads(original)
+        details += [f"## {n}．{t}",'','來源 ID：`'+s['id']+'`','','初判：'+original['intent']+'／'+original['topic'],'','目前判定：'+d['intent']+'／'+d['topic'],'',d['reason'],'','判定依據：'+d['evidence'],'',
+                    '原文（'+s['coverage']+'）：','',*['> '+l for l in s['text'].splitlines()],'',
+                    '評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：'+'、'.join(map(str,g['scores'])),'','評分意見：'+g['issue'],'','評分依據：'+str(g['evidence']),'','[原文連結]('+s['url']+')','']
+    files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}
+    files['Evidence/模型用量.md']=report(lib)
+    files['Evidence/開始驗收.md']='\n'.join(out+['']+details)
+    previous=lib.get('review_files',{})
+    for name,h in previous.items():
+        stale=folder/name
+        if name not in files and stale.is_file() and digest(stale.read_text())==h:
+            archive=lib.path/'review-history'/h/name
+            archive.parent.mkdir(parents=True,exist_ok=True)
+            stale.replace(archive)
+    for legacy_name in ('開始驗收.md','模型用量.md'):
+        legacy=folder/legacy_name
+        if legacy.is_file():
+            # Preserve edited legacy reports without leaving ambiguous Obsidian targets.
+            archive=lib.path/'review-history'/digest(legacy.read_text())/legacy_name
+            archive.parent.mkdir(parents=True,exist_ok=True)
+            legacy.replace(archive)
+    for name,data in files.items(): atomic(folder/name,data)
+    with lib.db: lib.put('review_files',{k:digest(v) for k,v in files.items()})
+    return folder/'Evidence'/'開始驗收.md'
+
+def indexes(topics):
+    ix=defaultdict(set)
+    for t,entries in topics.items():
+        for e in entries: ix[e['classification']['index']].add(t)
+    return {'索引-'+clean_name(i)+'.md':'# '+i+'\n\n'+'\n'.join('- [['+clean_name(t)+'|'+t+']]' for t in sorted(ts))+'\n' for i,ts in ix.items()}

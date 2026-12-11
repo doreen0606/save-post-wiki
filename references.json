@@ -1,0 +1,62 @@
+[
+  {
+    "terms": [
+      "ntfy"
+    ],
+    "references": [
+      {
+        "finding": "ntfy accepts messages via HTTP PUT or POST to a topic.",
+        "url": "https://docs.ntfy.sh/publish/",
+        "verified": "2026-12-09"
+      },
+      {
+        "finding": "Subscribers can receive messages using a JSON stream or SSE. This validates transport feasibility only.",
+        "url": "https://docs.ntfy.sh/subscribe/api/",
+        "verified": "2026-12-09"
+      }
+    ]
+  },
+  {
+    "terms": [
+      "子程序直接繼承",
+      "subprocess"
+    ],
+    "references": [
+      {
+        "finding": "A child process inherits the current environment by default. Passing env explicitly supplies the child environment instead.",
+        "url": "https://docs.python.org/3/library/subprocess.html",
+        "verified": "2026-12-09"
+      }
+    ]
+  },
+  {
+    "terms": [
+      "Google Maps",
+      "Google map"
+    ],
+    "references": [
+      {
+        "finding": "Google documents hosted MCP and REST, places, routes and place IDs; Essentials and Pro have different options.",
+        "url": "https://developers.google.com/maps/ai/maps-experience-agent-tools",
+        "verified": "2026-12-09"
+      }
+    ]
+  },
+  {
+    "terms": [
+      "Playwright"
+    ],
+    "references": [
+      {
+        "finding": "Playwright supports auto-retrying locator assertions.",
+        "url": "https://playwright.dev/docs/test-assertions",
+        "verified": "2026-12-09"
+      },
+      {
+        "finding": "Playwright MCP supports browser interaction and snapshots.",
+        "url": "https://playwright.dev/docs/getting-started-mcp",
+        "verified": "2026-12-09"
+      }
+    ]
+  }
+]
