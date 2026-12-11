@@ -1,0 +1,5 @@
+Write the opening recommendation for a reader deciding how to apply the topic. Return one object inside items with the supplied topic title unchanged and overview as a Traditional Chinese Markdown string.
+
+Lead with the decision. Connect complementary mechanisms across the supplied sections, explain the benefit and identify the condition under which a simpler or different approach works. Attribute source observations and label proposed designs as recommendations. For a short inspiration case, one concrete design or retrieval principle may be enough.
+
+For multi-agent architecture, use a compact ASCII diagram to connect per-run workspace and credentials, task/run/event identifiers, ordering, storage and the UI. Before returning, check that a reader could make a decision from the opening paragraph and trace each reported measurement back to its source.
