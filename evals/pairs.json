@@ -1,0 +1,26 @@
+[
+  {
+    "case": "distinct reusable prompts",
+    "a": "介面提示詞：「卡片滑入後讓標題淡入。」",
+    "b": "介面提示詞：「錄音開始時讓圓環擴張。」",
+    "expected": "same-topic-distinct-sections"
+  },
+  {
+    "case": "similar vocabulary with different use",
+    "a": "介面提示詞：「卡片滑入後讓標題淡入。」",
+    "b": "我收藏這張卡片設計是因為漸層配色，很想用在下張海報。",
+    "expected": "separate-primary-topics"
+  },
+  {
+    "case": "duplicate artwork",
+    "a": "分享安創作的《藍窗》海報，以兩個藍色色塊呈現窗影。",
+    "b": "轉發安的《藍窗》海報，用兩個藍色色塊呈現窗影。",
+    "expected": "same-section-two-sources"
+  },
+  {
+    "case": "prompt mentioned versus prompt supplied for the same interface purpose",
+    "a": "想做錄音介面時，我會回來看這個聲波動畫的節奏；作品頁提到有提示詞。",
+    "b": "做錄音介面時可以重用這段提示詞：「音量升高時讓聲波加寬，靜音時回到水平線。」",
+    "expected": "same-topic-distinct-sections"
+  }
+]
