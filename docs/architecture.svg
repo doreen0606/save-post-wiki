@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="690" viewBox="0 0 1040 690" role="img" aria-labelledby="title desc"><title id="title">SavePostWiki system architecture</title><desc id="desc">Read across the capture row, then down through the editorial pipeline and across the human review row. SQLite stores state and receipts.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" fill="#54697b"/></marker></defs><rect width="1040" height="690" fill="#f7f9fb"/><g font-family="Helvetica,Arial,sans-serif">
+<text x="36" y="53" fill="#21364b" font-size="37" font-weight="700">SavePostWiki</text>
+<text x="36" y="84" fill="#21364b" font-size="20" font-weight="400">Local CLI architecture  /  From a saved post to an approved topic note</text>
+<text x="36" y="131" fill="#176f89" font-size="15" font-weight="700">01    SOURCE CAPTURE</text>
+<text x="36" y="320" fill="#54429c" font-size="15" font-weight="700">02    MODEL-ASSISTED EDITING</text>
+<text x="36" y="509" fill="#147159" font-size="15" font-weight="700">03    REVIEW AND PUBLICATION</text>
+<rect x="36" y="150" width="268" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="37" y="163" width="4" height="69" fill="#2a7c96"/>
+<text x="53" y="180" fill="#21364b" font-size="20" font-weight="700">Sources</text>
+<text x="53" y="205" fill="#21364b" font-size="15" font-weight="400">Threads saved feed · X bookmarks</text>
+<text x="53" y="226" fill="#21364b" font-size="15" font-weight="400">CSV exports, including LinkedIn</text>
+<rect x="365" y="150" width="276" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="366" y="163" width="4" height="69" fill="#2a7c96"/>
+<text x="382" y="180" fill="#21364b" font-size="20" font-weight="700">Python collectors</text>
+<text x="382" y="205" fill="#21364b" font-size="15" font-weight="400">Playwright DOM · HTTP · CSV</text>
+<text x="382" y="226" fill="#21364b" font-size="15" font-weight="400">Normalize IDs and thread coverage</text>
+<rect x="705" y="150" width="299" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="706" y="163" width="4" height="69" fill="#2a7c96"/>
+<text x="722" y="180" fill="#21364b" font-size="20" font-weight="700">Private SQLite workspace</text>
+<text x="722" y="205" fill="#21364b" font-size="15" font-weight="400">Sources, revisions and checkpoints</text>
+<text x="722" y="226" fill="#21364b" font-size="15" font-weight="400">Decisions, previews, cache and audit</text>
+<path d="M305 199H360" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M642 199H700" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="705" y="339" width="299" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="706" y="352" width="4" height="69" fill="#7362ae"/>
+<text x="722" y="369" fill="#21364b" font-size="20" font-weight="700">Classify</text>
+<text x="722" y="394" fill="#21364b" font-size="15" font-weight="400">Select intent, topic and section</text>
+<text x="722" y="415" fill="#21364b" font-size="15" font-weight="400">Validate the supporting excerpt</text>
+<rect x="365" y="339" width="276" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="366" y="352" width="4" height="69" fill="#7362ae"/>
+<text x="382" y="369" fill="#21364b" font-size="20" font-weight="700">Write and synthesize</text>
+<text x="382" y="394" fill="#21364b" font-size="15" font-weight="400">Route by learning or inspiration</text>
+<text x="382" y="415" fill="#21364b" font-size="15" font-weight="400">Combine sections into one overview</text>
+<rect x="36" y="339" width="268" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="37" y="352" width="4" height="69" fill="#7362ae"/>
+<text x="53" y="369" fill="#21364b" font-size="20" font-weight="700">Render and grade</text>
+<text x="53" y="394" fill="#21364b" font-size="15" font-weight="400">Python renders Markdown</text>
+<text x="53" y="415" fill="#21364b" font-size="15" font-weight="400">Grader compares draft to sources</text>
+<path d="M854 249V333" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M704 388H647" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M364 388H311" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="36" y="528" width="268" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="37" y="541" width="4" height="69" fill="#30816b"/>
+<text x="53" y="558" fill="#21364b" font-size="20" font-weight="700">Private preview</text>
+<text x="53" y="583" fill="#21364b" font-size="15" font-weight="400">Topic drafts and Evidence reports</text>
+<text x="53" y="604" fill="#21364b" font-size="15" font-weight="400">Scores, source text and usage</text>
+<rect x="365" y="528" width="276" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="366" y="541" width="4" height="69" fill="#30816b"/>
+<text x="382" y="558" fill="#21364b" font-size="20" font-weight="700">Human review</text>
+<text x="382" y="583" fill="#21364b" font-size="15" font-weight="400">Confirm each item or revise</text>
+<text x="382" y="604" fill="#21364b" font-size="15" font-weight="400">Approve a current, passing batch</text>
+<rect x="705" y="528" width="299" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="706" y="541" width="4" height="69" fill="#30816b"/>
+<text x="722" y="558" fill="#21364b" font-size="20" font-weight="700">Obsidian vault</text>
+<text x="722" y="583" fill="#21364b" font-size="15" font-weight="400">Approved topic Markdown</text>
+<text x="722" y="604" fill="#21364b" font-size="15" font-weight="400">Preserve edits on conflict</text>
+<path d="M170 438V521" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M305 577H360" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M642 577H700" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M504 527V443" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="517" y="482" fill="#21364b" font-size="14" font-weight="400">Feedback / repair</text>
+<text x="36" y="663" fill="#21364b" font-size="15" font-weight="400">Model calls use versioned instructions and configured CLI routes. Each workspace retains its own decisions and receipts.</text>
+</g></svg>
