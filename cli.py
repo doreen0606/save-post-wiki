@@ -47,7 +47,7 @@ def guided_review(lib):
         if not pending: break
         n,s,d=pending[0]
         print(f"\n第 {n} 筆　{d['intent']}／{d['topic']}\n{s['text']}\n\n歸類理由：{d['reason']}")
-        answer=input('Enter 確認，e 修改，q 儲存離開：').strip().lower()
+        answer=input('? 等待人工審閱：Enter 確認，e 修改，q 儲存離開：').strip().lower()
         if answer=='q': return
         if answer=='e':
             target=input('主題（Enter 沿用）：').strip()
@@ -198,7 +198,9 @@ def main():
                 lib.db.execute('update source set confirmed=0'); lib.put('calibrating',True)
             print('已開啟重新校準，使用 review 查看素材。')
         elif args.command in ('review','repair'):
-            lib.classify(); make_preview(lib,args.command=='repair'); print(export_preview(lib))
+            lib.classify()
+            make_preview(lib,args.command=='repair')
+            print('預覽已就緒，請開啟驗收頁審閱：', export_preview(lib))
         elif args.command=='feedback':
             rows=lib.rows()
             if not 1<=args.number<=len(rows): raise ValueError('Invalid row number')

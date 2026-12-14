@@ -33,7 +33,7 @@ def generate(role, payload, routes):
                    '--effort', effort, '-p', prompt, '--output-format', 'json']
         else:
             raise ValueError('Unknown provider: ' + provider)
-        with model_wait(role, model):
+        with model_wait(role, model, payload):
             result = subprocess.run(cmd, cwd=tmp, input=prompt if provider=='codex' else None,
                                     capture_output=True, text=True, timeout=420)
         try:
