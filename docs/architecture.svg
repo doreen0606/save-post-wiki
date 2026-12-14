@@ -1,54 +1,289 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="690" viewBox="0 0 1040 690" role="img" aria-labelledby="title desc"><title id="title">SavePostWiki system architecture</title><desc id="desc">Read across the capture row, then down through the editorial pipeline and across the human review row. SQLite stores state and receipts.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" fill="#54697b"/></marker></defs><rect width="1040" height="690" fill="#f7f9fb"/><g font-family="Helvetica,Arial,sans-serif">
-<text x="36" y="53" fill="#21364b" font-size="37" font-weight="700">SavePostWiki</text>
-<text x="36" y="84" fill="#21364b" font-size="20" font-weight="400">Local CLI architecture  /  From a saved post to an approved topic note</text>
-<text x="36" y="131" fill="#176f89" font-size="15" font-weight="700">01    SOURCE CAPTURE</text>
-<text x="36" y="320" fill="#54429c" font-size="15" font-weight="700">02    MODEL-ASSISTED EDITING</text>
-<text x="36" y="509" fill="#147159" font-size="15" font-weight="700">03    REVIEW AND PUBLICATION</text>
-<rect x="36" y="150" width="268" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="37" y="163" width="4" height="69" fill="#2a7c96"/>
-<text x="53" y="180" fill="#21364b" font-size="20" font-weight="700">Sources</text>
-<text x="53" y="205" fill="#21364b" font-size="15" font-weight="400">Threads saved feed · X bookmarks</text>
-<text x="53" y="226" fill="#21364b" font-size="15" font-weight="400">CSV exports, including LinkedIn</text>
-<rect x="365" y="150" width="276" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="366" y="163" width="4" height="69" fill="#2a7c96"/>
-<text x="382" y="180" fill="#21364b" font-size="20" font-weight="700">Python collectors</text>
-<text x="382" y="205" fill="#21364b" font-size="15" font-weight="400">Playwright DOM · HTTP · CSV</text>
-<text x="382" y="226" fill="#21364b" font-size="15" font-weight="400">Normalize IDs and thread coverage</text>
-<rect x="705" y="150" width="299" height="98" rx="9" fill="white" stroke="#2a7c96"/><rect x="706" y="163" width="4" height="69" fill="#2a7c96"/>
-<text x="722" y="180" fill="#21364b" font-size="20" font-weight="700">Private SQLite workspace</text>
-<text x="722" y="205" fill="#21364b" font-size="15" font-weight="400">Sources, revisions and checkpoints</text>
-<text x="722" y="226" fill="#21364b" font-size="15" font-weight="400">Decisions, previews, cache and audit</text>
-<path d="M305 199H360" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M642 199H700" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="705" y="339" width="299" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="706" y="352" width="4" height="69" fill="#7362ae"/>
-<text x="722" y="369" fill="#21364b" font-size="20" font-weight="700">Classify</text>
-<text x="722" y="394" fill="#21364b" font-size="15" font-weight="400">Select intent, topic and section</text>
-<text x="722" y="415" fill="#21364b" font-size="15" font-weight="400">Validate the supporting excerpt</text>
-<rect x="365" y="339" width="276" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="366" y="352" width="4" height="69" fill="#7362ae"/>
-<text x="382" y="369" fill="#21364b" font-size="20" font-weight="700">Write and synthesize</text>
-<text x="382" y="394" fill="#21364b" font-size="15" font-weight="400">Route by learning or inspiration</text>
-<text x="382" y="415" fill="#21364b" font-size="15" font-weight="400">Combine sections into one overview</text>
-<rect x="36" y="339" width="268" height="98" rx="9" fill="white" stroke="#7362ae"/><rect x="37" y="352" width="4" height="69" fill="#7362ae"/>
-<text x="53" y="369" fill="#21364b" font-size="20" font-weight="700">Render and grade</text>
-<text x="53" y="394" fill="#21364b" font-size="15" font-weight="400">Python renders Markdown</text>
-<text x="53" y="415" fill="#21364b" font-size="15" font-weight="400">Grader compares draft to sources</text>
-<path d="M854 249V333" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M704 388H647" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M364 388H311" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="36" y="528" width="268" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="37" y="541" width="4" height="69" fill="#30816b"/>
-<text x="53" y="558" fill="#21364b" font-size="20" font-weight="700">Private preview</text>
-<text x="53" y="583" fill="#21364b" font-size="15" font-weight="400">Topic drafts and Evidence reports</text>
-<text x="53" y="604" fill="#21364b" font-size="15" font-weight="400">Scores, source text and usage</text>
-<rect x="365" y="528" width="276" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="366" y="541" width="4" height="69" fill="#30816b"/>
-<text x="382" y="558" fill="#21364b" font-size="20" font-weight="700">Human review</text>
-<text x="382" y="583" fill="#21364b" font-size="15" font-weight="400">Confirm each item or revise</text>
-<text x="382" y="604" fill="#21364b" font-size="15" font-weight="400">Approve a current, passing batch</text>
-<rect x="705" y="528" width="299" height="98" rx="9" fill="white" stroke="#30816b"/><rect x="706" y="541" width="4" height="69" fill="#30816b"/>
-<text x="722" y="558" fill="#21364b" font-size="20" font-weight="700">Obsidian vault</text>
-<text x="722" y="583" fill="#21364b" font-size="15" font-weight="400">Approved topic Markdown</text>
-<text x="722" y="604" fill="#21364b" font-size="15" font-weight="400">Preserve edits on conflict</text>
-<path d="M170 438V521" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M305 577H360" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M642 577H700" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M504 527V443" stroke="#54697b" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<text x="517" y="482" fill="#21364b" font-size="14" font-weight="400">Feedback / repair</text>
-<text x="36" y="663" fill="#21364b" font-size="15" font-weight="400">Model calls use versioned instructions and configured CLI routes. Each workspace retains its own decisions and receipts.</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 992 2016" width="992" height="2016" role="img" aria-labelledby="title desc"><title id="title">SavePostWiki runtime architecture</title><desc id="desc">Sequence diagram following a dashboard bookmark through capture, SQLite persistence, model classification, drafting, reader feedback and publication. Arrows identify the participants in each transfer.</desc>
+<rect x="0" y="0" width="992" height="2016" rx="0" fill="#fcfaf6"/>
+<rect x="0" y="0" width="992" height="151" rx="0" fill="#132f40"/>
+<text x="30" y="53" font-family="Helvetica,Arial,sans-serif" font-size="38" font-weight="700" fill="#ffffff" text-anchor="start">From bookmark to published note</text>
+<text x="31" y="88" font-family="Helvetica,Arial,sans-serif" font-size="21" font-weight="400" fill="#b2d7cf" text-anchor="start">SavePostWiki  /  Runtime architecture</text>
+<text x="31" y="123" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#e2eaf0" text-anchor="start">Read downward. Each arrow points from the sender to the receiver.</text>
+<rect x="18" y="168" width="956" height="67" rx="7" fill="#e1f1ed"/>
+<text x="31" y="197" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#006b63" text-anchor="start">1   Capture the saved thread</text>
+<text x="31" y="221" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">setup selects the workspace. sync collects bookmarks; calibrate labels optional samples.</text>
+<text x="31" y="261" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
+<text x="574" y="261" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
+<text x="665" y="261" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
+<text x="756" y="261" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">SQLite</text>
+<text x="847" y="261" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Model CLI</text>
+<text x="938" y="261" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
+<rect x="19" y="272" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="295" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Read saved cards and eligible replies</text>
+<text x="31" y="317" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">threads_pages() / read_detail()</text>
+<path d="M574 272 L574 329" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 272 L665 329" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 272 L756 329" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 272 L847 329" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 272 L938 329" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M574 301 L665 301" stroke="#006b63" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 301l-10 -6v12z" fill="#006b63"/>
+<circle cx="574" cy="301" r="4" fill="#006b63"/>
+<rect x="19" y="329" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="352" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Compare the merged source with the stored object</text>
+<text x="31" y="374" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">source.id + source.data</text>
+<path d="M574 329 L574 386" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 329 L665 386" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 329 L756 386" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 329 L847 386" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 329 L938 386" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 358 L665 358" stroke="#006b63" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 358l10 -6v12z" fill="#006b63"/>
+<circle cx="756" cy="358" r="4" fill="#006b63"/>
+<rect x="19" y="386" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="409" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">On change, save a snapshot and reset confirmation</text>
+<text x="31" y="431" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">revision(id, hash, data)  |  source.confirmed = 0</text>
+<path d="M574 386 L574 443" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 386 L665 443" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 386 L756 443" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 386 L847 443" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 386 L938 443" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 415 L756 415" stroke="#006b63" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 415l-10 -6v12z" fill="#006b63"/>
+<circle cx="665" cy="415" r="4" fill="#006b63"/>
+<rect x="19" y="443" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="466" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Commit the scan position only after completion</text>
+<text x="31" y="488" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">settings[checkpoint:&lt;platform&gt;:&lt;account&gt;] + audit</text>
+<path d="M574 443 L574 500" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 443 L665 500" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 443 L756 500" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 443 L847 500" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 443 L938 500" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 472 L756 472" stroke="#006b63" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 472l-10 -6v12z" fill="#006b63"/>
+<circle cx="665" cy="472" r="4" fill="#006b63"/>
+<rect x="18" y="514" width="956" height="67" rx="7" fill="#ede9f7"/>
+<text x="31" y="543" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#59469a" text-anchor="start">2   Choose a topic and section</text>
+<text x="31" y="567" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">Python retrieves candidate assignments. The classifier can reuse a topic or propose one.</text>
+<text x="31" y="607" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
+<text x="574" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
+<text x="665" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
+<text x="756" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">SQLite</text>
+<text x="847" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Model CLI</text>
+<text x="938" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
+<rect x="19" y="618" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="641" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Read prior decisions, explicit rules and examples</text>
+<text x="31" y="663" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">Library.classify()  |  source.decision + settings.rules</text>
+<path d="M574 618 L574 675" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 618 L665 675" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 618 L756 675" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 618 L847 675" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 618 L938 675" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 647 L665 647" stroke="#59469a" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 647l10 -6v12z" fill="#59469a"/>
+<circle cx="756" cy="647" r="4" fill="#59469a"/>
+<rect x="19" y="675" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="698" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Rank by shared character pairs; retain up to five</text>
+<text x="31" y="720" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">lowercase → remove whitespace → bigram intersection</text>
+<path d="M574 675 L574 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 675 L665 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 675 L756 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 675 L847 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 675 L938 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 695h22v18h-22" fill="none" stroke="#59469a" stroke-width="3"/>
+<path d="M665 713l10 -6v12z" fill="#59469a"/>
+<circle cx="665" cy="695" r="4" fill="#59469a"/>
+<rect x="19" y="732" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="755" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Look up the exact request before calling a model</text>
+<text x="31" y="777" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">cache.key = SHA-256(role, route, rules, payload)</text>
+<path d="M574 732 L574 789" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 732 L665 789" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 732 L756 789" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 732 L847 789" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 732 L938 789" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 761 L756 761" stroke="#59469a" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 761l-10 -6v12z" fill="#59469a"/>
+<circle cx="665" cy="761" r="4" fill="#59469a"/>
+<rect x="19" y="789" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="812" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">On a miss, send sources, candidates and preferences</text>
+<text x="31" y="834" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">generate()  |  Codex stdin or agy prompt argument</text>
+<path d="M574 789 L574 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 789 L665 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 789 L756 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 789 L847 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 789 L938 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 818 L847 818" stroke="#59469a" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M847 818l-10 -6v12z" fill="#59469a"/>
+<circle cx="665" cy="818" r="4" fill="#59469a"/>
+<rect x="19" y="846" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="869" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Parse returned items; cache result and log receipt</text>
+<text x="31" y="891" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">Library.infer()  |  cache.result + audit.model_call</text>
+<path d="M574 846 L574 903" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 846 L665 903" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 846 L756 903" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 846 L847 903" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 846 L938 903" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 875 L665 875" stroke="#59469a" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 875l10 -6v12z" fill="#59469a"/>
+<circle cx="847" cy="875" r="4" fill="#59469a"/>
+<rect x="19" y="903" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="926" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Validate IDs, quoted evidence and section anchor</text>
+<text x="31" y="948" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">classify()  |  write decision, fill initial once</text>
+<path d="M574 903 L574 960" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 903 L665 960" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 903 L756 960" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 903 L847 960" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 903 L938 960" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 932 L756 932" stroke="#59469a" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 932l-10 -6v12z" fill="#59469a"/>
+<circle cx="665" cy="932" r="4" fill="#59469a"/>
+<rect x="18" y="974" width="956" height="67" rx="7" fill="#e2edf5"/>
+<text x="31" y="1003" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#255f8b" text-anchor="start">3   Generate and grade the topic note</text>
+<text x="31" y="1027" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">One section describes the dashboard. The whole topic receives an overview and a grade.</text>
+<text x="31" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
+<text x="574" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
+<text x="665" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
+<text x="756" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">SQLite</text>
+<text x="847" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Model CLI</text>
+<text x="938" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
+<rect x="19" y="1078" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Attach dated ntfy findings; group by topic and anchor</text>
+<text x="31" y="1123" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">references.json → attach() → groups() → draft_role()</text>
+<path d="M574 1078 L574 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1078 L665 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1078 L756 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1078 L847 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1078 L938 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1107 L665 1107" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 1107l10 -6v12z" fill="#255f8b"/>
+<circle cx="938" cy="1107" r="4" fill="#255f8b"/>
+<rect x="19" y="1135" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1158" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Select the learning or inspiration writer by intent</text>
+<text x="31" y="1180" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">sections + materials + feedback → structured sections</text>
+<path d="M574 1135 L574 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1135 L665 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1135 L756 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1135 L847 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1135 L938 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1164 L847 1164" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M847 1164l-10 -6v12z" fill="#255f8b"/>
+<circle cx="665" cy="1164" r="4" fill="#255f8b"/>
+<rect x="19" y="1192" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1215" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Synthesize sections, then render the note in Python</text>
+<text x="31" y="1237" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">overview + section points + source URLs → Markdown</text>
+<path d="M574 1192 L574 1249" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1192 L665 1249" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1192 L756 1249" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1192 L847 1249" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1192 L938 1249" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1221 L665 1221" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 1221l10 -6v12z" fill="#255f8b"/>
+<circle cx="847" cy="1221" r="4" fill="#255f8b"/>
+<rect x="19" y="1249" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1272" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Grade the draft against its source materials</text>
+<text x="31" y="1294" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">grade request: topic + materials + rendered draft</text>
+<path d="M574 1249 L574 1306" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1249 L665 1306" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1249 L756 1306" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1249 L847 1306" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1249 L938 1306" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1278 L847 1278" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M847 1278l-10 -6v12z" fill="#255f8b"/>
+<circle cx="665" cy="1278" r="4" fill="#255f8b"/>
+<rect x="19" y="1306" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1329" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Save sections, overview, draft, grades and signatures</text>
+<text x="31" y="1351" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">settings.preview  |  clear draft_pending</text>
+<path d="M574 1306 L574 1363" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1306 L665 1363" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1306 L756 1363" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1306 L847 1363" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1306 L938 1363" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1335 L756 1335" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 1335l-10 -6v12z" fill="#255f8b"/>
+<circle cx="665" cy="1335" r="4" fill="#255f8b"/>
+<rect x="19" y="1363" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1386" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Export private Markdown and the review reports</text>
+<text x="31" y="1408" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">export_preview()  |  track hashes in review_files</text>
+<path d="M574 1363 L574 1420" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1363 L665 1420" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1363 L756 1420" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1363 L847 1420" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1363 L938 1420" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1392 L938 1392" stroke="#255f8b" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M938 1392l-10 -6v12z" fill="#255f8b"/>
+<circle cx="665" cy="1392" r="4" fill="#255f8b"/>
+<rect x="18" y="1434" width="956" height="67" rx="7" fill="#f6ebda"/>
+<text x="31" y="1463" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#895019" text-anchor="start">4   Review, revise and publish</text>
+<text x="31" y="1487" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">review inspects saved drafts; review --restart reopens collection confirmations.</text>
+<text x="31" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
+<text x="574" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
+<text x="665" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
+<text x="756" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">SQLite</text>
+<text x="847" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Model CLI</text>
+<text x="938" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
+<rect x="19" y="1538" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1561" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Confirm or move the post; optionally save a rule</text>
+<text x="31" y="1583" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">decide() → decision + confirmed + audit; optional rules</text>
+<path d="M574 1538 L574 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1538 L665 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1538 L756 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1538 L847 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1538 L938 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1567 L756 1567" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 1567l-10 -6v12z" fill="#895019"/>
+<circle cx="665" cy="1567" r="4" fill="#895019"/>
+<rect x="19" y="1595" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1618" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Keep comments until approval or mark persistent</text>
+<text x="31" y="1640" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">feedback [--persistent] → topic comments + draft_pending</text>
+<path d="M574 1595 L574 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1595 L665 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1595 L756 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1595 L847 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1595 L938 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1624 L756 1624" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 1624l-10 -6v12z" fill="#895019"/>
+<circle cx="665" cy="1624" r="4" fill="#895019"/>
+<rect x="19" y="1652" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1675" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">revise rewrites; revise --failed includes failed grades</text>
+<text x="31" y="1697" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">make_preview() → writer feedback → regenerate topic</text>
+<path d="M574 1652 L574 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1652 L665 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1652 L756 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1652 L847 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1652 L938 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1681 L665 1681" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 1681l10 -6v12z" fill="#895019"/>
+<circle cx="756" cy="1681" r="4" fill="#895019"/>
+<rect x="19" y="1709" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1732" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Check confirmations, fingerprint, grades and pending flag</text>
+<text x="31" y="1754" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">approve() reads rows, preview and destination manifest</text>
+<path d="M574 1709 L574 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1709 L665 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1709 L756 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1709 L847 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1709 L938 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1738 L665 1738" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M665 1738l10 -6v12z" fill="#895019"/>
+<circle cx="756" cy="1738" r="4" fill="#895019"/>
+<rect x="19" y="1766" width="954" height="57" rx="0" fill="#ffffff"/>
+<text x="31" y="1789" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Compare target file hashes; write or divert conflicts</text>
+<text x="31" y="1811" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">approve() → atomic() per Markdown file</text>
+<path d="M574 1766 L574 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1766 L665 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1766 L756 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1766 L847 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1766 L938 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1795 L938 1795" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M938 1795l-10 -6v12z" fill="#895019"/>
+<circle cx="665" cy="1795" r="4" fill="#895019"/>
+<rect x="19" y="1823" width="954" height="57" rx="0" fill="#f5f5f1"/>
+<text x="31" y="1846" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Record published hashes after successful file writes</text>
+<text x="31" y="1868" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">published:&lt;destination&gt; + audit.approved</text>
+<path d="M574 1823 L574 1880" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1823 L665 1880" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M756 1823 L756 1880" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M847 1823 L847 1880" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M938 1823 L938 1880" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
+<path d="M665 1852 L756 1852" stroke="#895019" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<path d="M756 1852l-10 -6v12z" fill="#895019"/>
+<circle cx="665" cy="1852" r="4" fill="#895019"/>
+<rect x="18" y="1894" width="956" height="94" rx="7" fill="#132f40"/>
+<text x="32" y="1925" font-family="Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="start">What carries forward?</text>
+<text x="32" y="1951" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#e3eee9" text-anchor="start">Decisions, confirmed examples and explicit rules can change later classification inputs.</text>
+<text x="32" y="1974" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="400" fill="#e3eee9" text-anchor="start">Topic feedback changes writing inputs. A matching cache key reuses the previous answer.</text>
+</svg>
