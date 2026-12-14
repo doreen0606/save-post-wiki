@@ -83,7 +83,7 @@ def pages(lib,args,full=False):
 def sync(lib,args):
     if not lib.has_preferences() and not args.yes:
         while True:
-            choice = input('尚無個人分類偏好。輸入 yes 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
+            choice = input('尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
             if choice in ('yes', 'y'):
                 break
             if choice in ('c', 'calibrate'):

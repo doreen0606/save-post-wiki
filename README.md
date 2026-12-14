@@ -26,7 +26,7 @@ Confirm or edit up to ten distinct sources with text. CSV columns are url,author
 
 ### 3. Sync bookmarks and generate drafts
 
-Without preferences, sync asks for yes to proceed, c to start calibration, or q to quit. After calibration, run sync again. For unattended consent use python3 cli.py sync --yes. Each subsequent sync uses the last successful platform/account checkpoint.
+Without preferences, sync asks for `y` to proceed, c to start calibration, or q to quit. After calibration, run sync again. For unattended consent use python3 cli.py sync --yes. Each subsequent sync uses the last successful platform/account checkpoint.
 
 | Platform | Full command | Prerequisite |
 |---|---|---|
