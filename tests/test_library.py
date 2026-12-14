@@ -58,7 +58,12 @@ class TrainerTests(unittest.TestCase):
 
     def test_gate_and_interrupted_sync(self):
         args=SimpleNamespace(platform='threads',account='p',full=False)
-        with patch('cli.onboard') as trainer: sync(self.lib,args); trainer.assert_called_once()
+        args.yes=False
+        args.csv=None
+        with patch('builtins.input',return_value='c'), patch('cli.calibrate') as trainer:
+            sync(self.lib,args)
+            trainer.assert_called_once()
+        args.yes=True
         with self.lib.db:self.lib.put('active',True); self.lib.put('checkpoint:threads:p',['old'])
         def failed():
             yield [dict(self.rows[0],id='new')],None
@@ -89,7 +94,7 @@ class TrainerTests(unittest.TestCase):
         self.assertEqual(numbered_chain(root,[card(99,'a','unrelated\n1 / 2')]),[])
 
     def test_first_full_and_incremental_stop(self):
-        args=SimpleNamespace(platform='threads',account='local',full=False)
+        args=SimpleNamespace(platform='threads',account='local',full=False,csv=None,yes=True)
         with self.lib.db: self.lib.put('active',True)
         first=self.rows[:2]
         new=dict(self.rows[2],id='new-post')

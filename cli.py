@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Local saved-post onboarding and incremental collection."""
+"""Collect bookmarks, calibrate preferences, review drafts and publish."""
 import argparse
 from contextlib import closing
 import fcntl
-from itertools import islice
+from tempfile import NamedTemporaryFile
 import json
 import os
 from pathlib import Path
@@ -18,37 +18,37 @@ def examples(n):
     for i,(_,raw) in enumerate(json.loads((ROOT/'examples.json').read_text())[:n],1):
         yield {'id':f'example:{i}','text':raw,'author':'校準示例','url':'#example-'+str(i),'coverage':'公開合成示例','date':'','example':True}
 
-def onboard(lib,args):
-    if not lib.rows():
-        progress.info("→ 準備首批校準來源（最多十筆）")
-        if args.csv:
-            rows=list(islice(read_csv(args.csv,args.platform,args.account),10))
-        elif args.platform in ('threads','x') and args.connect:
-            rows=[]
-            with closing(pages(lib,args)) as iterator:
-                for batch,end in iterator:
-                    rows.extend(batch[:10-len(rows)])
-                    if len(rows)==10 or end: break
-        else:
-            rows=[]
-        uniq={s['id']:s for s in rows if s['text']}
-        lib.add([*uniq.values(),*examples(10-len(uniq))])
-        progress.info("✓ 已保存首批：%d 筆收藏、%d 筆示例", len(uniq), 10-len(uniq))
-    lib.classify()
-    p=make_preview(lib)
-    print('逐筆審閱：',export_preview(lib))
-    print('每筆使用 decide 編號，確認完後使用 approve --vault 路徑。')
-    if sys.stdin.isatty(): guided_review(lib)
+def calibrate(lib, args):
+    """Store training sources separately from the collection and its drafts."""
+    pending = [s for s,d,c in lib.rows(training=True) if not c]
+    if not pending or args.csv:
+        samples = {}
+        with closing(pages(lib, args, full=True)) as batches:
+            for batch, end in batches:
+                for source in batch:
+                    if source['text']:
+                        sample = dict(source, id='training:' + source['id'], training=True)
+                        samples[sample['id']] = sample
+                    if len(samples) == 10:
+                        break
+                if len(samples) == 10 or end:
+                    break
+        lib.add(samples.values())
+        print(f'校準樣本：{len(samples)} 筆。樣本只用於分類偏好。')
+    lib.classify(training=True)
+    guided_review(lib, training=True)
 
-def guided_review(lib):
-    print('完整試稿：',export_preview(lib))
+
+def guided_review(lib, training=False):
     while True:
-        pending=[(n,s,d) for n,(s,d,c) in enumerate(lib.rows(),1) if d and not c]
+        pending=[(n,s,d) for n,(s,d,c) in enumerate(lib.rows(training=training),1) if d and not c]
         if not pending: break
         n,s,d=pending[0]
         print(f"\n第 {n} 筆　{d['intent']}／{d['topic']}\n{s['text']}\n\n歸類理由：{d['reason']}")
         answer=input('? 等待人工審閱：Enter 確認，e 修改，q 儲存離開：').strip().lower()
-        if answer=='q': return
+        if answer=='q':
+            print('進度已保存。')
+            return
         if answer=='e':
             target=input('主題（Enter 沿用）：').strip()
             intent=input('用途〔學習／靈感〕（Enter 沿用）：').strip()
@@ -56,29 +56,40 @@ def guided_review(lib):
             ix=input('索引（Enter 沿用）：').strip()
             anchor=input('若要共用段落，輸入目標來源 ID（Enter 略過）：').strip()
             rule=input('只在你希望推廣成個人偏好時輸入規則：').strip()
-            lib.decide(s['id'],target,intent,ix,anchor,rule)
-        elif not answer: lib.decide(s['id'])
-    make_preview(lib)
-    print('十筆分類確認完成，請閱讀整批預覽：',export_preview(lib))
-    if input('輸入「核准」發布，或 Enter 保留草稿：').strip()=='核准':
-        vault=input('Obsidian vault 路徑：').strip()
-        if vault: approve(lib,Path(vault).expanduser())
+            lib.decide(s['id'],target,intent,ix,anchor,rule,training=training)
+        elif not answer: lib.decide(s['id'],training=training)
+        else:
+            print('請按 Enter，或輸入 e / q。')
+    if training:
+        print('校準審閱結束。使用 sync 擷取正式收藏。')
+    else:
+        print('來源審閱結束。若已改判請執行 revise，核對預覽後可執行 approve。')
 
-def pages(lib,args):
+def pages(lib,args,full=False):
+    if args.csv:
+        def csv_page():
+            with closing(read_csv(args.csv,args.platform,args.account)) as rows:
+                yield rows, 'complete'
+        return csv_page()
     if args.platform=='threads':
-        known=set() if args.full or not lib.get('checkpoint:threads:'+args.account) else {s['id'] for s,_,_ in lib.rows() if not s.get('retry_detail')}
+        known=set() if full or args.full or not lib.get('checkpoint:threads:'+args.account) else {s['id'] for s,_,_ in lib.rows() if not s.get('retry_detail')}
         return threads_pages(lib.path/('browser-'+digest(args.account)[:16]),args.account,known)
     if args.platform=='x':
         token=os.environ.get('X_USER_TOKEN')
         if not token or args.account=='local': raise ValueError('Set X_USER_TOKEN and supply the X user ID via --account.')
         return x_pages(token,args.account)
-    if not args.csv: raise ValueError('LinkedIn requires --csv with url, author, date, text columns.')
-    return iter([(list(read_csv(args.csv,'linkedin',args.account)),'complete')])
+    raise ValueError('LinkedIn 需要 --csv，欄位為 url、author、date、text。')
 
 def sync(lib,args):
-    if not lib.get('active') or lib.get('calibrating'):
-        print('此工作區須完成首次校準或核准目前的校準版本。')
-        return onboard(lib,args)
+    if not lib.has_preferences() and not args.yes:
+        while True:
+            choice = input('尚無個人分類偏好。輸入 yes 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
+            if choice in ('yes', 'y'):
+                break
+            if choice in ('c', 'calibrate'):
+                return calibrate(lib, args)
+            if choice == 'q':
+                return
     key='checkpoint:'+args.platform+':'+args.account
     previous=lib.get(key,[])
     known={s['id'] for s,_,_ in lib.rows()}
@@ -92,7 +103,7 @@ def sync(lib,args):
                 if s['id'] in seen: continue
                 seen.add(s['id']); encountered.append(s['id'])
                 old_count=old_count+1 if s['id'] in known else 0
-                if s['id'] not in known or not previous or args.full or args.platform=='linkedin' or s['id'] in partial:
+                if s['id'] not in known or not previous or args.full or args.csv or s['id'] in partial:
                     added+=len(lib.add([s]))
             if batch:
                 progress.info("→ 已掃描 %d 筆，新增或更新 %d 筆", len(seen), added)
@@ -109,13 +120,16 @@ def sync(lib,args):
     missing=[s['id'] for s,_,_ in lib.rows() if not s['text']]
     if missing: print('待補原文：',', '.join(missing))
     lib.classify()
+    if not groups(lib):
+        print('目前沒有可產生預覽的來源。')
+        return
     make_preview(lib)
     print('更新預覽：',export_preview(lib))
 
 def approve(lib,vault):
     p=lib.get('preview',{})
     rows=lib.rows()
-    if lib.get('draft_pending') or len(rows)<10 or not all(c for s,d,c in rows if s['text']) or fingerprint(lib)!=p.get('fingerprint'):
+    if lib.get('draft_pending') or not any(d and not s['example'] for s,d,_ in rows) or not all(c for s,d,c in rows if s['text']) or fingerprint(lib)!=p.get('fingerprint'):
         raise ValueError('先逐筆確認並更新預覽，再核准整批。')
     if not all(passed(g) for g in p['grades'].values()):
         raise ValueError('仍有未通過評分的主題，請先修稿。')
@@ -142,7 +156,8 @@ def approve(lib,vault):
     with lib.db:
         lib.put('published:'+str(dest),{k:digest(v) for k,v in files.items()})
         lib.put('vault',str(vault))
-        lib.put('active',True); lib.put('calibrating',False)
+        lib.put('one_time_feedback',{})
+        lib.put('preview',dict(p,applied_feedback={}))
         lib.audit('approved',{'fingerprint':p['fingerprint'],'rules':lib.get('rules',[]),'destination':str(dest)})
     print('核准完成：',dest)
 
@@ -162,62 +177,104 @@ def metrics(lib):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--workspace',type=Path,default=Path.home()/'.save-post-wiki')
+    parser.add_argument('--workspace',type=Path,help='僅本次使用的工作區路徑')
     commands=parser.add_subparsers(dest='command')
-    for cmd in ['onboard','sync']:
-        p=commands.add_parser(cmd)
-        p.add_argument('--csv',type=Path)
+    setup=commands.add_parser('setup',help='設定預設工作區及發布目的地')
+    setup.add_argument('--vault',type=Path)
+    for cmd in ['calibrate','sync']:
+        p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
+        p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
         p.add_argument('--platform',choices=['threads','x','linkedin'],default='threads')
         p.add_argument('--account',default='local')
-        p.add_argument('--connect',action='store_true'); p.add_argument('--full',action='store_true')
-    p=commands.add_parser('feedback'); p.add_argument('number',type=int); p.add_argument('comment')
-    p=commands.add_parser('decide'); p.add_argument('number',type=int); p.add_argument('--topic')
+        p.set_defaults(full=False)
+        if cmd=='sync':
+            p.add_argument('--full',action='store_true')
+            p.add_argument('--yes',action='store_true',help='同意在未校準時直接同步')
+    p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
+    p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
     p.add_argument('--intent',choices=['學習','靈感']); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
-    for name in ['calibrate','review','repair','metrics','usage']: commands.add_parser(name)
-    commands.add_parser('approve').add_argument('--vault',required=True,type=Path)
+    for name in ['metrics','usage']: commands.add_parser(name)
+    commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
+    commands.add_parser('revise',help='依變更重寫並評分').add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
+    commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
     args=parser.parse_args()
     if not args.command:
-        args.command='onboard'; args.csv=None; args.platform='threads'; args.account='local'; args.full=False; args.connect=False
-        if sys.stdin.isatty():
-            answer=input('首次校準：輸入收藏 CSV 路徑，或按 Enter 使用十筆公開示例：').strip()
-            if answer: args.csv=Path(answer).expanduser()
+        parser.print_help()
+        return
+    config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
+    default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
+    workspace = args.workspace or default
+    if args.command == 'setup' and args.workspace is None and sys.stdin.isatty():
+        workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
     enable_progress()
-    lib=Library(args.workspace)
+    lib=Library(workspace.expanduser())
+    print(f'工作區：{lib.path}',file=sys.stderr)
     with (lib.path/'workspace.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if args.command=='onboard': onboard(lib,args)
+        if args.command=='setup':
+            vault = args.vault
+            if vault is None and sys.stdin.isatty():
+                answer = input('Obsidian 筆記庫路徑（Enter 沿用或略過）：').strip()
+                vault = Path(answer) if answer else None
+            if vault:
+                with lib.db: lib.put('vault',str(vault.expanduser().resolve()))
+            config.parent.mkdir(parents=True,exist_ok=True)
+            with NamedTemporaryFile(mode='w',dir=config.parent,delete=False) as handle:
+                handle.write(str(lib.path))
+            Path(handle.name).replace(config)
+            print('預設工作區已儲存。輸出語言：繁體中文。')
+        elif args.command=='calibrate': calibrate(lib,args)
         elif args.command=='sync': sync(lib,args)
         elif args.command=='decide':
             rows=lib.rows()
-            if not 1<=args.number<=len(rows): raise ValueError('Invalid row number')
+            if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
+                raise ValueError('請從驗收頁選擇已有分類的來源編號。')
             lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.index,args.anchor,args.rule)
-            if lib.get('preview',{}).get('fingerprint')==fingerprint(lib): export_preview(lib)
-            else: print('分類已更新。完成修改後使用 review 重新產生預覽。')
-        elif args.command=='calibrate':
-            with lib.db:
-                lib.db.execute('update source set confirmed=0'); lib.put('calibrating',True)
-            print('已開啟重新校準，使用 review 查看素材。')
-        elif args.command in ('review','repair'):
+            if lib.get('preview') and lib.get('preview',{}).get('fingerprint')==fingerprint(lib): export_preview(lib)
+            else: print('分類已更新。完成修改後使用 revise 重新產生預覽。')
+        elif args.command=='review':
+            if args.restart:
+                with lib.db:
+                    lib.db.execute("update source set confirmed=0 where coalesce(json_extract(data,'$.training'),0)=0")
+                print('已重開所有正式來源的人工審閱。')
+            preview = lib.get('preview',{})
+            if preview and preview.get('fingerprint')==fingerprint(lib):
+                print('驗收頁：',export_preview(lib))
+            else:
+                print('預覽尚未生成或分類已變更，請執行 revise。')
+            if lib.get('draft_pending'):
+                print('舊預覽尚未套用改稿意見，請執行 revise。')
+            if sys.stdin.isatty():
+                guided_review(lib)
+                if preview and preview.get('fingerprint')==fingerprint(lib):
+                    export_preview(lib)
+        elif args.command=='revise':
             lib.classify()
-            make_preview(lib,args.command=='repair')
-            print('預覽已就緒，請開啟驗收頁審閱：', export_preview(lib))
+            make_preview(lib,args.failed)
+            print('預覽已就緒：',export_preview(lib))
         elif args.command=='feedback':
             rows=lib.rows()
-            if not 1<=args.number<=len(rows): raise ValueError('Invalid row number')
+            if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
+                raise ValueError('請從驗收頁選擇已有分類的來源編號。')
             topic=rows[args.number-1][1]['topic']
-            feedback=lib.get('writing_feedback',{})
+            key='writing_feedback' if args.persistent else 'one_time_feedback'
+            feedback=lib.get(key,{})
             feedback.setdefault(topic,[]).append(args.comment)
             with lib.db:
-                lib.put('writing_feedback',feedback)
+                lib.put(key,feedback)
                 lib.put('draft_pending',True)
-                lib.audit('writing_feedback',{'topic':topic,'comment':args.comment})
-            print('已記錄寫作回饋，使用 review 重新出稿。')
+                lib.audit('writing_feedback',{'topic':topic,'comment':args.comment,'persistent':args.persistent})
+            print('已記錄寫作回饋，使用 revise 重新出稿。')
         elif args.command=='usage':
             from scripts.models.telemetry import report
             print(report(lib))
         elif args.command=='metrics': metrics(lib)
-        elif args.command=='approve': approve(lib,args.vault)
+        elif args.command=='approve':
+            vault=args.vault or lib.get('vault')
+            if not vault: raise ValueError('請用 --vault 指定 Obsidian 筆記庫，或先執行 setup。')
+            approve(lib,Path(vault).expanduser())
 
 if __name__=='__main__':
     try: main()
+    except EOFError: sys.exit('需要互動輸入；無人值守同步可使用 sync --yes。')
     except (RuntimeError,ValueError,OSError) as exc: sys.exit(str(exc))

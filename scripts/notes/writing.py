@@ -76,8 +76,9 @@ def make_preview(lib, repair=False):
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
     versions={r:[lib.routes[r],(ROOT/RULES[r]).read_text()] for r in ('learn','inspire','synthesize','grade')}
     user_feedback=lib.get('writing_feedback',{})
+    temporary=lib.get('one_time_feedback',{})
     signatures={t:digest([es,versions,user_feedback.get(t,[])]) for t,es in topics.items()}
-    selected={t:es for t,es in topics.items() if t in feedback or signatures[t]!=prior.get('signatures',{}).get(t)}
+    selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
     if not selected and prior.get('fingerprint')==fingerprint(lib):
         progress.info("✓ 預覽已是最新版本")
         return prior
@@ -91,7 +92,7 @@ def make_preview(lib, repair=False):
         child=Library(lib.path)
         try:
             written={}
-            note_feedback={'reader':user_feedback.get(topic,[]),'grader':feedback.get(topic)}
+            note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
             for role in ['learn','inspire']:
                 written.update(draft_role(child,role,{topic:materials},note_feedback))
             item,=child.infer('synthesize',{'topic':topic,'sections':written})
@@ -111,7 +112,7 @@ def make_preview(lib, repair=False):
             completed += 1
             progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
     if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
-    preview={'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    preview={'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
         lib.put('draft_pending',False)

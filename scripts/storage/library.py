@@ -65,11 +65,28 @@ class Library:
                 if current and not self.db.execute("select 1 from audit where kind='decision' and json_extract(data,'$.after.id')=? and json_extract(data,'$.before')!=json_extract(data,'$.after')",(r['id'],)).fetchone():
                     self.db.execute('update source set decision=null where id=?',(r['id'],))
                 self.db.execute('insert into source(id,data) values (?,?) on conflict(id) do update set data=excluded.data,confirmed=0',(r['id'],encode(r)))
+                if not current and not r.get('training'):
+                    sample = self.db.execute('select decision from source where id=? and confirmed=1',
+                                             ('training:'+r['id'],)).fetchone()
+                    if sample and sample[0]:
+                        decision = json.loads(sample[0])
+                        if decision['anchor']==decision['id'] and decision['evidence'] in r['text']:
+                            decision.update(id=r['id'], anchor=r['id'])
+                            self.db.execute('update source set initial=?, decision=? where id=?',
+                                            (encode(decision),encode(decision),r['id']))
                 changed.append(r['id'])
         return changed
 
-    def rows(self):
-        return [(json.loads(s),json.loads(d) if d else None,c) for s,d,c in self.db.execute('select data,decision,confirmed from source order by rowid')]
+    def rows(self, training=False):
+        query = """select data,decision,confirmed from source
+                   where coalesce(json_extract(data,'$.training'),0)=? order by rowid"""
+        return [(json.loads(s),json.loads(d) if d else None,c)
+                for s,d,c in self.db.execute(query,(training,))]
+
+    def has_preferences(self):
+        return bool(self.get('rules',[]) or self.db.execute(
+            'select 1 from source where confirmed=1 and decision is not null limit 1'
+        ).fetchone())
 
     def infer(self,role,payload):
         key=digest([role,self.routes[role],(ROOT/RULES[role]).read_text(),payload])
@@ -88,12 +105,12 @@ class Library:
             self.db.execute('insert or replace into cache values (?,?,?,?,?)',(key,role,encode(self.routes[role]),encode(items),time.monotonic()-start))
         return items
 
-    def classify(self, incoming=None, example_filter=None):
-        rows=self.rows()
+    def classify(self, incoming=None, example_filter=None, training=False):
+        rows=self.rows(training=training)
         pending=[s for s,d,_ in rows if not d and s['text'] and (example_filter is None or s['example']==example_filter)]
         if incoming is None and len({s['example'] for s in pending})>1:
-            self.classify(example_filter=False)
-            self.classify(example_filter=True)
+            self.classify(example_filter=False, training=training)
+            self.classify(example_filter=True, training=training)
             return
         if not pending: return
         progress.info("→ 正在分類 %d 筆來源", len(pending))
@@ -106,10 +123,15 @@ class Library:
             terms=grams(s['text'])
             ranked=sorted(existing,key=lambda d:len(terms & grams(d['topic']+d['index'])),reverse=True)
             selected[s['id']]=ranked[:5]
+        confirmed = self.db.execute('select data,decision from source where confirmed=1 and decision is not null order by rowid desc limit 20').fetchall()
+        examples = []
+        for raw, assignment in reversed(confirmed):
+            source, decision = json.loads(raw), json.loads(assignment)
+            examples.append(dict(excerpt=source['text'][:240], intent=decision['intent'], topic=decision['topic']))
         payload={'sources':pending,'existing':selected,'preferences':self.get('rules',[]),
-                 'confirmed_examples':[{'excerpt':s['text'][:240], 'intent':d['intent'], 'topic':d['topic']} for s,d,c in rows if c and d][-20:]}
+                 'confirmed_examples':examples}
         baseline=[]
-        if self.get('active') and incoming is None:
+        if self.has_preferences() and not training and incoming is None:
             baseline=self.infer('classify',dict(payload,preferences=[],confirmed_examples=[]))
         items=incoming if incoming is not None else self.infer('classify',payload)
         if len(items)!=len(pending) or {i['id'] for i in items}!={s['id'] for s in pending}:
@@ -127,8 +149,8 @@ class Library:
                     raise ValueError('Invalid section anchor')
                 self.db.execute('update source set decision=?,initial=coalesce(initial,?) where id=?',(encode(item),encode(item),item['id']))
 
-    def decide(self,id,topic=None,intent=None,index=None,anchor=None,rule=None):
-        rows=self.rows()
+    def decide(self,id,topic=None,intent=None,index=None,anchor=None,rule=None,training=False):
+        rows=self.rows(training=training)
         src,old,_=next(row for row in rows if row[0]['id']==id)
         d=dict(old)
         for k,v in [('topic',topic),('intent',intent),('index',index),('anchor',anchor)]:
