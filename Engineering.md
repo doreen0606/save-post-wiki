@@ -4,13 +4,17 @@ The application runs as a local process. SQLite is the source of truth for revis
 
 | Boundary | Responsibility |
 |---|---|
-| cli.py | Stable command interface, calibration gate, incremental sync and approval |
+| cli.py | Workspace defaults, optional calibration, incremental sync and approval |
 | scripts/collection | Parse source pages, follow pagination and compute thread coverage |
 | scripts/storage | Persist source revisions, user decisions, cache and checkpoint state |
 | scripts/models | Invoke configured CLIs and record their reported usage |
 | scripts/notes | Prepare evidence, render typed properties, write topic drafts and review reports |
 | scripts/evaluation, evals | Exercise the classifier on synthetic pairs and define the independent writing rubric |
 | skills | Specify the inputs, outputs and editorial decisions used in model turns |
+
+## CLI lifecycle
+
+Setup records the default workspace under the user configuration directory; a per-command workspace override takes precedence. Calibration sources carry a training flag and separate IDs in SQLite. Confirmed samples and explicit rules influence collection classification. Review never invokes a provider. Restarting review clears collection confirmations only. One-time feedback survives regeneration and failed approvals; successful publication archives it through the audit trail. Persistent feedback remains available by topic. Test the full flow with the offline command fixture in tests/test_commands.py.
 
 ## Regression evidence
 
@@ -19,7 +23,7 @@ The ci.fullstack permalink initially exposed only the root link. On a later read
 ## Automated coverage
 
 - **Source parsing:** local Chromium card parsing, nested cards, scroll target, same-author and pinned replies, numbered continuations, missing or duplicate middle positions, delayed replies after reaching the bottom, and X pagination.
-- **Storage and sync:** source revisions, per-user preference isolation, resumable decisions, initial collection, overlapping head checkpoints, interrupted collection, and onboarding gates.
+- **Storage and sync:** source revisions, per-user preference isolation, resumable decisions, initial collection, overlapping head checkpoints, interrupted collection, and uncalibrated sync choices.
 - **Publishing:** required confirmations, stale or failed drafts, repeat approval, example exclusion, preservation of manually edited notes and the private conflict draft.
 - **Output contracts:** valid Obsidian tags, provider receipt fields, and an offline trainer-to-publication integration test covering synthesis, typed properties, deduplication between tags and properties, Evidence migration and exclusion from published output.
 - **Prompt changes:** compare results using the same fixtures, model and effort. Record which classification or scored dimension changed and inspect the source evidence for that case. Passing structural tests establishes compatibility; a quality improvement needs behavioral evidence.

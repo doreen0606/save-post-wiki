@@ -6,3 +6,4 @@ Run commands from this directory. Keep project documentation and code guidance i
 - Run `python3 -m unittest discover -s tests` before reporting completion. Use the Playwright environment for DOM changes. Validate changed skill manifests and verify representative generated notes for editorial changes.
 - Keep source snapshots and personal review results in the ignored workspace or pilot directory. Use synthetic fixtures for committed regressions.
 - Document the steps from a supported input to a visible result in README.md. Check commands against cli.py. Exercise editorial changes with the synthetic fixtures and independent grading rubric.
+- When changing user-visible collection, grading, feedback or publication rules, check docs/architecture.svg, the README entry points and the relevant regression fixtures together.

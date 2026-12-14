@@ -4,18 +4,58 @@
 
 SavePostWiki 把社群收藏整理成繁體中文的 Obsidian 主題筆記。每篇筆記先整合各段材料，提出摘要與建議，再分段列出值得學習或留作靈感的細節。每段都保留原文連結，標出哪些說法有證據、哪些問題仍待查證。例如，錄音器動效與前端設計工具可以收進同一篇筆記，各自保留「靈感」與「學習」段落。
 
+## 詞彙表
+
+**SavePostWiki 工作區**保存 SQLite 和預覽。**Obsidian 筆記庫**接收核准的文章。**校準樣本**是用來示範分類偏好的來源。**預覽**是發布前供人工審閱的草稿。
+
 ## 快速開始
 
-在 macOS 或 Linux 上準備 Python 3.10 以上版本，從 SavePostWiki 專案根目錄執行指令。CSV 匯入只用到 Python 標準函式庫；若要使用預設模型進行分類、寫作與評分，請先安裝並登入 Codex 與 Antigravity CLI。送入模型的原文會傳給該角色設定的服務商。
+### 1. 設定工作區與筆記庫
 
-準備含有 `url,author,date,text` 欄位的 CSV，或使用保留原始欄名的 Threads 匯出檔。將下方的 `~/saved.csv` 換成你的檔案路徑。
+在 macOS 或 Linux 安裝 Python 3.10 以上版本，從專案根目錄執行。預設模型配置需要安裝並登入 Codex 與 Antigravity CLI。模型請求會將選定的內容送給服務商。
 
-    python3 cli.py --help
-    python3 cli.py --workspace ~/.save-post-wiki onboard --csv ~/saved.csv
+    python3 cli.py --workspace ~/savepost-live-test setup --vault ~/Documents/MyVault
 
-首次校準最多採用十筆不同來源，缺額由標明為校準用的合成範例補足。在終端機中可逐筆確認分類，離開後指定同一個工作區即可繼續。SQLite 資料庫與試稿保存在私人工作區，預設為 `~/.save-post-wiki`。核准整批筆記時，再選擇要寫入哪個 Obsidian 筆記庫。
+此後省略工作區會使用 ~/savepost-live-test。單次覆寫可在子指令前加 --workspace PATH；未設定時使用 ~/.save-post-wiki。筆記庫依工作區保存，輸出語言為繁體中文。可用 python3 cli.py --help 查指令，或用 python3 cli.py sync --help 查同步選項。
 
-開啟工作區下的 `review/Evidence/開始驗收.md`，點選表格中的主題與段落，即可將試稿與原文對照。主題筆記位於 `Evidence` 的上一層；同層的 `Evidence/模型用量.md` 記錄請求使用的模型、服務商回報的資訊與 token 用量。
+### 2. 校準分類偏好（可略過）
+
+    python3 cli.py calibrate --csv ~/Downloads/saved.csv
+
+從 CSV（url,author,date,text）挑最多十筆有文字的不同來源。Enter 確認，e 修改並可填可重用規則，q 保存離開。再次執行 calibrate 可接續，或給另一份 CSV 新增案例。樣本不會直接成為筆記；同步遇到同一來源且證據仍在時，可沿用已確認的獨立段落分類。
+
+### 3. 同步收藏並產生草稿
+
+無個人偏好時，sync 會詢問：yes 直接同步、c 開始校準、q 離開。選校準後，完成時再執行 sync。無人值守時可用 python3 cli.py sync --yes 明確同意。後續同步沿用平台及帳號上次成功的進度。
+
+| 平台 | 完整指令 | 使用條件 |
+|---|---|---|
+| Threads | `python3 cli.py sync` | 預設平台。安裝下方瀏覽器套件，登入並確認收藏頁。 |
+| X | `python3 cli.py sync --platform x --account USER_ID` | 填入數字使用者 ID，設定具有書籤、貼文及使用者讀取權限的 X_USER_TOKEN。 |
+| LinkedIn | `python3 cli.py sync --platform linkedin --csv ~/Downloads/saved.csv` | 提供自己的 CSV。 |
+
+    python3 -m pip install playwright
+    python3 -m playwright install chromium
+
+Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和進度，同工作區共用偏好與審閱。要重掃較早的可見收藏，可執行 python3 cli.py sync --full。
+
+### 4. 人工審閱、改稿與發布
+
+開啟工作區的 review/Evidence/開始驗收.md；下表編號請換成該頁的項目編號。
+
+| 完整指令 | 使用時機 |
+|---|---|
+| `python3 cli.py review` | 人工檢查現有預覽，互動確認待審來源，不呼叫模型 |
+| `python3 cli.py review --restart` | 重開整個工作區的收藏審閱，保留現行分類與校準樣本 |
+| `python3 cli.py decide 3 --intent 靈感 --rule "展示介面歸為靈感"` | 修改單筆分類並選擇性保存通則 |
+| `python3 cli.py feedback 3 "請補上來源連結"` | 提出本次改稿意見，成功核准發布後封存 |
+| `python3 cli.py feedback 3 "量測結果請附條件" --persistent` | 同主題之後每次重寫都套用 |
+| `python3 cli.py revise` | 依意見或資料變更重寫受影響的主題並評分 |
+| `python3 cli.py revise --failed` | 一併將未通過的評分意見送回寫稿模型 |
+| `python3 cli.py approve` | 將已確認且通過評分的筆記發布到已設定的筆記庫 |
+| `python3 cli.py approve --vault ~/Documents/MyVault` | 指定並保存本次發布的目的地 |
+| `python3 cli.py metrics` | 比較已確認的分類結果 |
+| `python3 cli.py usage` | 查看模型用量與快取命中 |
 
 ## 系統架構
 
@@ -25,11 +65,11 @@ SavePostWiki 把社群收藏整理成繁體中文的 Obsidian 主題筆記。每
 
 ### 一篇 Threads 收藏如何成為筆記
 
-1. **擷取串文。** 完成校準後，`sync --platform threads` 透過 Playwright，以該帳號專用的瀏覽器設定檔開啟收藏頁。遇到新貼文時，程式進入永久連結，保留主文，並從同作者回覆中挑出有編號、作者標記或置頂標記的續文。若主文標為「1/11」，程式會核對 1 到 11 是否齊全，缺號則標記為待重試。沒有總段數的串文，只能記錄實際可見的內容。
+1. **擷取串文。** 同步時，`python3 cli.py --workspace ~/.save-post-wiki sync --platform threads` 透過 Playwright，以該帳號專用的瀏覽器設定檔開啟收藏頁。遇到新貼文時，程式進入永久連結，保留主文，並從同作者回覆中挑出有編號、作者標記或置頂標記的續文。若主文標為「1/11」，程式會核對 1 到 11 是否齊全，缺號則標記為待重試。沒有總段數的串文，只能記錄實際可見的內容。
 2. **保存來源與進度。** Python 以平台、帳號和貼文 ID 辨識來源。內容相同時沿用既有版本；內容變更時，依內容雜湊保存快照，並清除該筆的確認狀態。每次成功掃描會為該平台與帳號保存清單開頭最多十個 ID。增量掃描須遇齊這組 ID、掃到先前待補的來源，且連續遇到足夠多筆已知項目，才能提早停止。中斷前已寫入 SQLite 的原始資料會保留。
 3. **決定收錄位置。** Python 比對原文與既有主題、索引名稱中重疊的相鄰字元對，選出最多五個候選分類。分類模型還會收到可重用的偏好規則及最多二十個已確認範例，並為每筆來源回傳收藏用途、主題、索引、段落錨點與原文依據。Python 核對來源 ID、引文與錨點後才存入決策。個人化校準透過 SQLite 累積範例與偏好，無須重新訓練模型。
 4. **寫作與評分。** Python 先按主題分組，再依錨點決定段落。兩個不同的創意提示詞可在同篇各占一段，重複素材則可共用一段。系統依「學習」或「靈感」分派寫作任務，另由摘要角色整合各段建議。Python 產生 Markdown 後，將**完整試稿與來源材料**一併交給獨立評分模型。最多同時處理兩個主題，各自使用獨立的 SQLite 連線。
-5. **驗收與發布。** 在私人驗收頁檢查試稿。用 `decide` 確認或更正分類，寫作意見用 `feedback` 記錄，再以 `review` 重新產生試稿。`repair` 會將未通過的評分意見交回寫作模型。發布前，程式檢查逐筆確認狀態、試稿指紋、待處理意見及各主題評分。通過後，真實來源的筆記才會寫入筆記庫的 `收藏知識庫/`。若新版會覆蓋人工修改，程式保留原檔，將建議版本放入私人工作區的 `conflicts/`。每個檔案各自以原子操作替換；多個檔案與 SQLite 之間沒有整批交易保證。
+5. **驗收與發布。** 在私人驗收頁檢查試稿。用 `decide` 確認或更正分類，寫作意見用 `feedback` 記錄，再以 `revise` 重新產生試稿。`revise --failed` 會將未通過的評分意見交回寫作模型。發布前，程式檢查逐筆確認狀態、試稿指紋、待處理意見及各主題評分。通過後，真實來源的筆記才會寫入筆記庫的 `收藏知識庫/`。若新版會覆蓋人工修改，程式保留原檔，將建議版本放入私人工作區的 `conflicts/`。每個檔案各自以原子操作替換；多個檔案與 SQLite 之間沒有整批交易保證。
 
 ### 專案目錄
 
@@ -68,28 +108,6 @@ SavePostWiki 把社群收藏整理成繁體中文的 Obsidian 主題筆記。每
 評分滿分為 100 分，涵蓋原文忠實度（35）、技術細節（25）、AI 查核（20）、整合與歸類（15）、清晰度（5）。通過條件須同時滿足：忠實度至少 32 分、技術細節至少 20 分、總分至少 85 分，且無重大錯誤。
 
 要追查某篇筆記的用量，可在用量報告中依來源 ID 或主題找到對應角色與請求。同一個請求涵蓋數筆來源時，只計一筆。缺少 token 數字代表服務商未回報；快取命中另行計數。
-
-## 常用指令
-
-每次都用相同的工作區，並將 `--workspace PATH` 放在子指令之前。例如，確認第 1 筆的完整指令為 `python3 cli.py --workspace ~/.save-post-wiki decide 1`。
-
-| 目的 | 子指令與參數 |
-|---|---|
-| 確認已審閱的項目 | `decide 1` |
-| 更換主題或收藏用途 | `decide 2 --topic "介面動效" --intent 靈感` |
-| 將偏好套用至未來類似案例 | 在 `decide` 加上 `--rule "你的偏好"` |
-| 請模型修稿 | 先執行 `feedback 2 "你的修改意見"`，再執行 `review` |
-| 查看整批試稿或重寫評分未通過的主題 | `review` 或 `repair` |
-| 將已驗收的筆記發布至指定筆記庫 | `approve --vault ~/Documents/MyVault` |
-| 重新校準、查看分類指標或模型用量 | `calibrate`、`metrics`、`usage` |
-
-## 再次擷取收藏
-
-- **Threads**：先安裝 Python 套件 `playwright`，再執行 `python3 -m playwright install chromium` 安裝瀏覽器。執行 `sync --platform threads --account local`，在專用瀏覽器設定檔登入。主文有總段數時會核對缺號；無總段數時，涵蓋範圍以實際可見內容為限。
-- **X**：將具備書籤、貼文與使用者讀取權限的使用者權杖設為環境變數 `X_USER_TOKEN`。將下方的 `USER_ID` 換成 X 使用者 ID，再執行 `sync --platform x --account USER_ID`。
-- **LinkedIn**：準備含有貼文網址與原文的 CSV，執行 `sync --platform linkedin --csv ~/saved-linkedin.csv`。
-
-首次完整掃描會持續翻頁，直到資料來源結束或抵達可見頁面底部。後續掃描會比對上次清單開頭的 ID。若收藏順序變動，可加上 `--full` 重新核對。掃描中斷時，先前已寫入的原始資料與上次成功的檢查點仍會保留。
 
 ## 自訂與驗證
 
