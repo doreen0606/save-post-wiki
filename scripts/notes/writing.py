@@ -41,29 +41,48 @@ def draft_role(lib, role, topics, feedback=None):
     return {i['anchor']:i for i in items}
 
 
-def render(topic,entries,sections,overview=None):
+def render(topic,entries,sections,overview=None,language='zh-TW'):
+    en = language == 'en'
+    labels = {
+        '學習':'Learning', '靈感':'Inspiration', '校準示例':'Calibration example',
+        '手動匯入':'Manual import', '收藏頁可見文字':'Visible bookmark text',
+        '使用者提供的文字':'User-provided text', '待補原文':'Original text pending',
+        '書籤 API 貼文':'Bookmarks API post', '公開合成示例':'Synthetic example',
+        '已讀原文頁可見同作者回覆；完整度未確認':'Visible author replies; completeness unconfirmed',
+        '部分擷取，續文讀取失敗':'Partial capture; continuation unavailable',
+    }
+
     by_anchor=defaultdict(list)
     for e in entries: by_anchor[e['classification']['anchor']].append(e)
     tags=sorted({norm for a in by_anchor for tag in sections[a]['tags'] if (norm:=normalize_tag(tag))})
     intents=sorted({e['classification']['intent'] for e in entries})
     media=sorted({{'threads':'Threads','x':'X','linkedin':'LinkedIn','example':'校準示例'}.get(e['source']['id'].split(':')[0], '手動匯入') for e in entries})
     tools=sorted({v for a in by_anchor for v in sections[a].get('tools',[]) if isinstance(v,str) and v.strip()})
+    if en:
+        intents = [labels.get(i,i) for i in intents]
+        media = [labels.get(m,m) for m in media]
     exclude={normalize_tag(v).casefold() for v in intents+media+tools}
     tags=[v for v in tags if v.casefold() not in exclude]
     out=['---','intent: '+encode(intents),'media: '+encode(media),'tool: '+encode(tools),'tags: '+encode(tags),'---','# '+topic,'']
     if overview:
-        out+=['## 摘要與最佳建議','',overview,'']
+        out+=['## Summary and recommendation' if en else '## 摘要與最佳建議','',overview,'']
     if len(by_anchor)>1:
-        out+=['**本篇目錄**','']
+        out+=['**Contents**' if en else '**本篇目錄**','']
         out += ['- [[#'+sections[a]['heading']+']]' for a in by_anchor]+['']
     for a,parts in by_anchor.items():
         d=parts[0]['classification']; w=sections[a]; creative=d['intent']=='靈感'
-        out+=['## '+w['heading'],'',*( [w['summary'],''] if overview!=w['summary'] else [] ),'**'+('值得留意的細節' if creative else '重點學習')+'**','']
+        section_label = ('Design details' if creative else 'Key takeaways') if en else ('值得留意的細節' if creative else '重點學習')
+        out+=['## '+w['heading'],'',*( [w['summary'],''] if overview!=w['summary'] else [] ),'**'+section_label+'**','']
         out+=['- '+p for p in w['points']]
-        out+=['','**AI 反饋**','',w.get('feedback') or w.get('next',''),'']
+        out+=['','**AI feedback**' if en else '**AI 反饋**','',w.get('feedback') or w.get('next',''),'']
         for e in parts:
             s=e['source']
-            out+=['來源：['+(s['author'] or '原文')+']('+s['url']+') · '+s['coverage']+' · '+s['date']]
+            coverage = s['coverage']
+            if en:
+                coverage = labels.get(coverage,coverage).replace('已讀編號串文 ', 'Numbered installments captured: ')
+            author = s['author'] or ('Original post' if en else '原文')
+            prefix = 'Source: ' if en else '來源：'
+            out += [f"{prefix}[{author}]({s['url']}) · {coverage} · {s['date']}"]
         out+=['','^s-'+digest(a)[:12],'']
 
     return '\n'.join(out)
@@ -77,7 +96,8 @@ def make_preview(lib, repair=False):
     versions={r:[lib.routes[r],(ROOT/RULES[r]).read_text()] for r in ('learn','inspire','synthesize','grade')}
     user_feedback=lib.get('writing_feedback',{})
     temporary=lib.get('one_time_feedback',{})
-    signatures={t:digest([es,versions,user_feedback.get(t,[])]) for t,es in topics.items()}
+    language=lib.get('language','zh-TW')
+    signatures={t:digest([es,versions,language,user_feedback.get(t,[])]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
     if not selected and prior.get('fingerprint')==fingerprint(lib):
         progress.info("✓ 預覽已是最新版本")
@@ -85,6 +105,7 @@ def make_preview(lib, repair=False):
     progress.info("→ 更新預覽：%d 個主題需要產生草稿與評分", len(selected))
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
+    titles=dict(prior.get('titles',{}))
     abstracts=dict(prior.get('abstracts',{}))
     drafts={t:v for t,v in prior.get('drafts',{}).items() if t in topics}
     def produce(entry):
@@ -97,22 +118,24 @@ def make_preview(lib, repair=False):
                 written.update(draft_role(child,role,{topic:materials},note_feedback))
             item,=child.infer('synthesize',{'topic':topic,'sections':written})
             overview=item['overview']
-            draft=render(topic,materials,written,overview)
+            title=item.get('display_title') or topic
+            draft=render(title,materials,written,overview,language)
             grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]})
             if grade['topic']!=topic: raise ValueError('Unexpected grade topic')
-            return topic,written,overview,draft,grade
+            return topic,title,written,overview,draft,grade
         finally: child.db.close()
     with ThreadPoolExecutor(max_workers=2) as pool:
         completed = 0
-        for topic,written,overview,draft,grade in pool.map(produce,selected.items()):
+        for topic,title,written,overview,draft,grade in pool.map(produce,selected.items()):
             sections.update(written)
+            titles[topic]=title
             abstracts[topic]=overview
             drafts[topic]=draft
             grades[topic]=grade
             completed += 1
             progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
     if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
-    preview={'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    preview={'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
         lib.put('draft_pending',False)
@@ -120,7 +143,9 @@ def make_preview(lib, repair=False):
     return preview
 
 def fingerprint(lib):
-    return digest([(s,d) for s,d,_ in lib.rows()])
+    rows = [(s,d) for s,d,_ in lib.rows()]
+    language = lib.get('language','zh-TW')
+    return digest(rows if language == 'zh-TW' else [language, rows])
 
 def export_preview(lib):
     p=lib.get('preview')

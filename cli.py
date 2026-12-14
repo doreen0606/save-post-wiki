@@ -134,7 +134,7 @@ def approve(lib,vault):
     if not all(passed(g) for g in p['grades'].values()):
         raise ValueError('仍有未通過評分的主題，請先修稿。')
     topics=groups(lib,examples=False)
-    files={clean_name(t)+'.md':render(t,es,p['sections'],p.get('abstracts',{}).get(t)) for t,es in topics.items()}
+    files={clean_name(t)+'.md':render(p.get('titles',{}).get(t,t),es,p['sections'],p.get('abstracts',{}).get(t),lib.get('language','zh-TW')) for t,es in topics.items()}
 
     dest=Path(vault).resolve()/'收藏知識庫'
     saved=lib.get('published:'+str(dest),{})
@@ -180,7 +180,9 @@ def main():
     parser.add_argument('--workspace',type=Path,help='僅本次使用的工作區路徑')
     commands=parser.add_subparsers(dest='command')
     setup=commands.add_parser('setup',help='設定預設工作區及發布目的地')
+    setup.add_argument('--workspace',type=Path,default=argparse.SUPPRESS,help='設為後續指令的預設工作區')
     setup.add_argument('--vault',type=Path)
+    setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
@@ -204,7 +206,8 @@ def main():
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
     workspace = args.workspace or default
-    if args.command == 'setup' and args.workspace is None and sys.stdin.isatty():
+    interactive_setup = args.command == 'setup' and not (args.workspace or args.vault or args.language) and sys.stdin.isatty()
+    if interactive_setup:
         workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
     enable_progress()
     lib=Library(workspace.expanduser())
@@ -213,16 +216,23 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if args.command=='setup':
             vault = args.vault
-            if vault is None and sys.stdin.isatty():
+            if interactive_setup:
                 answer = input('Obsidian 筆記庫路徑（Enter 沿用或略過）：').strip()
                 vault = Path(answer) if answer else None
-            if vault:
-                with lib.db: lib.put('vault',str(vault.expanduser().resolve()))
+            language = args.language or lib.get('language','zh-TW')
+            if interactive_setup:
+                language = input(f'筆記語言 zh-TW / en [{language}]：').strip() or language
+                if language not in ('zh-TW','en'):
+                    raise ValueError('筆記語言只接受 zh-TW 或 en。')
+            with lib.db:
+                if vault:
+                    lib.put('vault',str(vault.expanduser().resolve()))
+                lib.put('language',language)
             config.parent.mkdir(parents=True,exist_ok=True)
             with NamedTemporaryFile(mode='w',dir=config.parent,delete=False) as handle:
                 handle.write(str(lib.path))
             Path(handle.name).replace(config)
-            print('預設工作區已儲存。輸出語言：繁體中文。')
+            print(f'預設工作區已儲存。筆記語言：{language}。')
         elif args.command=='calibrate': calibrate(lib,args)
         elif args.command=='sync': sync(lib,args)
         elif args.command=='decide':

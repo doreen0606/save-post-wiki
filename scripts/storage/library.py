@@ -89,6 +89,7 @@ class Library:
         ).fetchone())
 
     def infer(self,role,payload):
+        payload = dict(payload, output_language=self.get('language','zh-TW'))
         key=digest([role,self.routes[role],(ROOT/RULES[role]).read_text(),payload])
         row=self.db.execute('select result from cache where key=?',(key,)).fetchone()
         if row:

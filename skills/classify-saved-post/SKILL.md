@@ -13,7 +13,7 @@ Compare the whole input batch with the existing topics before assigning names. W
 
 ## Output
 
-For every source return id, intent (學習 or 靈感), topic, reason, evidence (a verbatim excerpt), index (broader subject), and anchor (the existing section's source ID or the new source's own ID). Write user-visible fields in Traditional Chinese.
+For every source return id, intent (學習 or 靈感), topic, reason, evidence (a verbatim excerpt), index (broader subject), and anchor (the existing section's source ID or the new source's own ID). Use output_language (zh-TW or en) for new topic names, index and reason. Preserve existing topic names when reused, verbatim evidence, IDs, and the two required intent values.
 
 ## Output check
 

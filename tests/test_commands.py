@@ -18,7 +18,7 @@ class CommandFlowTests(unittest.TestCase):
         env = patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root / 'config'))
         env.start()
         self.addCleanup(env.stop)
-        self.run_cli('--workspace', str(self.workspace), 'setup', '--vault', str(self.root/'vault'))
+        self.run_cli('setup', '--workspace', str(self.workspace), '--vault', str(self.root/'vault'))
         self.lib = Library(self.workspace)
         self.addCleanup(self.lib.db.close)
 
@@ -78,6 +78,20 @@ class CommandFlowTests(unittest.TestCase):
             provider.reset_mock()
             self.run_cli('revise')
             provider.assert_not_called()
+            self.run_cli('setup','--language','en')
+            with self.assertRaises(ValueError):
+                self.run_cli('approve')
+            self.run_cli('revise')
+            self.assertTrue(provider.call_args_list)
+            self.assertTrue(all(c.args[1]['output_language']=='en' for c in provider.call_args_list))
+            self.run_cli('approve')
+            note, = (self.root/'vault').rglob('*.md')
+            self.assertIn('## Summary and recommendation',note.read_text())
+            self.assertIn('intent: ["Learning"]',note.read_text())
+            self.run_cli('setup','--language','zh-TW')
+            self.run_cli('revise')
+            self.run_cli('approve')
+            self.assertIn('## 摘要與最佳建議',note.read_text())
 
     def test_sync_yes_bypasses_prompt_and_calibration(self):
         with patch('builtins.input', side_effect=AssertionError), patch('cli.pages',return_value=iter([([], 'complete')])):
