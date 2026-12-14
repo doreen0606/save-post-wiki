@@ -1,0 +1,85 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+from scripts.storage.library import Library
+
+
+class CommandFlowTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.workspace = self.root / 'workspace'
+        env = patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root / 'config'))
+        env.start()
+        self.addCleanup(env.stop)
+        self.run_cli('--workspace', str(self.workspace), 'setup', '--vault', str(self.root/'vault'))
+        self.lib = Library(self.workspace)
+        self.addCleanup(self.lib.db.close)
+
+    def run_cli(self, *args):
+        with patch.object(sys, 'argv', ['cli.py', *args]), patch('sys.stdin.isatty', return_value=False):
+            cli.main()
+
+    def test_calibration_sync_review_and_feedback(self):
+        csv = self.root/'panel.csv'
+        csv.write_text('url,author,date,text\nhttps://example.org/post/panel,author,today,Panel uses ntfy\n')
+        def model(role, payload, routes):
+            if role == 'classify':
+                s, = payload['sources']
+                item = dict(id=s['id'], anchor=s['id'], topic='Panel', index='UI', intent='學習',
+                            reason='mechanism', evidence='ntfy')
+            elif role == 'learn':
+                section, = payload['sections']
+                item = dict(anchor=section['anchor'], heading='Panel', summary='Mechanism', points=['ntfy'],
+                            feedback='Check the source', tools=['ntfy'], tags=['UI'])
+            elif role == 'synthesize':
+                item = dict(overview='Read the source')
+            elif role == 'grade':
+                item = dict(topic='Panel', scores=[35,25,20,15,5], fatal=False, issue='', evidence='ntfy')
+            else:
+                self.fail(role)
+            return [item], dict(usage={}, request_id='test', reported_model=None)
+        with patch('scripts.storage.library.generate',side_effect=model) as provider:
+            with patch('builtins.input',side_effect=['c','']):
+                self.run_cli('sync','--csv',str(csv))
+            self.assertFalse(self.lib.rows())
+            self.assertTrue(self.lib.has_preferences())
+            self.assertIsNone(self.lib.get('preview'))
+            self.run_cli('sync','--csv',str(csv))
+            self.assertEqual(sum(c.args[0]=='classify' for c in provider.call_args_list),1)
+            self.run_cli('decide','1')
+            self.run_cli('feedback','1','fix link')
+            self.run_cli('feedback','1','cite author','--persistent')
+            provider.reset_mock()
+            self.run_cli('review','--restart')
+            provider.assert_not_called()
+            self.assertFalse(self.lib.rows()[0][2])
+            self.assertTrue(self.lib.rows(training=True)[0][2])
+            preview = self.lib.get('preview')
+            preview['grades']['Panel']['fatal'] = True
+            preview['grades']['Panel']['issue'] = 'Missing attribution'
+            with self.lib.db:
+                self.lib.put('preview', preview)
+            self.run_cli('revise','--failed')
+            writer = next(c for c in provider.call_args_list if c.args[0]=='learn')
+            self.assertEqual(writer.args[1]['feedback']['grader']['issue'], 'Missing attribution')
+            self.assertCountEqual(writer.args[1]['feedback']['reader'], ['fix link','cite author'])
+            self.run_cli('decide','1')
+            self.run_cli('approve')
+            self.assertTrue(list((self.root/'vault').rglob('*.md')))
+            self.assertEqual(self.lib.get('one_time_feedback'),{})
+            self.assertEqual(self.lib.get('writing_feedback'),{'Panel':['cite author']})
+            provider.reset_mock()
+            self.run_cli('revise')
+            provider.assert_not_called()
+
+    def test_sync_yes_bypasses_prompt_and_calibration(self):
+        with patch('builtins.input', side_effect=AssertionError), patch('cli.pages',return_value=iter([([], 'complete')])):
+            self.run_cli('sync','--yes')
+        self.assertFalse(self.lib.has_preferences())
