@@ -2,7 +2,7 @@
 
 English · [繁體中文](README.zh-TW.md)
 
-Turn a collection of saved social posts into a smaller set of Traditional Chinese Obsidian topic notes. Each note opens with a recommendation synthesized across its sections. Individual sections retain source links and distinguish verified claims from open questions. For example, a recorder animation and a front-end design tool can share a topic while keeping separate learning and inspiration sections.
+Turn a collection of saved social posts into a smaller set of Obsidian topic notes in Traditional Chinese or English. Each note opens with a recommendation synthesized across its sections. Individual sections retain source links and distinguish verified claims from open questions. For example, a recorder animation and a front-end design tool can share a topic while keeping separate learning and inspiration sections.
 
 ## Glossary
 
@@ -14,13 +14,24 @@ Turn a collection of saved social posts into a smaller set of Traditional Chines
 
 From the repository root, use Python 3.10+ on macOS or Linux. Install and authenticate the Codex and Antigravity CLIs for the default routes. Model requests send the selected material to the configured provider.
 
-    python3 cli.py --workspace ~/savepost-live-test setup --vault ~/Documents/MyVault
+    python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
 
-This saves the workspace as the default for subsequent commands and the vault for this workspace. A one-command override goes before the subcommand. Without setup, the default workspace is ~/.save-post-wiki. Output language is Traditional Chinese. Use python3 cli.py --help for the command list and python3 cli.py sync --help for collection options.
+This saves the workspace as the default for subsequent commands and the vault for this workspace. A one-command override goes before the subcommand. Without setup, the default workspace is ~/.save-post-wiki. Choose `--language zh-TW` (default) or `--language en`. To switch the current workspace, run `python3 cli.py setup --language en`, then `python3 cli.py revise` and inspect the new preview before approving. Stored topic identifiers, filenames and original quotations are preserved. Use python3 cli.py --help for the command list and python3 cli.py sync --help for collection options.
 
 ### 2. Calibrate preferences (optional)
 
-    python3 cli.py calibrate --csv ~/Downloads/saved.csv
+| Source | Full command |
+|---|---|
+| Threads | `python3 cli.py calibrate` |
+| Threads · work | `python3 cli.py calibrate --platform threads --account work` |
+| X | `python3 cli.py calibrate --platform x --account USER_ID` |
+| CSV · Threads | `python3 cli.py calibrate --csv ~/Downloads/saved.csv` |
+| CSV · X | `python3 cli.py calibrate --platform x --account USER_ID --csv ~/Downloads/x.csv` |
+| CSV · LinkedIn | `python3 cli.py calibrate --platform linkedin --csv ~/Downloads/linkedin.csv` |
+
+On Threads, `work` is a local label. Playwright opens a persistent Chromium user-data directory under the workspace, `browser-<first 16 hash characters>/`, and reuses its cookies and login state. Check the signed-in account in that window. Your regular Chrome work profile is separate. Labels still share the workspace database.
+
+For X, `USER_ID` is the numeric identifier used in the live API path, local source IDs, sync checkpoints and potentially model inputs. Your shell may retain the command. Reading private bookmarks also requires an authorized `X_USER_TOKEN`. Protect the workspace, browser session and token.
 
 Confirm or edit up to ten distinct sources with text. CSV columns are url,author,date,text. Enter confirms, e edits the assignment and optional reusable rule, q saves progress. Run calibrate again to resume or supply another CSV to add examples. Samples stay out of drafts. Later sync can reuse a confirmed self-anchored assignment when its evidence is still present.
 

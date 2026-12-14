@@ -2,7 +2,7 @@
 
 [English](README.md) · 繁體中文
 
-SavePostWiki 把社群收藏整理成繁體中文的 Obsidian 主題筆記。每篇筆記先整合各段材料，提出摘要與建議，再分段列出值得學習或留作靈感的細節。每段都保留原文連結，標出哪些說法有證據、哪些問題仍待查證。例如，錄音器動效與前端設計工具可以收進同一篇筆記，各自保留「靈感」與「學習」段落。
+SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆記。每篇筆記先整合各段材料，提出摘要與建議，再分段列出值得學習或留作靈感的細節。每段都保留原文連結，標出哪些說法有證據、哪些問題仍待查證。例如，錄音器動效與前端設計工具可以收進同一篇筆記，各自保留「靈感」與「學習」段落。
 
 ## 詞彙表
 
@@ -14,13 +14,24 @@ SavePostWiki 把社群收藏整理成繁體中文的 Obsidian 主題筆記。每
 
 在 macOS 或 Linux 安裝 Python 3.10 以上版本，從專案根目錄執行。預設模型配置需要安裝並登入 Codex 與 Antigravity CLI。模型請求會將選定的內容送給服務商。
 
-    python3 cli.py --workspace ~/savepost-live-test setup --vault ~/Documents/MyVault
+    python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
 
-此後省略工作區會使用 ~/savepost-live-test。單次覆寫可在子指令前加 --workspace PATH；未設定時使用 ~/.save-post-wiki。筆記庫依工作區保存，輸出語言為繁體中文。可用 python3 cli.py --help 查指令，或用 python3 cli.py sync --help 查同步選項。
+此後省略工作區會使用 ~/savepost-live-test。單次覆寫可在子指令前加 --workspace PATH；未設定時使用 ~/.save-post-wiki。筆記庫依工作區保存，筆記語言可選 `zh-TW`（預設）或 `en`。切換現有工作區時，執行 `python3 cli.py setup --language en`，再執行 `python3 cli.py revise` 產生新版預覽，確認後再發布；既有分類主題識別、檔名與來源引文保留。可用 python3 cli.py --help 查指令，或用 python3 cli.py sync --help 查同步選項。
 
 ### 2. 校準分類偏好（可略過）
 
-    python3 cli.py calibrate --csv ~/Downloads/saved.csv
+| 來源 | 完整指令 |
+|---|---|
+| Threads | `python3 cli.py calibrate` |
+| Threads · work | `python3 cli.py calibrate --platform threads --account work` |
+| X | `python3 cli.py calibrate --platform x --account USER_ID` |
+| CSV · Threads | `python3 cli.py calibrate --csv ~/Downloads/saved.csv` |
+| CSV · X | `python3 cli.py calibrate --platform x --account USER_ID --csv ~/Downloads/x.csv` |
+| CSV · LinkedIn | `python3 cli.py calibrate --platform linkedin --csv ~/Downloads/linkedin.csv` |
+
+Threads 的 `work` 是本機代稱。Playwright 會在工作區內開啟並重用 `browser-<代稱雜湊前16碼>/` 的 Chromium 使用者資料（含 cookies 與登入狀態）。請在該視窗確認登入帳號；它不會自動使用你的日常 Chrome 工作設定檔。不同代稱仍共用工作區資料庫。
+
+X 的 `USER_ID` 是數字識別碼。線上擷取時會出現在 API 路徑，並嵌入本機來源 ID、同步進度及可能送給模型的來源材料；含代號的命令也可能留下 shell 歷史。讀取私人書籤還需要有權限的 `X_USER_TOKEN`。請保護工作區、瀏覽器登入資料及 token。
 
 從 CSV（url,author,date,text）挑最多十筆有文字的不同來源。Enter 確認，e 修改並可填可重用規則，q 保存離開。再次執行 calibrate 可接續，或給另一份 CSV 新增案例。樣本不會直接成為筆記；同步遇到同一來源且證據仍在時，可沿用已確認的獨立段落分類。
 
