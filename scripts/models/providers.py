@@ -3,6 +3,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+from scripts.progress import model_wait
 from scripts.models.telemetry import parse_receipt
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,8 +33,9 @@ def generate(role, payload, routes):
                    '--effort', effort, '-p', prompt, '--output-format', 'json']
         else:
             raise ValueError('Unknown provider: ' + provider)
-        result = subprocess.run(cmd, cwd=tmp, input=prompt if provider=='codex' else None,
-                                capture_output=True, text=True, timeout=420)
+        with model_wait(role, model):
+            result = subprocess.run(cmd, cwd=tmp, input=prompt if provider=='codex' else None,
+                                    capture_output=True, text=True, timeout=420)
         try:
             receipt=parse_receipt(provider,result.stdout)
         except ValueError:

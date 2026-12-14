@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from scripts.progress import progress
+
 
 def read_csv(path, platform='threads', account='local'):
     with Path(path).open(encoding='utf-8-sig', newline='') as f:
@@ -59,11 +61,12 @@ def threads_pages(profile, account, known=()):
     import re
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
+        progress.info("→ 開啟 Threads 收藏頁")
         ctx=pw.chromium.launch_persistent_context(str(profile),headless=False)
         try:
             page=ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto('https://www.threads.com/saved',wait_until='domcontentloaded')
-            print('請在專用瀏覽器確認登入的帳戶及收藏頁，完成後按 Enter。')
+            print('? 等待操作：請在專用瀏覽器確認登入的帳戶及收藏頁，完成後按 Enter。', flush=True)
             input()
             if urlsplit(page.url).hostname not in ('www.threads.com','threads.com') or urlsplit(page.url).path.rstrip('/')!='/saved':
                 raise ValueError('Open the saved page first.')
@@ -79,6 +82,7 @@ def threads_pages(profile, account, known=()):
                     sid=f'threads:{account}:{native}'
                     raw=c['text']; coverage='收藏頁可見文字'; retry=False
                     if sid not in known:
+                        progress.info("→ 已發現 %d 筆收藏，正在讀取貼文與作者回覆", len(seen))
                         detail=ctx.new_page()
                         try:
                             from scripts.collection.thread_detail import read_detail, numbered_coverage

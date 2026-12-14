@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 
+from scripts.progress import enable_progress, progress
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
 from scripts.notes.writing import export_preview, fingerprint, groups, indexes, make_preview, render
@@ -19,6 +20,7 @@ def examples(n):
 
 def onboard(lib,args):
     if not lib.rows():
+        progress.info("→ 準備首批校準來源（最多十筆）")
         if args.csv:
             rows=list(islice(read_csv(args.csv,args.platform,args.account),10))
         elif args.platform in ('threads','x') and args.connect:
@@ -31,6 +33,7 @@ def onboard(lib,args):
             rows=[]
         uniq={s['id']:s for s in rows if s['text']}
         lib.add([*uniq.values(),*examples(10-len(uniq))])
+        progress.info("✓ 已保存首批：%d 筆收藏、%d 筆示例", len(uniq), 10-len(uniq))
     lib.classify()
     p=make_preview(lib)
     print('逐筆審閱：',export_preview(lib))
@@ -81,6 +84,7 @@ def sync(lib,args):
     known={s['id'] for s,_,_ in lib.rows()}
     partial={s['id'] for s,_,_ in lib.rows() if s.get('retry_detail') and s['id'].startswith(f'{args.platform}:{args.account}:')}
     encountered=[]; seen=set(); old_count=0; state=None; added=0
+    progress.info("→ 同步 %s 收藏", args.platform)
     iterator=pages(lib,args)
     try:
         for batch,end in iterator:
@@ -90,6 +94,8 @@ def sync(lib,args):
                 old_count=old_count+1 if s['id'] in known else 0
                 if s['id'] not in known or not previous or args.full or args.platform=='linkedin' or s['id'] in partial:
                     added+=len(lib.add([s]))
+            if batch:
+                progress.info("→ 已掃描 %d 筆，新增或更新 %d 筆", len(seen), added)
             if end: state=end; break
             if not args.full and previous and set(previous)<=seen and partial<=seen and old_count>=len(previous):
                 state='checkpoint'; break
@@ -175,6 +181,7 @@ def main():
         if sys.stdin.isatty():
             answer=input('首次校準：輸入收藏 CSV 路徑，或按 Enter 使用十筆公開示例：').strip()
             if answer: args.csv=Path(answer).expanduser()
+    enable_progress()
     lib=Library(args.workspace)
     with (lib.path/'workspace.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)

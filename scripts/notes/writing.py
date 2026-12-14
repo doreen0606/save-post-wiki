@@ -1,3 +1,4 @@
+from scripts.progress import progress
 from scripts.notes.evidence import attach
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.telemetry import report
@@ -77,7 +78,10 @@ def make_preview(lib, repair=False):
     user_feedback=lib.get('writing_feedback',{})
     signatures={t:digest([es,versions,user_feedback.get(t,[])]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or signatures[t]!=prior.get('signatures',{}).get(t)}
-    if not selected and prior.get('fingerprint')==fingerprint(lib): return prior
+    if not selected and prior.get('fingerprint')==fingerprint(lib):
+        progress.info("✓ 預覽已是最新版本")
+        return prior
+    progress.info("→ 更新預覽：%d 個主題需要產生草稿與評分", len(selected))
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
     abstracts=dict(prior.get('abstracts',{}))
@@ -98,11 +102,14 @@ def make_preview(lib, repair=False):
             return topic,written,overview,draft,grade
         finally: child.db.close()
     with ThreadPoolExecutor(max_workers=2) as pool:
+        completed = 0
         for topic,written,overview,draft,grade in pool.map(produce,selected.items()):
             sections.update(written)
             abstracts[topic]=overview
             drafts[topic]=draft
             grades[topic]=grade
+            completed += 1
+            progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
     if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
     preview={'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:

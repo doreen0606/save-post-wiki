@@ -5,6 +5,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+from scripts.progress import progress
 from scripts.models.telemetry import register
 from scripts.models.providers import ROOT, RULES, generate, ProviderFailure
 
@@ -95,6 +96,7 @@ class Library:
             self.classify(example_filter=True)
             return
         if not pending: return
+        progress.info("→ 正在分類 %d 筆來源", len(pending))
         existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent'],'index':d['index']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
         def grams(text):
             t=re.sub(r'\s+','',text.lower())
