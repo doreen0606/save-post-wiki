@@ -18,7 +18,7 @@ class WorkflowTest(unittest.TestCase):
             posts[0]['example']=False
             posts[0]['id']='threads:me:demo'
             lib.add(posts)
-            def fake(role,payload,routes):
+            def fake(role,payload,routes,instructions=None):
                 if role=='classify':
                     items=[dict(id=s['id'],anchor=s['id'],topic='操作方法'+s['id'].split(':')[0],index='流程',
                                 intent='學習',reason='方法',evidence=s['text'][:5]) for s in payload['sources']]

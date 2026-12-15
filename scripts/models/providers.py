@@ -17,9 +17,11 @@ class ProviderFailure(RuntimeError):
         super().__init__(message)
         self.receipt=receipt
 
-def generate(role, payload, routes):
+def generate(role, payload, routes, instructions=None):
     provider, model, effort = routes[role]
-    prompt = (ROOT / RULES[role]).read_text() + '\nNo tools. Return only a JSON object with a single items array.\n' + json.dumps(payload, ensure_ascii=False)
+    if instructions is None:
+        instructions = (ROOT / RULES[role]).read_text()
+    prompt = instructions + '\nNo tools. Return only a JSON object with a single items array.\n' + json.dumps(payload, ensure_ascii=False)
     with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / 'response.json'
         if provider == 'codex':

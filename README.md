@@ -83,8 +83,23 @@ Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers f
 | `python3 cli.py usage --days 30` | Extend the rolling UTC window to 30 days |
 | `python3 cli.py usage --stage grade` | Compare requested grading models and efforts, token averages and local hits |
 | `python3 cli.py usage --stage grade --days 30 --details` | Inspect each grading attempt and cache hit in that window |
+| `python3 cli.py usage --last-run` | Inspect the latest sync, calibration or revision, including partial runs, reused previews, rewrite reasons and later approval of the exact draft. |
+| `python3 cli.py usage --last-run --stage grade --details` | Trace grading calls to the draft version, instruction file and SHA-256, elapsed seconds and input character counts. |
 
 Coverage counts remote attempts reporting input or output tokens. Known tokens sum the available input and output counts. Partial receipts contribute only their known fields. Each average uses calls reporting that field. Provider cached input and reasoning are shown separately. Local hit rate counts hits out of recorded lookups, excluding whole-preview reuse. The Obsidian usage note retains the full recorded history.
+
+
+Read-only usage queries keep the same last run until another workflow starts. Run IDs cover new activity. Shared classification batches have their own row. A local hit avoids a model call, while reusing a whole preview skips the lookup. Large source-material character counts suggest reviewing duplicated sources. Repeated calls on the same input suggest checking retries. Character counts measure text fields before serialization.
+
+#### Compare two routes on fixed examples
+
+| Full command | When to use it |
+|---|---|
+| `python3 -m scripts.evaluation.compare report evals/usage/grader.json` | Inspect the saved synthetic grader comparison offline. |
+| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | Live test of both efforts on the same original and deliberately altered draft (four calls). |
+| `python3 -m scripts.evaluation.compare run learn --baseline codex gpt-6.2-sol low --candidate codex gpt-6.2-sol medium --output writer-test.json` | Compare writers on one source with the same grader (normally four calls). |
+
+Run from the repo root. Live experiments consume provider tokens and require a new output filename. For a skill edit, use identical routes and add `--candidate-rules PATH`. Writers default to one attempt, with up to three optional `--max-rewrites` after failed grades. The local inference cache is bypassed. For human review, the writer receipt contains the synthetic drafts. Supply a JSON map of draft digest to approval boolean using `report writer-test.json --accepted PATH`. For graders, supply human error flags for `original` and `changed-badge` using `report grade-test.json --labels PATH`. Both reports work offline.
 
 ## System architecture
 

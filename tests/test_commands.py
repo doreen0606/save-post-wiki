@@ -29,7 +29,7 @@ class CommandFlowTests(unittest.TestCase):
     def test_calibration_sync_review_and_feedback(self):
         csv = self.root/'panel.csv'
         csv.write_text('url,author,date,text\nhttps://example.org/post/panel,author,today,Panel uses ntfy\n')
-        def model(role, payload, routes):
+        def model(role, payload, routes, instructions=None):
             if role == 'classify':
                 s, = payload['sources']
                 item = dict(id=s['id'], anchor=s['id'], topic='Panel', index='UI', intent='學習',

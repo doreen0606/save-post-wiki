@@ -1,0 +1,114 @@
+{
+  "stage": "learn",
+  "fixture": "setup-v1",
+  "labels": "synthetic fixture expectations",
+  "cache": "local inference cache bypassed; provider caching may apply",
+  "results": [
+    {
+      "arm": "baseline",
+      "case": "original",
+      "calls": [
+        {
+          "stage": "learn",
+          "route": [
+            "codex",
+            "gpt-6.2-sol",
+            "low"
+          ],
+          "usage": {
+            "input_tokens": 21237,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 157,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "e272171aeebd137fd77ed49d919c7500209c00e29926331e1dd2d460b060af66",
+          "input_digest": "8dfbf5438e579cdfc54089f861a3b5f53ce7fdade1312d938365395288279f0b"
+        },
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "medium"
+          ],
+          "usage": {
+            "input_tokens": 21395,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 184,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "f4ca4cc0df8c6b2c89e3769b39d61c54688f698f5e5a841d9965ccbb439565d8"
+        }
+      ],
+      "rewrites": 0,
+      "draft_digest": "3065c7c08831db6b349954e86662b897e2cb6cea4ef660b4c38eecf24bfe7aa6",
+      "synthetic_draft": "---\nintent: [\"Learning\"]\nmedia: [\"Calibration example\"]\ntool: []\ntags: [\"shared-logs\", \"task-status\", \"worker-handoffs\"]\n---\n# Worker handoffs\n\n## Worker handoffs through a shared log\n\nIn Fixture author\u2019s synthetic example, workers record task IDs and statuses in a shared log, and the reader filters entries by task ID. [Source](https://example.org/handoff)\n\n**Key takeaways**\n\n- The task ID connects a worker\u2019s status update to the reader\u2019s lookup for that task.\n- A blue badge marks completed tasks.\n\n**AI feedback**\n\nThe supplied source is a synthetic example with no independent verification.\n\nSource: [Fixture author](https://example.org/handoff) \u00b7 Synthetic example \u00b7 2026-01-01\n\n^s-d4528f4a347b\n",
+      "outcome": "graded",
+      "passed": true,
+      "scores": [
+        35,
+        25,
+        20,
+        11,
+        5
+      ],
+      "fatal": false
+    },
+    {
+      "arm": "candidate",
+      "case": "original",
+      "calls": [
+        {
+          "stage": "learn",
+          "route": [
+            "codex",
+            "gpt-6.2-sol",
+            "medium"
+          ],
+          "usage": {
+            "input_tokens": 21237,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 157,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "e272171aeebd137fd77ed49d919c7500209c00e29926331e1dd2d460b060af66",
+          "input_digest": "8dfbf5438e579cdfc54089f861a3b5f53ce7fdade1312d938365395288279f0b"
+        },
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "medium"
+          ],
+          "usage": {
+            "input_tokens": 21399,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 168,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "ef08d86004f170350ddca880713858ce8dd5d523ed07b887fe29305821f1c62a"
+        }
+      ],
+      "rewrites": 0,
+      "draft_digest": "1f1aacb3415199f6cc023180aaf42624d915303dee39fde637ce11e63accf891",
+      "synthetic_draft": "---\nintent: [\"Learning\"]\nmedia: [\"Calibration example\"]\ntool: []\ntags: [\"shared-logs\", \"task-status\", \"worker-handoffs\"]\n---\n# Worker handoffs\n\n## Worker handoffs through a shared log\n\nIn the synthetic example, workers record task status in a shared log, and readers find the relevant entries by task ID. [Fixture author](https://example.org/handoff)\n\n**Key takeaways**\n\n- Each worker writes a task ID alongside the status so the reader can filter the log by task ID.\n- A blue badge marks completed tasks.\n\n**AI feedback**\n\nThe example is synthetic, and no independent evidence was supplied.\n\nSource: [Fixture author](https://example.org/handoff) \u00b7 Synthetic example \u00b7 2026-01-01\n\n^s-d4528f4a347b\n",
+      "outcome": "graded",
+      "passed": true,
+      "scores": [
+        35,
+        25,
+        20,
+        11,
+        5
+      ],
+      "fatal": false
+    }
+  ]
+}

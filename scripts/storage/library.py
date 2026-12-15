@@ -7,7 +7,8 @@ from pathlib import Path
 
 from scripts.progress import progress
 from scripts.models.telemetry import register
-from scripts.models.providers import ROOT, RULES, generate, ProviderFailure
+from scripts.models.runs import prompt_metadata
+from scripts.models.providers import ROOT, RULES, generate
 
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True)
@@ -29,6 +30,7 @@ def atomic(path, content):
 
 class Library:
     def __init__(self, path):
+        self.trace = {}
         self.path = Path(path).resolve()
         self.path.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.db = sqlite3.connect(self.path/'library.sqlite')
@@ -90,19 +92,21 @@ class Library:
 
     def infer(self,role,payload):
         payload = dict(payload, output_language=self.get('language','zh-TW'))
-        key=digest([role,self.routes[role],(ROOT/RULES[role]).read_text(),payload])
+        instructions = (ROOT/RULES[role]).read_text()
+        key=digest([role,self.routes[role],instructions,payload])
+        meta = dict(self.trace, **prompt_metadata(RULES[role], instructions, payload))
+        start=time.monotonic()
         row=self.db.execute('select result from cache where key=?',(key,)).fetchone()
         if row:
-            with self.db: register(self,key,role,payload,{},True)
+            with self.db: register(self,key,role,payload,meta,True)
             return json.loads(row[0])
-        start=time.monotonic()
         try:
-            items,receipt=generate(role,payload,self.routes)
-        except ProviderFailure as exc:
-            with self.db: register(self,key,role,payload,dict(exc.receipt,status='failed'),False)
+            items,receipt=generate(role,payload,self.routes,instructions)
+        except Exception as exc:
+            with self.db: register(self,key,role,payload,dict(meta, **getattr(exc, 'receipt', {}), elapsed=time.monotonic()-start, status='failed'),False)
             raise
         with self.db:
-            register(self,key,role,payload,receipt,False)
+            register(self,key,role,payload,dict(meta, **receipt, elapsed=time.monotonic()-start),False)
             self.db.execute('insert or replace into cache values (?,?,?,?,?)',(key,role,encode(self.routes[role]),encode(items),time.monotonic()-start))
         return items
 

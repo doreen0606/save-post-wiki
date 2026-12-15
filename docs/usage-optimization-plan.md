@@ -1,14 +1,14 @@
 # Usage reporting implementation plan
 
-**Status:** Phase 1 complete · Phase 1.5 implemented · External acceptance pending · Phase 2 planned · **Baseline verified:** 2026-12-14 · **Scope:** One SavePostWiki workspace.
+**Status:** Phase 1 complete · Phase 1.5 implemented · External acceptance pending · Phase 2 implemented; human validation pending · **Baseline verified:** 2026-12-14 · **Scope:** One SavePostWiki workspace.
 
 | Milestone | Reader question | Status | Completion evidence |
 |---|---|---|---|
 | Phase 1 — Usage summary and route comparison | Which stage consumes the most reported tokens, and which model and effort were requested? | Verified locally, 2026-12-15 | `python3 -m unittest discover -s tests`; [fixed usage fixture](../tests/test_usage.py). Commit `3677687`. |
 | Phase 1.5 — Workspace model selection | Can my account run each stage with my chosen model and effort? | Implemented locally | Five successful default-stage checks on 2026-12-15; [fixed inputs](../evals/setup-v1.json) and [setup tests](../tests/test_model_setup.py). Independent tester pending. |
-| Phase 2 — Run attribution and quality comparisons | What made this run expensive, and would a different prompt, model or effort improve the outcome? | Planned | Pending |
+| Phase 2 — Run attribution and quality comparisons | What made this run expensive, and would a different prompt, model or effort improve the outcome? | Implemented; synthetic checks passed | [Run regression tests](../tests/test_runs.py), [writer receipt](../evals/usage/writer.json), [grader receipt](../evals/usage/grader.json). Human labels pending. |
 
-Check an item after its acceptance test passes. When a milestone ships, record the date, commit and verification command or fixture in the table above. Phase 1 commands are available. Phase 1.5 commands are available. Phase 2 commands are proposed.
+Check an item after its acceptance test passes. When a milestone ships, record the date, commit and verification command or fixture in the table above. Phase 1 commands are available. Phase 1.5 commands are available. Phase 2 commands are available.
 
 ## Baseline before Phase 1
 
@@ -76,13 +76,15 @@ A passing check establishes that the account ran that stage fixture at the recor
 
 **Dependency:** Phase 1 aggregation and metric tests pass. Add optional telemetry fields going forward; retain Phase 1 reporting for older workspaces and label unavailable historical detail explicitly.
 
-- [ ] Assign a run ID to each relevant CLI invocation. Propagate it into concurrent topic workers, model calls, cache hits and whole-preview reuse events. Record command, trigger (initial draft, material change, reader feedback or failed-grade revision), outcome and elapsed time. Ensure partial and failed runs remain inspectable.
-- [ ] Add `python3 cli.py usage --last-run` for the latest relevant workflow invocation. Running usage twice should inspect the same workflow. Show model calls avoided by local hits and the topics that reused an entire preview separately.
-- [ ] Record the path and digest of the role instructions actually loaded, plus input sizes for instructions, source materials, references, examples, draft and feedback as applicable. Store lengths and identifiers; avoid persisting extra copies of prompts, post text or credentials. Label character counts as characters and tokenizer estimates as estimates.
-- [ ] Connect calls to a specific topic/draft version, its grade and any later human acceptance. Keep shared batch costs separate unless an allocation method is displayed. Record failed or unapproved drafts so comparisons expose unsuccessful work.
-- [ ] Extend stage detail with top runs/topics, calls per topic, input composition, repeats and rewrite reasons. Example: if grading input is mostly source material, inspect duplicate material before shortening the rubric. If the same draft is repeatedly rewritten, inspect the failed dimension first.
-- [ ] Run paired comparisons on fixed synthetic or consented fixtures. For writers, hold sources, instructions and grader fixed while varying model or effort. For a skill edit, hold the route fixed. Report sample size, tokens across all attempts per accepted topic, pass rate and rewrite count. Mark missing receipts and human judgments.
+- [x] Assign a run ID to each relevant CLI invocation. Propagate it into concurrent topic workers, model calls, cache hits and whole-preview reuse events. Record command, trigger (initial draft, material change, reader feedback or failed-grade revision), outcome and elapsed time. Ensure partial and failed runs remain inspectable.
+- [x] Add `python3 cli.py usage --last-run` for the latest relevant workflow invocation. Running usage twice should inspect the same workflow. Show model calls avoided by local hits and the topics that reused an entire preview separately.
+- [x] Record the path and digest of the role instructions actually loaded, plus input sizes for instructions, source materials, references, examples, draft and feedback as applicable. Store lengths and identifiers; avoid persisting extra copies of prompts, post text or credentials. Label character counts as characters and tokenizer estimates as estimates.
+- [x] Connect calls to a specific topic/draft version, its grade and any later human acceptance. Keep shared batch costs separate unless an allocation method is displayed. Record failed or unapproved drafts so comparisons expose unsuccessful work.
+- [x] Extend stage detail with top runs/topics, calls per topic, input composition, repeats and rewrite reasons. Example: if grading input is mostly source material, inspect duplicate material before shortening the rubric. If the same draft is repeatedly rewritten, inspect the failed dimension first.
+- [x] Run paired comparisons on fixed synthetic or consented fixtures. For writers, hold sources, instructions and grader fixed while varying model or effort. For a skill edit, hold the route fixed. Report sample size, tokens across all attempts per accepted topic, pass rate and rewrite count. Mark missing receipts and human judgments.
 - [ ] For graders, compare the same frozen drafts to human-labeled errors. Report missed errors and false alarms alongside tokens per draft. Higher pass rate alone cannot establish a better grader. Separate cold-cache comparisons from ordinary cached workspace activity.
-- [ ] Test overlapping topic workers, interrupted runs, unchanged previews, attribution to the correct prompt version and reading older audit records. Verify reports omit private source text and API credentials.
+- [x] Test overlapping topic workers, interrupted runs, unchanged previews, attribution to the correct prompt version and reading older audit records. Verify reports omit private source text and API credentials.
 
 **Exit criterion:** From one expensive run, a reader can identify the stage, distinguish prompt size from repeated calls, locate the relevant instruction version, and compare a proposed change on the same inputs with both usage and quality evidence.
+
+**Local verification, 2026-12-15.** The fixed writer pair used 42,973 and 42,961 known tokens including the fixed grader. Both passed with zero rewrites (one topic per arm). Human acceptance remains unknown. The two frozen grader cases used 42,844 and 42,836 known tokens across each pair. Both routes matched both synthetic fidelity labels. Independent human labels can be supplied offline. Each experiment bypassed the local cache; provider cache hits may still occur.

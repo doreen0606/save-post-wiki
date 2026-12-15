@@ -3,6 +3,7 @@ from scripts.notes.evidence import attach
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.usage import evidence_report
 from collections import defaultdict
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from scripts.storage.library import ROOT, RULES, Library, atomic, clean_name, digest, encode, passed
@@ -102,6 +103,9 @@ def make_preview(lib, repair=False):
     language=lib.get('language','zh-TW')
     signatures={t:digest([es,versions,language,user_feedback.get(t,[])]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
+    with lib.db:
+        for topic in topics.keys() - selected.keys():
+            lib.audit('preview_reuse', dict(lib.trace, topic=topic, version=prior.get('versions', {}).get(topic)))
     if not selected and prior.get('fingerprint')==fingerprint(lib):
         progress.info("✓ 預覽已是最新版本")
         return prior
@@ -111,9 +115,23 @@ def make_preview(lib, repair=False):
     titles=dict(prior.get('titles',{}))
     abstracts=dict(prior.get('abstracts',{}))
     drafts={t:v for t,v in prior.get('drafts',{}).items() if t in topics}
+    draft_versions = {t:v for t,v in prior.get('versions',{}).items() if t in topics}
     def produce(entry):
         topic,materials=entry
         child=Library(lib.path)
+        version = uuid4().hex
+        if topic not in prior.get('drafts', {}):
+            trigger = 'initial draft'
+        elif topic in feedback:
+            trigger = 'failed-grade revision'
+        elif (temporary.get(topic, []) != prior.get('applied_feedback', {}).get(topic, [])
+              or digest(user_feedback.get(topic, [])) != prior.get('feedback_digests', {}).get(topic, digest([]))):
+            trigger = 'reader feedback'
+        else:
+            trigger = 'material or configuration change'
+        child.trace = dict(lib.trace, topic=topic, version=version, trigger=trigger)
+        with child.db:
+            child.audit('draft_start', child.trace)
         try:
             written={}
             note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
@@ -125,11 +143,15 @@ def make_preview(lib, repair=False):
             draft=render(title,materials,written,overview,language)
             grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]})
             if grade['topic']!=topic: raise ValueError('Unexpected grade topic')
-            return topic,title,written,overview,draft,grade
+            with child.db:
+                child.audit('draft_grade', dict(child.trace, draft_digest=digest(draft),
+                            scores=grade['scores'], passed=passed(grade)))
+            return topic,title,written,overview,draft,grade,version
         finally: child.db.close()
     with ThreadPoolExecutor(max_workers=2) as pool:
         completed = 0
-        for topic,title,written,overview,draft,grade in pool.map(produce,selected.items()):
+        for topic,title,written,overview,draft,grade,version in pool.map(produce,selected.items()):
+            draft_versions[topic] = version
             sections.update(written)
             titles[topic]=title
             abstracts[topic]=overview
@@ -138,7 +160,7 @@ def make_preview(lib, repair=False):
             completed += 1
             progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
     if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
-    preview={'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
         lib.put('draft_pending',False)

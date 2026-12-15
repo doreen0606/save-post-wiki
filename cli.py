@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Collect bookmarks, calibrate preferences, review drafts and publish."""
 import argparse
-from contextlib import closing
+from contextlib import closing, ExitStack
+from scripts.models.runs import workflow, utc
 import fcntl
 from tempfile import NamedTemporaryFile
 import json
@@ -159,6 +160,10 @@ def approve(lib,vault):
         lib.put('vault',str(vault))
         lib.put('one_time_feedback',{})
         lib.put('preview',dict(p,applied_feedback={}))
+        for topic in topics:
+            version = p.get('versions', {}).get(topic)
+            if version and files[clean_name(topic)+'.md'] == p.get('drafts', {}).get(topic):
+                lib.audit('draft_accepted', {'version': version, 'utc': utc()})
         lib.audit('approved',{'fingerprint':p['fingerprint'],'rules':lib.get('rules',[]),'destination':str(dest)})
     print('核准完成：',dest)
 
@@ -203,7 +208,9 @@ def main():
     p.add_argument('--intent',choices=['學習','靈感']); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
     commands.add_parser('metrics')
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
-    usage.add_argument('--days', type=int, default=7, help='最近幾天（預設 7）')
+    window = usage.add_mutually_exclusive_group()
+    window.add_argument('--last-run', action='store_true', help='最近一次校準、同步或修稿的用量及草稿結果')
+    window.add_argument('--days', type=int, default=7, help='最近幾天（預設 7）')
     usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
     usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
     commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
@@ -220,7 +227,7 @@ def main():
     if args.command == 'usage':
         if args.days < 1:
             parser.error('--days must be a positive integer')
-        print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details))
+        print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details, args.last_run))
         return
     route_setup = args.command == 'setup' and (args.models or args.route or args.verify)
     if route_setup and args.route and not args.verify:
@@ -233,8 +240,9 @@ def main():
     enable_progress()
     lib=Library(workspace.expanduser())
     print(f'工作區：{lib.path}',file=sys.stderr)
-    with (lib.path/'workspace.lock').open('a') as lock:
+    with (lib.path/'workspace.lock').open('a') as lock, ExitStack() as scope:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        scope.enter_context(workflow(lib, args.command))
         if args.command=='setup':
             if route_setup:
                 from scripts.models.setup import configure

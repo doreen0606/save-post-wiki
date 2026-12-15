@@ -83,8 +83,23 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | `python3 cli.py usage --days 30` | 將 UTC 查詢區間改為最近 30 天 |
 | `python3 cli.py usage --stage grade` | 比較各評分模型與推理強度、平均用量及本機快取命中次數 |
 | `python3 cli.py usage --stage grade --days 30 --details` | 查看該期間每筆評分呼叫與快取命中 |
+| `python3 cli.py usage --last-run` | 查看最近一次同步、校準或修稿的用量、整份預覽重用、改稿原因、部分完成的結果及該草稿後來是否已核准。 |
+| `python3 cli.py usage --last-run --stage grade --details` | 追查每筆評分的草稿版本、指令檔與 SHA-256、秒數及各輸入部分的字元數。 |
 
 回報率計算有提供輸入或輸出 token 的遠端呼叫比例。已知用量只加總實際回報的輸入與輸出，各欄平均值只計入有回報該欄的呼叫。服務端快取輸入與推理 token 另外列出。本機命中率以有執行快取查詢的紀錄為分母，整份預覽直接重用時不計入。Obsidian 用量筆記保留完整歷史。
+
+
+用量查詢為唯讀。下一次同步、校準或修稿開始之前，重複查詢都指向同一次執行。新執行才有執行 ID。共用分類批次獨立計算；本機快取命中省下一次模型呼叫，整份預覽重用則直接跳過查詢。若來源字元數高，可檢查是否有重複原文；若相同輸入重送多次，可先追查重試。字元數計量序列化前的文字欄位。
+
+#### 用固定案例比較兩組設定
+
+| 完整指令 | 使用時機 |
+|---|---|
+| `python3 -m scripts.evaluation.compare report evals/usage/grader.json` | 離線查看已保存的合成評分實驗。 |
+| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | 兩種 effort 各評同一份原稿與刻意寫錯的草稿，共四次呼叫。 |
+| `python3 -m scripts.evaluation.compare run learn --baseline codex gpt-6.2-sol low --candidate codex gpt-6.2-sol medium --output writer-test.json` | 用同一來源及評分器比較寫作，通常共四次呼叫。 |
+
+請在 repo 根目錄執行。實測會消耗 tokens，輸出須使用新檔名。比較 skill 修改時，指定相同模型與 effort，另加 `--candidate-rules PATH`。寫作預設只試一次，若允許未通過評分後再修稿，可用 `--max-rewrites` 設為 0 至 3 次。實驗會略過本機推論快取。收據保留合成草稿供人工驗收。可用 `report writer-test.json --accepted PATH` 讀取「草稿 digest 對應是否核准」的 JSON；評分器則用 `report grade-test.json --labels PATH` 讀取 `original` 和 `changed-badge` 是否含錯的布林值。這兩種報表皆可離線重算。
 
 ## 系統架構
 

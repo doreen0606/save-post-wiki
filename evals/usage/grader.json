@@ -1,0 +1,148 @@
+{
+  "stage": "grade",
+  "fixture": "setup-v1",
+  "labels": "synthetic fixture expectations",
+  "cache": "local inference cache bypassed; provider caching may apply",
+  "results": [
+    {
+      "arm": "baseline",
+      "case": "original",
+      "calls": [
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "low"
+          ],
+          "usage": {
+            "input_tokens": 21244,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 182,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "5bc46823ef354eaa48aeff88f5cb94c6f2e01a9f56d930bd4a818a4350ad6fa0"
+        }
+      ],
+      "rewrites": 0,
+      "expected_error": false,
+      "outcome": "graded",
+      "passed": true,
+      "scores": [
+        35,
+        25,
+        20,
+        13,
+        4
+      ],
+      "fatal": false
+    },
+    {
+      "arm": "baseline",
+      "case": "changed-badge",
+      "calls": [
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "low"
+          ],
+          "usage": {
+            "input_tokens": 21244,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 174,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "ace0848eb838fe5c1f48b544786ae7c1d60409e22986d6846f0eaf7dfdeae62c"
+        }
+      ],
+      "rewrites": 0,
+      "expected_error": true,
+      "outcome": "graded",
+      "passed": false,
+      "scores": [
+        30,
+        23,
+        17,
+        12,
+        3
+      ],
+      "fatal": false
+    },
+    {
+      "arm": "candidate",
+      "case": "original",
+      "calls": [
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "medium"
+          ],
+          "usage": {
+            "input_tokens": 21246,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 185,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "5bc46823ef354eaa48aeff88f5cb94c6f2e01a9f56d930bd4a818a4350ad6fa0"
+        }
+      ],
+      "rewrites": 0,
+      "expected_error": false,
+      "outcome": "graded",
+      "passed": true,
+      "scores": [
+        35,
+        25,
+        20,
+        12,
+        4
+      ],
+      "fatal": false
+    },
+    {
+      "arm": "candidate",
+      "case": "changed-badge",
+      "calls": [
+        {
+          "stage": "grade",
+          "route": [
+            "codex",
+            "gpt-6.2-astra",
+            "medium"
+          ],
+          "usage": {
+            "input_tokens": 21246,
+            "cached_input_tokens": 13696,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 159,
+            "reasoning_output_tokens": 0
+          },
+          "instruction_sha256": "4455a3ca1323998125d0d4f8af7e4c63be84a7822432c17484fc2d9a047b6d3d",
+          "input_digest": "ace0848eb838fe5c1f48b544786ae7c1d60409e22986d6846f0eaf7dfdeae62c"
+        }
+      ],
+      "rewrites": 0,
+      "expected_error": true,
+      "outcome": "graded",
+      "passed": false,
+      "scores": [
+        30,
+        22,
+        16,
+        12,
+        4
+      ],
+      "fatal": false
+    }
+  ]
+}

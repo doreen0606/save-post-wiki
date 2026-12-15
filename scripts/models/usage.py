@@ -13,9 +13,12 @@ SUBSETS = {'codex': ('cached_input_tokens', 'reasoning_output_tokens'),
            'agy': ('cache_read_tokens', 'thinking_tokens')}
 
 
-def events(db, stage=None, start=None, end=None):
+def events(db, stage=None, start=None, end=None, run_id=None):
     sql = "SELECT data FROM audit WHERE kind = 'model_call'"
     params = []
+    if run_id:
+        sql += " AND json_extract(data, '$.run_id') = ?"
+        params.append(run_id)
     if stage:
         sql += " AND json_extract(data, '$.role') = ?"
         params.append(stage)
@@ -90,7 +93,9 @@ def details_line(row, route):
     return [row.get('utc'), row.get('role'), status, ' / '.join(route),
             row.get('reported_model'), ', '.join(row.get('refs') or []),
             json.dumps(row['usage'], ensure_ascii=False) if row.get('usage') else None,
-            row.get('request_id')]
+            row.get('request_id'), row.get('run_id'), row.get('version'), row.get('trigger'),
+            row.get('elapsed'), row.get('instruction_sha256'),
+            json.dumps(row['chars']) if row.get('chars') else None]
 
 
 def table(headers, rows, markdown):
@@ -147,7 +152,7 @@ def render(rows, *, routes=False, details=False, markdown=False):
                  for config, c in sorted(configs.items())])
     if details:
         section('逐筆紀錄', ['UTC', '階段', '結果', '請求路線', '服務回報模型',
-                            '主題或來源', '原始用量', '請求識別'], individual)
+                            '主題或來源', '原始用量', '請求識別', '執行', '草稿版本', '原因', '秒', '指令 SHA256', '輸入字元'], individual)
     return '\n'.join(lines)
 
 
@@ -156,13 +161,94 @@ def evidence_report(db):
         events(db), routes=True, details=True, markdown=True) + '\n'
 
 
-def workspace_report(workspace, days, stage, details):
+def attribution(rows):
+    groups = defaultdict(Counts)
+    runs = defaultdict(Counts)
+    repeats = Counter()
+    keys = defaultdict(set)
+    chars = Counter()
+    instructions = set()
+    for row in rows:
+        if not row.get('run_id'):
+            continue
+        topic = row.get('topic') or 'shared batch'
+        route = route_of(row)
+        values = counters(route[0], row.get('usage'))
+        for group in (groups[topic], runs[row['run_id']]):
+            group.record(row.get('cache_hit'), values)
+        if row.get('cache_hit'):
+            continue
+        if row.get('key') in keys[topic]:
+            repeats[topic] += 1
+        keys[topic].add(row.get('key'))
+        chars.update(row.get('chars', {}))
+        if row.get('instruction'):
+            instructions.add((row['instruction'], row['instruction_sha256']))
+    if not groups:
+        return '無可歸屬的呼叫；舊紀錄未保存執行與提示版本。'
+    lines = []
+    for label, grouped in [('執行', runs), ('主題', groups)]:
+        ranked = sorted(grouped.items(), key=lambda item: -item[1].tokens)
+        lines.append(table([label, '已知 tokens', '呼叫', '本機命中'],
+                           [[key, c.tokens if c.covered else '—', c.calls, c.hits]
+                            for key, c in ranked[:10]], False))
+    lines.append('相同輸入重送次數 ' + str(sum(repeats.values())))
+    lines.append('遠端輸入字元數（文字值，不含 JSON 語法） ' +
+                 ', '.join(f'{k}={n}' for k,n in chars.most_common()))
+    lines.extend(f'{path}  sha256={sha}' for path,sha in sorted(instructions))
+    return '\n'.join(lines)
+
+
+def run_report(db, stage, details):
+    start = db.execute("SELECT data FROM audit WHERE kind='run_start' ORDER BY seq DESC LIMIT 1").fetchone()
+    if not start:
+        return '尚無可追蹤的執行。舊紀錄可用 usage --days 查詢。'
+    run = json.loads(start[0])
+    run_id = run['run_id']
+    rows = list(events(db, stage, run_id=run_id))
+    lines = [f"{run['command']}  {run_id}  {run['utc']}"]
+    drafts = {}
+    reused = []
+    outcome = '進行中或未寫入結束紀錄'
+    for kind, raw in db.execute("""SELECT kind,data FROM audit WHERE kind IN
+            ('draft_start','draft_grade','preview_reuse','run_end')
+            AND json_extract(data,'$.run_id')=? ORDER BY seq""", (run_id,)):
+        item = json.loads(raw)
+        if kind == 'run_end':
+            outcome = f"{item['outcome']}  {item['elapsed']:.2f}s"
+        elif kind == 'preview_reuse':
+            reused.append(item['topic'])
+        else:
+            drafts[item['version']] = item
+    lines.extend([outcome, render(rows, routes=bool(stage), details=details),
+                  f'整份預覽重用 {len(reused)}：' + ', '.join(sorted(reused))])
+    for version, draft in drafts.items():
+        accepted = db.execute("""SELECT 1 FROM audit WHERE kind='draft_accepted'
+                                AND json_extract(data,'$.version')=? LIMIT 1""", (version,)).fetchone()
+        grade = '尚無評分'
+        if 'scores' in draft:
+            grade = f"{draft['scores']} " + ('pass' if draft['passed'] else 'fail')
+        lines.append(f"{draft['topic']}  {version}  {draft['trigger']}  {grade}  " +
+                     ('已核准' if accepted else '尚無人工核准'))
+    if rows:
+        lines.append(attribution(rows))
+    return '\n'.join(lines)
+
+
+def workspace_report(workspace, days, stage, details, last_run=False):
     end = datetime.now(timezone.utc)
     # Large positive windows include all representable UTC history.
     start = end - timedelta(days=days) if days < end.toordinal() else datetime.min.replace(tzinfo=timezone.utc)
     header = f'工作區 {workspace}\nUTC [{start.isoformat()}, {end.isoformat()})\n'
     path = workspace / 'library.sqlite'
     if not path.exists():
-        return header + render(())
+        return (f'工作區 {workspace}\n尚無可追蹤的執行。' if last_run else header + render(()))
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
-        return header + render(events(db, stage, start, end), routes=bool(stage), details=details)
+        db.execute('BEGIN')
+        if last_run:
+            return f'工作區 {workspace}\n' + run_report(db, stage, details)
+        rows = list(events(db, stage, start, end))
+        summary = render(rows, routes=bool(stage), details=details)
+        if details:
+            summary += '\n' + attribution(rows)
+        return header + summary
