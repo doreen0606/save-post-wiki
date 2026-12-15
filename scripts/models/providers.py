@@ -30,7 +30,9 @@ def generate(role, payload, routes):
             cmd += ['-']
         elif provider == 'agy':
             cmd = ['agy', '--sandbox', '--mode', 'plan', '--disable-slash-commands', '--model', model,
-                   '--effort', effort, '-p', prompt, '--output-format', 'json']
+                   '-p', prompt, '--output-format', 'json']
+            if effort != 'default':
+                cmd += ['--effort', effort]
         else:
             raise ValueError('Unknown provider: ' + provider)
         with model_wait(role, model, payload):
@@ -41,7 +43,20 @@ def generate(role, payload, routes):
         except ValueError:
             receipt={'request_id':None,'usage':{},'reported_model':None}
         if result.returncode:
-            raise ProviderFailure(f'{provider} exited with status {result.returncode}.',receipt)
+            diagnostic = (result.stderr + result.stdout).lower()
+            message = f'{provider} exited with status {result.returncode}. Check the provider CLI and retry.'
+            for terms, hint in [
+                (('not logged in', 'unauthorized', 'authentication required'), 'Sign in to the provider CLI and retry.'),
+                (('permission denied', 'access denied', 'forbidden'), 'Check account access to the requested model.'),
+                (('invalid effort', 'unsupported effort', 'reasoning effort is not supported'), 'Select a supported effort.'),
+                (('model not found', 'unknown model', 'unsupported model'), 'Edit the model identifier and retry.'),
+                (('quota', 'rate limit'), 'Check provider quota and retry later.'),
+                (('connection refused', 'network error'), 'Check the connection and retry.'),
+            ]:
+                if any(term in diagnostic for term in terms):
+                    message = hint
+                    break
+            raise ProviderFailure(message, receipt)
         raw = output.read_text() if provider == 'codex' else json.loads(result.stdout)['response']
         raw = raw.strip()
         if raw.startswith('```'):

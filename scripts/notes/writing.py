@@ -27,7 +27,10 @@ def draft_role(lib, role, topics, feedback=None):
                 inputs.append({'topic':topic,'anchor':anchor,'materials':parts})
     if not inputs: return {}
     items=lib.infer(role,{'sections':inputs,'feedback':feedback or {}})
-    expected={i['anchor'] for i in inputs}
+    return validate_sections(items, {i['anchor'] for i in inputs})
+
+
+def validate_sections(items, expected):
     if len(items)!=len(expected) or {i['anchor'] for i in items}!=expected:
         raise ValueError('Writer did not return each section exactly once')
     for i in items:

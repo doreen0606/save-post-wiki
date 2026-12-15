@@ -18,6 +18,19 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 此後省略工作區會使用 ~/savepost-live-test。單次覆寫可在子指令前加 --workspace PATH；未設定時使用 ~/.save-post-wiki。筆記庫依工作區保存，筆記語言可選 `zh-TW`（預設）或 `en`。切換現有工作區時，執行 `python3 cli.py setup --language en`，再執行 `python3 cli.py revise` 產生新版預覽，確認後再發布；既有分類主題識別、檔名與來源引文保留。可用 python3 cli.py --help 查指令，或用 python3 cli.py sync --help 查同步選項。
 
+#### 選擇各階段的模型與推理強度（可略過）
+
+| 完整指令 | 使用時機 |
+|---|---|
+| `python3 cli.py setup --models` | 查看五個階段的設定。輸入階段，選擇工具、模型 ID 和 effort；回到階段提示時按 Enter，再按 **v** 驗證並儲存、**e** 重選或 **q** 取消。 |
+| `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | 驗證並儲存評分模型與推理強度。同一條指令可以重複使用 `--route`，一次變更多個階段。 |
+| `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段。 |
+| `python3 cli.py --workspace ~/test-workspace setup --verify` | 僅本次查驗另一個工作區。 |
+
+可選階段為 `classify`、`learn`、`inspire`、`synthesize`、`grade`。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
+
+每個選定階段會用已登入的 CLI 實際呼叫一次模型，可能消耗 tokens。每次都讀取同一份[固定合成樣本](evals/setup-v1.json)，評分階段固定收到同一篇英文草稿。比較時請核對包含階段指令的 `input_digest`，並查看分項評分及可取得的 token 用量。同一份草稿仍可能得到不同評分。診斷紀錄存於工作區 audit，與正式用量分開。全部通過後才會儲存工作區路線；若帳號無權使用某模型，原設定會保留，可改選模型後再驗證。單純設定工作區、筆記庫或語言可以離線進行。
+
 ### 2. 校準分類偏好（可略過）
 
 | 來源 | 完整指令 |

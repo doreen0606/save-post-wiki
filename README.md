@@ -18,6 +18,19 @@ From the repository root, use Python 3.10+ on macOS or Linux. Install and authen
 
 This saves the workspace as the default for subsequent commands and the vault for this workspace. A one-command override goes before the subcommand. Without setup, the default workspace is ~/.save-post-wiki. Choose `--language zh-TW` (default) or `--language en`. To switch the current workspace, run `python3 cli.py setup --language en`, then `python3 cli.py revise` and inspect the new preview before approving. Stored topic identifiers, filenames and original quotations are preserved. Use python3 cli.py --help for the command list and python3 cli.py sync --help for collection options.
 
+#### Choose models and effort (optional)
+
+| Command | When to use it |
+|---|---|
+| `python3 cli.py setup --models` | View the five active routes. Enter a stage, choose its provider, model ID and reasoning effort, then press Enter at the stage prompt. Choose **v** to verify and save, **e** to edit again or **q** to cancel. |
+| `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
+| `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. |
+| `python3 cli.py --workspace ~/test-workspace setup --verify` | Test another workspace for this invocation. |
+
+The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `default` for the provider's default effort. Model suggestions depend on the installed CLI and local catalog. You can enter a model ID directly. To change only effort, repeat the current provider and model with the new effort.
+
+Each selected stage makes one live request using your signed-in CLI and the same [versioned synthetic fixture](evals/setup-v1.json). Grading always receives the same English draft. Compare results with the same input digest, which includes the stage instructions. Check the reported scores and token counts when available. Responses can vary between calls. Diagnostics are stored separately from production usage in the workspace audit. Only after every selected stage passes does setup save the routes to the workspace. If a model is inaccessible, select a model your account can use and rerun verification. Plain workspace, vault and language setup works offline.
+
 ### 2. Calibrate preferences (optional)
 
 | Source | Full command |

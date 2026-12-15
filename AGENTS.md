@@ -7,3 +7,5 @@ Run commands from this directory. Keep project documentation and code guidance i
 - Keep source snapshots and personal review results in the ignored workspace or pilot directory. Use synthetic fixtures for committed regressions.
 - Document the steps from a supported input to a visible result in README.md. Check commands against cli.py. Exercise editorial changes with the synthetic fixtures and independent grading rubric.
 - When changing user-visible collection, grading, feedback or publication rules, check docs/architecture.svg, the README entry points and the relevant regression fixtures together.
+
+- Every user-facing CLI change must update the relevant Quick start stage in both README.md and README.zh-TW.md in the same change. Document complete runnable commands, flag placement, defaults, timing and side effects. Verify examples against the parser and exercise the changed entry point before marking the work complete.

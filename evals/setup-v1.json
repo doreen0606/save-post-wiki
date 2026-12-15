@@ -1,0 +1,14 @@
+{
+  "topic": "Worker handoffs",
+  "source": {
+    "id": "example:handoff", "author": "Fixture author", "date": "2026-01-01",
+    "url": "https://example.org/handoff", "coverage": "Synthetic example", "example": true,
+    "text": "Each worker writes a task ID and a status to a shared log. The reader filters by task ID. A blue badge marks completed tasks."
+  },
+  "section": {
+    "anchor": "example:handoff", "heading": "Find a worker's result", "summary": "Filter the shared log by task ID.",
+    "points": ["Each entry contains a task ID and a status."], "tools": [], "tags": ["handoffs"],
+    "feedback": "The source does not report latency."
+  },
+  "draft": "# Worker handoffs\n\nFilter the shared log by task ID to find a worker's result. Each worker records its task ID and status. A blue badge marks completed tasks.\n\nSource: Fixture author (example:handoff)."
+}

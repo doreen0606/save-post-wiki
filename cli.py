@@ -181,9 +181,14 @@ def main():
     parser.add_argument('--workspace',type=Path,help='僅本次使用的工作區路徑')
     commands=parser.add_subparsers(dest='command')
     setup=commands.add_parser('setup',help='設定預設工作區及發布目的地')
-    setup.add_argument('--workspace',type=Path,default=argparse.SUPPRESS,help='設為後續指令的預設工作區')
+    setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar='PATH',help='設為後續指令的預設工作區')
     setup.add_argument('--vault',type=Path)
     setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
+    model_setup = setup.add_mutually_exclusive_group()
+    model_setup.add_argument('--models', action='store_true', help='互動選擇各階段的工具、模型與推理強度')
+    model_setup.add_argument('--route', nargs=4, action='append', metavar=('STAGE','CLI','MODEL','EFFORT'),
+                             help='指定階段路線，可重複使用，須搭配 --verify')
+    setup.add_argument('--verify', action='store_true', help='以固定合成資料呼叫服務驗證選定路線（可能消耗 tokens）')
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
@@ -210,13 +215,19 @@ def main():
         return
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
-    workspace = args.workspace or default
+    default_workspace = getattr(args, 'default_workspace', None)
+    workspace = default_workspace or args.workspace or default
     if args.command == 'usage':
         if args.days < 1:
             parser.error('--days must be a positive integer')
         print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details))
         return
-    interactive_setup = args.command == 'setup' and not (args.workspace or args.vault or args.language) and sys.stdin.isatty()
+    route_setup = args.command == 'setup' and (args.models or args.route or args.verify)
+    if route_setup and args.route and not args.verify:
+        parser.error('--route requires --verify')
+    if route_setup and args.models and args.verify:
+        parser.error('--models asks for verification interactively; use --route with --verify for scripts')
+    interactive_setup = not route_setup and args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
     if interactive_setup:
         workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
     enable_progress()
@@ -225,6 +236,12 @@ def main():
     with (lib.path/'workspace.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if args.command=='setup':
+            if route_setup:
+                from scripts.models.setup import configure
+                if not configure(lib, args):
+                    return
+                if not (default_workspace or args.vault or args.language):
+                    return
             vault = args.vault
             if interactive_setup:
                 answer = input('Obsidian 筆記庫路徑（Enter 沿用或略過）：').strip()

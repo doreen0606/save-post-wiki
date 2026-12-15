@@ -1,14 +1,14 @@
 # Usage reporting implementation plan
 
-**Status:** Phase 1 complete · Phases 1.5 and 2 planned · **Baseline verified:** 2026-12-14 · **Scope:** One SavePostWiki workspace.
+**Status:** Phase 1 complete · Phase 1.5 implemented · External acceptance pending · Phase 2 planned · **Baseline verified:** 2026-12-14 · **Scope:** One SavePostWiki workspace.
 
 | Milestone | Reader question | Status | Completion evidence |
 |---|---|---|---|
 | Phase 1 — Usage summary and route comparison | Which stage consumes the most reported tokens, and which model and effort were requested? | Verified locally, 2026-12-15 | `python3 -m unittest discover -s tests`; [fixed usage fixture](../tests/test_usage.py). Commit `3677687`. |
-| Phase 1.5 — Workspace model selection | Can my account run each stage with my chosen model and effort? | Planned | Pending |
+| Phase 1.5 — Workspace model selection | Can my account run each stage with my chosen model and effort? | Implemented locally | Five successful default-stage checks on 2026-12-15; [fixed inputs](../evals/setup-v1.json) and [setup tests](../tests/test_model_setup.py). Independent tester pending. |
 | Phase 2 — Run attribution and quality comparisons | What made this run expensive, and would a different prompt, model or effort improve the outcome? | Planned | Pending |
 
-Check an item after its acceptance test passes. When a milestone ships, record the date, commit and verification command or fixture in the table above. Phase 1 commands are available. Phase 1.5 and Phase 2 commands are proposed.
+Check an item after its acceptance test passes. When a milestone ships, record the date, commit and verification command or fixture in the table above. Phase 1 commands are available. Phase 1.5 commands are available. Phase 2 commands are proposed.
 
 ## Baseline before Phase 1
 
@@ -47,7 +47,7 @@ The CLI and the Obsidian evidence report both call the same Markdown renderer. T
 
 Schedule this after the Phase 1 usage report and before Phase 2 comparisons. Readers can already see which stage consumes tokens. They next need a repeatable way to change one stage and test account access. Phase 2 can then measure quality and usage for those known configurations.
 
-### Proposed user flow
+### User flow
 
 1. Run `python3 cli.py setup --models` to see the effective provider, model and effort for classification (`classify`), learning notes (`learn`), inspiration notes (`inspire`), topic synthesis (`synthesize`) and grading (`grade`). Start with workspace overrides or the shipped defaults. Support `--workspace PATH` after `setup`.
 2. Select one or more stages. For example, change grading to `codex / gpt-6.2-astra / medium`. Offer supported adapters, provider-discovered choices when available, and manual model entry. Label shipped suggestions as examples. Display provider-specific effort choices and allow the provider default where supported.
@@ -65,9 +65,9 @@ Schedule this after the Phase 1 usage report and before Phase 2 comparisons. Rea
 
 ### Implementation and acceptance
 
-- [ ] Reuse the workspace `routes.json` format and existing route loader, including older workspaces' synthesis fallback. Keep existing hand-edited overrides. Under the workspace lock, validate the complete candidate configuration and atomically replace the workspace file only after all requested checks pass. Cancellation, interruption or any failed check preserves the previous active configuration.
-- [ ] Keep verification events distinct from collection and drafting. Record stage, requested route, CLI version, UTC time, result and available usage in a local diagnostic record. Keep credentials, provider output and personal posts out of that record. Display verification usage separately from production stage rankings.
-- [ ] Document one successful change and one failure-and-retry example in both READMEs. Test missing executable, inaccessible model, unsupported effort, timeout, malformed output, absent usage, cancellation, partial batch failure, workspace isolation and reloading the saved route in a fresh CLI process.
+- [x] Reuse the workspace `routes.json` format and existing route loader, including older workspaces' synthesis fallback. Keep existing hand-edited overrides. Under the workspace lock, validate the complete candidate configuration and atomically replace the workspace file only after all requested checks pass. Cancellation, interruption or any failed check preserves the previous active configuration.
+- [x] Keep verification events distinct from collection and drafting. Record stage, requested route, CLI version, UTC time, result and available usage in a local diagnostic record. Keep credentials, provider output and personal posts out of that record. Display verification usage separately from production stage rankings.
+- [x] Document one successful change and one failure-and-retry example in both READMEs. Test missing executable, inaccessible model, unsupported effort, timeout, malformed output, absent usage, cancellation, partial batch failure, workspace isolation and reloading the saved route in a fresh CLI process.
 - [ ] For release acceptance, use a fresh workspace and a signed-in external tester's own CLI. Change grading alone, verify it with a synthetic draft, reopen setup and confirm the saved choice. Run a synthetic workflow and inspect its grading route with `python3 cli.py usage --stage grade --details`. Repeat with an inaccessible selection and confirm the working route survives.
 
 A passing check establishes that the account ran that stage fixture at the recorded time. Editorial quality and comparative efficiency are evaluated in Phase 2.
