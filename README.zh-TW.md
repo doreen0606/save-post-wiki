@@ -66,7 +66,12 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | `python3 cli.py approve` | 將已確認且通過評分的筆記發布到已設定的筆記庫 |
 | `python3 cli.py approve --vault ~/Documents/MyVault` | 指定並保存本次發布的目的地 |
 | `python3 cli.py metrics` | 比較已確認的分類結果 |
-| `python3 cli.py usage` | 查看模型用量與快取命中 |
+| `python3 cli.py usage` | 依已知 token 數排列最近 7 天的階段用量 |
+| `python3 cli.py usage --days 30` | 將 UTC 查詢區間改為最近 30 天 |
+| `python3 cli.py usage --stage grade` | 比較各評分模型與推理強度、平均用量及本機快取命中次數 |
+| `python3 cli.py usage --stage grade --days 30 --details` | 查看該期間每筆評分呼叫與快取命中 |
+
+回報率計算有提供輸入或輸出 token 的遠端呼叫比例。已知用量只加總實際回報的輸入與輸出，各欄平均值只計入有回報該欄的呼叫。服務端快取輸入與推理 token 另外列出。本機命中率以有執行快取查詢的紀錄為分母，整份預覽直接重用時不計入。Obsidian 用量筆記保留完整歷史。
 
 ## 系統架構
 

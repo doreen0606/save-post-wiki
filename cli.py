@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sys
 
+from scripts.models.usage import STAGES, workspace_report
 from scripts.progress import enable_progress, progress
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
@@ -195,7 +196,11 @@ def main():
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
     p.add_argument('--intent',choices=['學習','靈感']); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
-    for name in ['metrics','usage']: commands.add_parser(name)
+    commands.add_parser('metrics')
+    usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
+    usage.add_argument('--days', type=int, default=7, help='最近幾天（預設 7）')
+    usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
+    usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
     commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
     commands.add_parser('revise',help='依變更重寫並評分').add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
@@ -206,6 +211,11 @@ def main():
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
     workspace = args.workspace or default
+    if args.command == 'usage':
+        if args.days < 1:
+            parser.error('--days must be a positive integer')
+        print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details))
+        return
     interactive_setup = args.command == 'setup' and not (args.workspace or args.vault or args.language) and sys.stdin.isatty()
     if interactive_setup:
         workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
@@ -275,9 +285,6 @@ def main():
                 lib.put('draft_pending',True)
                 lib.audit('writing_feedback',{'topic':topic,'comment':args.comment,'persistent':args.persistent})
             print('已記錄寫作回饋，使用 revise 重新出稿。')
-        elif args.command=='usage':
-            from scripts.models.telemetry import report
-            print(report(lib))
         elif args.command=='metrics': metrics(lib)
         elif args.command=='approve':
             vault=args.vault or lib.get('vault')

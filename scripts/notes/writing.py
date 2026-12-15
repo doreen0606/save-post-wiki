@@ -1,7 +1,7 @@
 from scripts.progress import progress
 from scripts.notes.evidence import attach
 from scripts.notes.note_tags import normalize_tag
-from scripts.models.telemetry import report
+from scripts.models.usage import evidence_report
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -165,7 +165,7 @@ def export_preview(lib):
                     '原文（'+s['coverage']+'）：','',*['> '+l for l in s['text'].splitlines()],'',
                     '評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：'+'、'.join(map(str,g['scores'])),'','評分意見：'+g['issue'],'','評分依據：'+str(g['evidence']),'','[原文連結]('+s['url']+')','']
     files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}
-    files['Evidence/模型用量.md']=report(lib)
+    files['Evidence/模型用量.md']=evidence_report(lib.db)
     files['Evidence/開始驗收.md']='\n'.join(out+['']+details)
     previous=lib.get('review_files',{})
     for name,h in previous.items():

@@ -66,7 +66,12 @@ Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers f
 | `python3 cli.py approve` | Publish reviewed, passing notes to the configured vault |
 | `python3 cli.py approve --vault ~/Documents/MyVault` | Choose and remember the publication destination |
 | `python3 cli.py metrics` | Compare reviewed classifications |
-| `python3 cli.py usage` | Inspect model usage and cache hits |
+| `python3 cli.py usage` | Rank stages by known tokens over the last 7 days |
+| `python3 cli.py usage --days 30` | Extend the rolling UTC window to 30 days |
+| `python3 cli.py usage --stage grade` | Compare requested grading models and efforts, token averages and local hits |
+| `python3 cli.py usage --stage grade --days 30 --details` | Inspect each grading attempt and cache hit in that window |
+
+Coverage counts remote attempts reporting input or output tokens. Known tokens sum the available input and output counts. Partial receipts contribute only their known fields. Each average uses calls reporting that field. Provider cached input and reasoning are shown separately. Local hit rate counts hits out of recorded lookups, excluding whole-preview reuse. The Obsidian usage note retains the full recorded history.
 
 ## System architecture
 
