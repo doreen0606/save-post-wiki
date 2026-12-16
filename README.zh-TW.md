@@ -22,7 +22,7 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 | 完整指令 | 使用時機 |
 |---|---|
-| `python3 cli.py setup --models` | 查看五個階段的設定。輸入階段，選擇工具、模型 ID 和 effort；回到階段提示時按 Enter，再按 **v** 驗證並儲存、**e** 重選或 **q** 取消。 |
+| `python3 cli.py setup --models` | 用選單選擇階段、工具、模型和 effort：↑↓（或 j/k）移動，Enter 確認，q 或 Esc 返回（在階段選單則離開）。模型選單也可以自行輸入 ID。選完後按「檢查變更」，再選「驗證並儲存」、「重選」或「取消」。輸入或輸出不是終端機，或 `TERM=dumb` 時，改用文字輸入。 |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | 驗證並儲存評分模型與推理強度。同一條指令可以重複使用 `--route`，一次變更多個階段。 |
 | `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | 五個階段全部改用 Claude。會發出五次實際請求，使用你的 Claude 方案或 API 額度，全部通過才儲存，之後此工作區的指令都套用。模型請填完整 ID，`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
 | `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段。 |
@@ -88,7 +88,6 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | `python3 cli.py usage --last-run --stage grade --details` | 追查每筆評分的草稿版本、指令檔與 SHA-256、秒數及各輸入部分的字元數。 |
 
 回報率計算有提供輸入或輸出 token 的遠端呼叫比例。已知用量只加總實際回報的輸入與輸出，各欄平均值只計入有回報該欄的呼叫。服務端快取輸入與推理 token 另外列出。本機命中率以有執行快取查詢的紀錄為分母，整份預覽直接重用時不計入。Obsidian 用量筆記保留完整歷史。
-
 
 用量查詢為唯讀。下一次同步、校準或修稿開始之前，重複查詢都指向同一次執行。新執行才有執行 ID。共用分類批次獨立計算；本機快取命中省下一次模型呼叫，整份預覽重用則直接跳過查詢。若來源字元數高，可檢查是否有重複原文；若相同輸入重送多次，可先追查重試。字元數計量序列化前的文字欄位。
 

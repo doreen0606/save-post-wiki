@@ -22,6 +22,7 @@ class SetupRoutesTests(unittest.TestCase):
         self.path = self.workspace/'routes.json'
         for mock in (patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root/'config')),
                      patch.object(setup.shutil, 'which', return_value='fake'),
+                     patch.object(setup.menu, 'interactive', return_value=False),
                      patch.object(setup.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '1.0.0', ''))):
             mock.start()
             self.addCleanup(mock.stop)

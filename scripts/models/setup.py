@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 
+from scripts.models import menu
 from scripts.models.providers import ProviderFailure, ROOT, RULES, generate
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
@@ -18,6 +19,7 @@ EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
            'claude': ('default', 'low', 'medium', 'high', 'xhigh', 'max')}
 # Full IDs: an alias would not match the model Claude reports back.
 CLAUDE_MODELS = ('claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5')
+DONE, CUSTOM = ':done', ':custom'
 
 
 def payload_for(stage, fixture):
@@ -137,8 +139,84 @@ def verify(lib, stage, routes, fixture):
     return entry['status'] == 'passed'
 
 
-def edit_routes(routes):
+def suggested_models(provider):
     suggestions = json.loads((ROOT / 'routes.json').read_text())
+    models = sorted({r[1] for r in suggestions.values() if r[0] == provider})
+    if provider == 'codex':
+        models = list(dict.fromkeys([*models, *codex_catalog()]))
+    if provider == 'claude':
+        models = list(CLAUDE_MODELS)
+    return models
+
+
+def agy_models():
+    if not shutil.which('agy'):
+        return []
+    try:
+        listing = subprocess.run(['agy', 'models'], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    if listing.returncode:
+        return []
+    return [line.split('\t')[0].strip() for line in listing.stdout.splitlines() if '\t' in line]
+
+
+def pick_route(stage, route):
+    """Choose provider, model and effort from menus; None keeps the current route."""
+    old_provider, old_model, old_effort = route
+    provider = menu.select(f'{stage} 的工具', [(p, p) for p in EFFORTS], old_provider)
+    if provider is None:
+        return None
+    current = old_model if provider == old_provider else None
+    models = suggested_models(provider) + (agy_models() if provider == 'agy' else [])
+    models = list(dict.fromkeys([*([current] if current else []), *models]))
+    model = menu.select('模型', [(m, m) for m in models] + [(CUSTOM, '自行輸入模型 ID…')], current)
+    if model == CUSTOM:
+        model = input('模型 ID：').strip()
+    if not model:
+        return None
+    levels = effort_choices(provider, model)
+    effort = menu.select('推理強度', [(e, e) for e in levels],
+                         old_effort if provider == old_provider else 'default')
+    return None if effort is None else [provider, model, effort]
+
+
+def pick_routes(routes):
+    selected = []
+    stage = None
+    while True:
+        options = [(key, f'{key} ({label}): ' + ' / '.join(routes[key])) for key, label in STAGES.items()]
+        if selected:
+            options.append((DONE, f'檢查變更（{len(selected)} 個階段）'))
+        stage = menu.select('選擇要變更的階段', options, stage)
+        if stage is None:
+            return []
+        if stage == DONE:
+            return selected
+        route = pick_route(stage, routes[stage])
+        if route is None:
+            continue
+        try:
+            validate_route(stage, route)
+        except ValueError as exc:
+            print(exc)
+            continue
+        routes[stage] = route
+        if stage not in selected:
+            selected.append(stage)
+
+
+def confirm_changes(count):
+    prompt = f'{count} 次固定樣本實測，可能消耗 tokens。'
+    if menu.interactive():
+        print(prompt)
+        options = [('v', '驗證並儲存'), ('e', '重選'), ('q', '取消')]
+        return menu.select('下一步', options) or 'q'
+    return input(prompt + 'v 驗證並儲存 / e 重選 / q 取消：').strip()
+
+
+def edit_routes(routes):
+    """Typed prompts for pipes and terminals without cursor control."""
     selected = []
     while True:
         for stage, label in STAGES.items():
@@ -155,11 +233,7 @@ def edit_routes(routes):
         if provider not in EFFORTS:
             print('請選 codex、agy 或 claude。')
             continue
-        models = sorted({r[1] for r in suggestions.values() if r[0] == provider})
-        if provider == 'codex':
-            models = list(dict.fromkeys([*models, *codex_catalog()]))
-        if provider == 'claude':
-            models = list(CLAUDE_MODELS)
+        models = suggested_models(provider)
         if provider == 'agy' and shutil.which(provider):
             try:
                 listing = subprocess.run(['agy', 'models'], capture_output=True, text=True, timeout=10)
@@ -189,12 +263,12 @@ def configure(lib, args):
     original = routes.copy()
     if args.models:
         while True:
-            selected = edit_routes(routes)
+            selected = (pick_routes if menu.interactive() else edit_routes)(routes)
             if not selected:
                 return False
             for stage in selected:
                 print(stage, original[stage], '→', routes[stage])
-            choice = input(f'{len(selected)} 次固定樣本實測，可能消耗 tokens。v 驗證並儲存 / e 重選 / q 取消：').strip()
+            choice = confirm_changes(len(selected))
             if choice == 'v':
                 break
             if choice != 'e':

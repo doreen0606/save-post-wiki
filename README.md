@@ -22,7 +22,7 @@ This saves the workspace as the default for subsequent commands and the vault fo
 
 | Command | When to use it |
 |---|---|
-| `python3 cli.py setup --models` | View the five active routes. Enter a stage, choose its provider, model ID and reasoning effort, then press Enter at the stage prompt. Choose **v** to verify and save, **e** to edit again or **q** to cancel. |
+| `python3 cli.py setup --models` | Choose stage, tool, model and effort from menus: ↑↓ (or j/k) to move, Enter to confirm, q or Esc to go back (quits at the stage menu). The model menu also accepts a typed ID. Then select **檢查變更** (review changes) and **驗證並儲存** (verify and save), **重選** (choose again) or **取消** (cancel). Menu labels are in Traditional Chinese. When input or output is not a terminal, or `TERM=dumb`, typed prompts are used instead. |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
 | `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | Move all five stages to Claude. Makes five live requests that use your Claude plan or API quota and saves only if all pass. Takes effect for later commands in this workspace. Use full model IDs; aliases such as `sonnet` fail verification. Effort: `default`, `low`, `medium`, `high`, `xhigh`, `max`. |
 | `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. |
@@ -88,7 +88,6 @@ Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers f
 | `python3 cli.py usage --last-run --stage grade --details` | Trace grading calls to the draft version, instruction file and SHA-256, elapsed seconds and input character counts. |
 
 Coverage counts remote attempts reporting input or output tokens. Known tokens sum the available input and output counts. Partial receipts contribute only their known fields. Each average uses calls reporting that field. Provider cached input and reasoning are shown separately. Local hit rate counts hits out of recorded lookups, excluding whole-preview reuse. The Obsidian usage note retains the full recorded history.
-
 
 Read-only usage queries keep the same last run until another workflow starts. Run IDs cover new activity. Shared classification batches have their own row. A local hit avoids a model call, while reusing a whole preview skips the lookup. Large source-material character counts suggest reviewing duplicated sources. Repeated calls on the same input suggest checking retries. Character counts measure text fields before serialization.
 
