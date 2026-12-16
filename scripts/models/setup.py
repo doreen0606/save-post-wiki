@@ -19,7 +19,7 @@ EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
            'claude': ('default', 'low', 'medium', 'high', 'xhigh', 'max')}
 # Full IDs: an alias would not match the model Claude reports back.
 CLAUDE_MODELS = ('claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5')
-DONE, CUSTOM = ':done', ':custom'
+DONE, CUSTOM, PRESET, KEEP = ':done', ':custom', ':preset', ':keep'
 
 
 def payload_for(stage, fixture):
@@ -181,11 +181,25 @@ def pick_route(stage, route):
     return None if effort is None else [provider, model, effort]
 
 
+def load_presets():
+    return json.loads((ROOT / 'presets.json').read_text())
+
+
+def preset_options(presets):
+    options = []
+    for key, preset in presets.items():
+        missing = sorted({r[0] for r in preset['routes'].values() if not shutil.which(r[0])})
+        note = f'（未安裝：{", ".join(missing)}）' if missing else ''
+        options.append((key, preset['label'] + note))
+    return options
+
+
 def pick_routes(routes):
     selected = []
     stage = None
     while True:
         options = [(key, f'{key} ({label}): ' + ' / '.join(routes[key])) for key, label in STAGES.items()]
+        options.append((PRESET, '套用預設組合…'))
         if selected:
             options.append((DONE, f'檢查變更（{len(selected)} 個階段）'))
         stage = menu.select('選擇要變更的階段', options, stage)
@@ -193,6 +207,13 @@ def pick_routes(routes):
             return []
         if stage == DONE:
             return selected
+        if stage == PRESET:
+            presets = load_presets()
+            choice = menu.select('預設組合', preset_options(presets))
+            if choice:
+                routes.update(presets[choice]['routes'])
+                selected = list(STAGES)
+            continue
         route = pick_route(stage, routes[stage])
         if route is None:
             continue
@@ -283,6 +304,13 @@ def configure(lib, args):
             routes[stage] = [provider, model, effort]
             selected.append(stage)
         selected = selected or list(STAGES)
+    verify_routes(lib, routes, selected)
+    if args.models or args.route:
+        save_routes(lib, routes)
+    return True
+
+
+def verify_routes(lib, routes, selected):
     for stage in STAGES:
         validate_route(stage, routes.get(stage))
     print(f'{len(selected)} 次固定樣本驗證 · {FIXTURE.stem} · 可能消耗 tokens')
@@ -290,6 +318,29 @@ def configure(lib, args):
     results = [verify(lib, stage, routes, fixture) for stage in selected]
     if not all(results):
         raise ValueError('驗證未全部通過。保留原模型設定。')
-    if args.models or args.route:
-        atomic(path, json.dumps(routes, indent=2, ensure_ascii=False) + '\n')
-    return True
+
+
+def save_routes(lib, routes):
+    atomic(lib.path / 'routes.json', json.dumps(routes, indent=2, ensure_ascii=False) + '\n')
+
+
+def offer_preset(lib):
+    """Ask a new workspace which model combination to use."""
+    presets = load_presets()
+    installed = {name for name in EFFORTS if shutil.which(name)}
+    cursor = 'claude' if installed == {'claude'} else KEEP
+    while True:
+        choice = menu.select('選擇模型組合', preset_options(presets) + [(KEEP, '沿用目前設定')], cursor)
+        if choice in (None, KEEP):
+            return
+        routes = presets[choice]['routes']
+        for stage in STAGES:
+            print(f'{stage}: ' + ' / '.join(routes[stage]))
+        answer = confirm_changes(len(STAGES))
+        if answer == 'v':
+            verify_routes(lib, routes, list(STAGES))
+            save_routes(lib, routes)
+            return
+        if answer != 'e':
+            return
+        cursor = choice

@@ -30,6 +30,15 @@ This saves the workspace as the default for subsequent commands and the vault fo
 
 The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `default` for the provider's default effort. Model suggestions depend on the installed CLI and local catalog. You can enter a model ID directly. To change only effort, repeat the current provider and model with the new effort.
 
+The first interactive `setup` of a new workspace also asks for a model combination. Pick one, then choose **驗證並儲存** (verify and save): this makes five live requests using your plan quota and writes the routes only if all pass. **沿用目前設定** (keep current), q or Esc changes nothing and costs nothing; vault and language are already saved. Scripts and pipes are never asked. Later, `setup --models` offers the same combinations under **套用預設組合** (apply a preset), after which you can still adjust single stages.
+
+| Combination | classify | learn, inspire, synthesize | grade | Needs |
+|---|---|---|---|---|
+| 全 Claude (all Claude) | claude-haiku-5-5 · default | claude-sonnet-5-5 · medium | claude-opus-5-5 · medium | `claude` |
+| 混合 (mixed) | codex gpt-6-luna · high | claude-sonnet-5-5 · medium; inspire uses agy gemini-4-hydrogen-medium · medium | claude-opus-5-5 · medium | `claude`, `codex`, `agy` |
+
+The cursor starts on the all-Claude combination when `claude` is the only one of the three CLIs installed. The combinations live in [presets.json](presets.json). Passing verification shows that a model is reachable and returns the expected shape, not that its notes are better.
+
 Each selected stage makes one live request using your signed-in CLI and the same [versioned synthetic fixture](evals/setup-v1.json). Grading always receives the same English draft. Compare results with the same input digest, which includes the stage instructions. Check the reported scores and token counts when available. Responses can vary between calls. Diagnostics are stored separately from production usage in the workspace audit. Only after every selected stage passes does setup save the routes to the workspace. If a model is inaccessible, select a model your account can use and rerun verification. Plain workspace, vault and language setup works offline.
 
 ### 2. Calibrate preferences (optional)
@@ -88,6 +97,7 @@ Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers f
 | `python3 cli.py usage --last-run --stage grade --details` | Trace grading calls to the draft version, instruction file and SHA-256, elapsed seconds and input character counts. |
 
 Coverage counts remote attempts reporting input or output tokens. Known tokens sum the available input and output counts. Partial receipts contribute only their known fields. Each average uses calls reporting that field. Provider cached input and reasoning are shown separately. Local hit rate counts hits out of recorded lookups, excluding whole-preview reuse. The Obsidian usage note retains the full recorded history.
+
 
 Read-only usage queries keep the same last run until another workflow starts. Run IDs cover new activity. Shared classification batches have their own row. A local hit avoids a model call, while reusing a whole preview skips the lookup. Large source-material character counts suggest reviewing duplicated sources. Repeated calls on the same input suggest checking retries. Character counts measure text fields before serialization.
 

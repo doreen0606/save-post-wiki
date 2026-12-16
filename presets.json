@@ -1,0 +1,22 @@
+{
+  "claude": {
+    "label": "全 Claude",
+    "routes": {
+      "classify": ["claude", "claude-haiku-5-5", "default"],
+      "learn": ["claude", "claude-sonnet-5-5", "medium"],
+      "inspire": ["claude", "claude-sonnet-5-5", "medium"],
+      "synthesize": ["claude", "claude-sonnet-5-5", "medium"],
+      "grade": ["claude", "claude-opus-5-5", "medium"]
+    }
+  },
+  "mixed": {
+    "label": "混合（Claude + Codex + agy）",
+    "routes": {
+      "classify": ["codex", "gpt-6-luna", "high"],
+      "learn": ["claude", "claude-sonnet-5-5", "medium"],
+      "inspire": ["agy", "gemini-4-hydrogen-medium", "medium"],
+      "synthesize": ["claude", "claude-sonnet-5-5", "medium"],
+      "grade": ["claude", "claude-opus-5-5", "medium"]
+    }
+  }
+}

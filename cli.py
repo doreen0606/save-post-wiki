@@ -250,6 +250,9 @@ def main():
                     return
                 if not (default_workspace or args.vault or args.language):
                     return
+            # Read before saving: only a workspace that has never been set up is asked about models.
+            new_workspace = not route_setup and not (lib.path/'routes.json').exists() \
+                and lib.get('vault') is None and lib.get('language') is None
             vault = args.vault
             if interactive_setup:
                 answer = input('Obsidian 筆記庫路徑（Enter 沿用或略過）：').strip()
@@ -268,6 +271,11 @@ def main():
                 handle.write(str(lib.path))
             Path(handle.name).replace(config)
             print(f'預設工作區已儲存。筆記語言：{language}。')
+            if new_workspace:
+                from scripts.models import menu
+                from scripts.models.setup import offer_preset
+                if menu.interactive():
+                    offer_preset(lib)
         elif args.command=='calibrate': calibrate(lib,args)
         elif args.command=='sync': sync(lib,args)
         elif args.command=='decide':

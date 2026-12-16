@@ -30,6 +30,15 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 可選階段為 `classify`、`learn`、`inspire`、`synthesize`、`grade`。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
 
+新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出五次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可在 `setup --models` 選「套用預設組合」，套用後仍可調整個別階段。
+
+| 組合 | classify | learn、inspire、synthesize | grade | 需要 |
+|---|---|---|---|---|
+| 全 Claude | claude-haiku-5-5 · default | claude-sonnet-5-5 · medium | claude-opus-5-5 · medium | `claude` |
+| 混合 | codex gpt-6-luna · high | claude-sonnet-5-5 · medium；inspire 用 agy gemini-4-hydrogen-medium · medium | claude-opus-5-5 · medium | `claude`、`codex`、`agy` |
+
+三個 CLI 之中只安裝 `claude` 時，游標預設停在「全 Claude」。組合內容在 [presets.json](presets.json)。驗證通過只代表模型能呼叫、輸出格式正確，不代表筆記品質較好。
+
 每個選定階段會用已登入的 CLI 實際呼叫一次模型，可能消耗 tokens。每次都讀取同一份[固定合成樣本](evals/setup-v1.json)，評分階段固定收到同一篇英文草稿。比較時請核對包含階段指令的 `input_digest`，並查看分項評分及可取得的 token 用量。同一份草稿仍可能得到不同評分。診斷紀錄存於工作區 audit，與正式用量分開。全部通過後才會儲存工作區路線；若帳號無權使用某模型，原設定會保留，可改選模型後再驗證。單純設定工作區、筆記庫或語言可以離線進行。
 
 ### 2. 校準分類偏好（可略過）
@@ -88,6 +97,7 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | `python3 cli.py usage --last-run --stage grade --details` | 追查每筆評分的草稿版本、指令檔與 SHA-256、秒數及各輸入部分的字元數。 |
 
 回報率計算有提供輸入或輸出 token 的遠端呼叫比例。已知用量只加總實際回報的輸入與輸出，各欄平均值只計入有回報該欄的呼叫。服務端快取輸入與推理 token 另外列出。本機命中率以有執行快取查詢的紀錄為分母，整份預覽直接重用時不計入。Obsidian 用量筆記保留完整歷史。
+
 
 用量查詢為唯讀。下一次同步、校準或修稿開始之前，重複查詢都指向同一次執行。新執行才有執行 ID。共用分類批次獨立計算；本機快取命中省下一次模型呼叫，整份預覽重用則直接跳過查詢。若來源字元數高，可檢查是否有重複原文；若相同輸入重送多次，可先追查重試。字元數計量序列化前的文字欄位。
 
