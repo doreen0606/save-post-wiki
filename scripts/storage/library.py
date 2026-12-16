@@ -28,6 +28,35 @@ def atomic(path, content):
     tmp.write_text(content, encoding='utf8')
     tmp.replace(path)
 
+def source_span(quote, text):
+    """Return the passage of text that matches quote apart from whitespace, or None."""
+    chars = ''.join(quote.split()) if isinstance(quote, str) else ''
+    if not chars:
+        return None
+    if quote in text:
+        return quote
+    match = re.search(r'\s*'.join(map(re.escape, chars)), text)
+    return match.group() if match else None
+
+
+def check_classification(items, pending, decided):
+    """Validate a classifier reply and return items whose evidence is verbatim source text."""
+    sources = {s['id']: s for s in pending}
+    if len(items) != len(pending) or {i['id'] for i in items} != set(sources):
+        raise ValueError('Classification must cover exactly the pending sources.')
+    assignments = dict(decided, **{i['id']: i for i in items})
+    checked = []
+    for item in items:
+        evidence = source_span(item['evidence'], sources[item['id']]['text'])
+        if item['intent'] not in ('學習', '靈感') or evidence is None:
+            raise ValueError('Invalid classification evidence for ' + item['id'])
+        anchor = assignments.get(item['anchor'])
+        if not anchor or anchor['topic'] != item['topic'] or anchor['anchor'] != item['anchor']:
+            raise ValueError('Invalid section anchor')
+        checked.append(dict(item, evidence=evidence))
+    return checked
+
+
 class Library:
     def __init__(self, path):
         self.trace = {}
@@ -90,7 +119,8 @@ class Library:
             'select 1 from source where confirmed=1 and decision is not null limit 1'
         ).fetchone())
 
-    def infer(self,role,payload):
+    def infer(self,role,payload,check=None):
+        """Cache only replies that pass check(items); a cached reply that fails it is requested again."""
         payload = dict(payload, output_language=self.get('language','zh-TW'))
         instructions = (ROOT/RULES[role]).read_text()
         key=digest([role,self.routes[role],instructions,payload])
@@ -98,8 +128,13 @@ class Library:
         start=time.monotonic()
         row=self.db.execute('select result from cache where key=?',(key,)).fetchone()
         if row:
-            with self.db: register(self,key,role,payload,meta,True)
-            return json.loads(row[0])
+            try:
+                if check: check(json.loads(row[0]))
+            except (ValueError,KeyError,TypeError,AttributeError):
+                with self.db: self.db.execute('delete from cache where key=?',(key,))
+            else:
+                with self.db: register(self,key,role,payload,meta,True)
+                return json.loads(row[0])
         try:
             items,receipt=generate(role,payload,self.routes,instructions)
         except Exception as exc:
@@ -107,7 +142,10 @@ class Library:
             raise
         with self.db:
             register(self,key,role,payload,dict(meta, **receipt, elapsed=time.monotonic()-start),False)
-            self.db.execute('insert or replace into cache values (?,?,?,?,?)',(key,role,encode(self.routes[role]),encode(items),time.monotonic()-start))
+        result=encode(items)
+        if check: check(json.loads(result))
+        with self.db:
+            self.db.execute('insert or replace into cache values (?,?,?,?,?)',(key,role,encode(self.routes[role]),result,time.monotonic()-start))
         return items
 
     def classify(self, incoming=None, example_filter=None, training=False):
@@ -138,20 +176,12 @@ class Library:
         baseline=[]
         if self.has_preferences() and not training and incoming is None:
             baseline=self.infer('classify',dict(payload,preferences=[],confirmed_examples=[]))
-        items=incoming if incoming is not None else self.infer('classify',payload)
-        if len(items)!=len(pending) or {i['id'] for i in items}!={s['id'] for s in pending}:
-            raise ValueError('Classification must cover exactly the pending sources.')
-        assignments={d['id']:d for _,d,_ in rows if d}
-        assignments.update({d['id']:d for d in items})
+        decided={d['id']:d for _,d,_ in rows if d}
+        check=lambda reply: check_classification(reply,pending,decided)
+        items=check(incoming if incoming is not None else self.infer('classify',payload,check))
         with self.db:
             if baseline: self.audit('baseline',baseline)
             for item in items:
-                src=next(s for s in pending if s['id']==item['id'])
-                if item['intent'] not in ('學習','靈感') or not item['evidence'] or item['evidence'] not in src['text']:
-                    raise ValueError('Invalid classification evidence for '+src['id'])
-                anchor=assignments.get(item['anchor'])
-                if not anchor or anchor['topic']!=item['topic'] or anchor['anchor']!=item['anchor']:
-                    raise ValueError('Invalid section anchor')
                 self.db.execute('update source set decision=?,initial=coalesce(initial,?) where id=?',(encode(item),encode(item),item['id']))
 
     def decide(self,id,topic=None,intent=None,index=None,anchor=None,rule=None,training=False):

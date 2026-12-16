@@ -27,8 +27,8 @@ def draft_role(lib, role, topics, feedback=None):
             if role==expected:
                 inputs.append({'topic':topic,'anchor':anchor,'materials':parts})
     if not inputs: return {}
-    items=lib.infer(role,{'sections':inputs,'feedback':feedback or {}})
-    return validate_sections(items, {i['anchor'] for i in inputs})
+    check=lambda items: validate_sections(items, {i['anchor'] for i in inputs})
+    return check(lib.infer(role,{'sections':inputs,'feedback':feedback or {}},check))
 
 
 def validate_sections(items, expected):
