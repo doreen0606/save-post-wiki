@@ -57,7 +57,7 @@ SCROLL_JS="""() => {let el=document.querySelector('[data-pressable-container]')?
 while(el && !(el.scrollHeight>el.clientHeight+10 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el=el.parentElement;
 el=el||document.scrollingElement; el.scrollBy(0,Math.max(300,el.clientHeight*.85)); return el.scrollTop+el.clientHeight>=el.scrollHeight-3;}"""
 
-def threads_pages(profile, account, known=()):
+def threads_pages(profile, account, known=(), limit=None):
     import re
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
@@ -70,7 +70,7 @@ def threads_pages(profile, account, known=()):
             input()
             if urlsplit(page.url).hostname not in ('www.threads.com','threads.com') or urlsplit(page.url).path.rstrip('/')!='/saved':
                 raise ValueError('Open the saved page first.')
-            seen=set(); stable=0
+            seen=set(); stable=0; fetched=0
             for _ in range(12000):
                 cards=page.evaluate(CARD_JS)
                 if not cards: raise ValueError('No cards detected. Check login, empty collection, or page layout.')
@@ -82,6 +82,8 @@ def threads_pages(profile, account, known=()):
                     sid=f'threads:{account}:{native}'
                     raw=c['text']; coverage='收藏頁可見文字'; retry=False
                     if sid not in known:
+                        if limit and fetched>=limit: break
+                        fetched+=1
                         progress.info("→ 已發現 %d 筆收藏，正在讀取貼文與作者回覆", len(seen))
                         detail=ctx.new_page()
                         try:
@@ -102,6 +104,9 @@ def threads_pages(profile, account, known=()):
                     rows.append({'id':sid,'author':c['author'],'url':c['url'],'text':raw,'date':c['date'],'coverage':coverage,'retry_detail':retry,'example':False})
                 bottom=page.evaluate(SCROLL_JS)
                 stable=stable+1 if bottom and not rows else 0
+                if limit and fetched>=limit:
+                    yield rows,'limit'
+                    return
                 yield rows,'visible-bottom' if stable>=5 else None
                 if stable>=5: return
                 page.wait_for_timeout(1500 if bottom else 350)

@@ -20,8 +20,17 @@ def examples(n):
     for i,(_,raw) in enumerate(json.loads((ROOT/'examples.json').read_text())[:n],1):
         yield {'id':f'example:{i}','text':raw,'author':'校準示例','url':'#example-'+str(i),'coverage':'公開合成示例','date':'','example':True}
 
+def positive(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError('請輸入大於 0 的整數')
+    return number
+
+
 def calibrate(lib, args):
     """Store training sources separately from the collection and its drafts."""
+    if getattr(args, 'review', False):
+        return guided_review(lib, training=True)
     pending = [s for s,d,c in lib.rows(training=True) if not c]
     if not pending or args.csv:
         samples = {}
@@ -42,6 +51,19 @@ def calibrate(lib, args):
 
 
 def guided_review(lib, training=False):
+    from scripts.models import menu
+    if menu.interactive():
+        from scripts.notes.review import browse
+        browse(lib, training=training)
+    else:
+        typed_review(lib, training)
+    if training:
+        print('校準審閱結束。使用 sync 擷取正式收藏。')
+    else:
+        print('來源審閱結束。若已改判請執行 revise，核對預覽後可執行 approve。')
+
+
+def typed_review(lib, training=False):
     while True:
         pending=[(n,s,d) for n,(s,d,c) in enumerate(lib.rows(training=training),1) if d and not c]
         if not pending: break
@@ -50,9 +72,9 @@ def guided_review(lib, training=False):
         answer=input('? 等待人工審閱：Enter 確認，e 修改，q 儲存離開：').strip().lower()
         if answer=='q':
             print('進度已保存。')
-            return
+            break
         if answer=='e':
-            target=input('主題（Enter 沿用）：').strip()
+            target=input('筆記標題（Enter 沿用）：').strip()
             intent=input('用途〔學習／靈感〕（Enter 沿用）：').strip()
             if intent and intent not in ('學習','靈感'): continue
             ix=input('索引（Enter 沿用）：').strip()
@@ -62,10 +84,6 @@ def guided_review(lib, training=False):
         elif not answer: lib.decide(s['id'],training=training)
         else:
             print('請按 Enter，或輸入 e / q。')
-    if training:
-        print('校準審閱結束。使用 sync 擷取正式收藏。')
-    else:
-        print('來源審閱結束。若已改判請執行 revise，核對預覽後可執行 approve。')
 
 def pages(lib,args,full=False):
     if args.csv:
@@ -75,7 +93,9 @@ def pages(lib,args,full=False):
         return csv_page()
     if args.platform=='threads':
         known=set() if full or args.full or not lib.get('checkpoint:threads:'+args.account) else {s['id'] for s,_,_ in lib.rows() if not s.get('retry_detail')}
-        return threads_pages(lib.path/('browser-'+digest(args.account)[:16]),args.account,known)
+        limit=getattr(args,'limit',None)
+        if limit: known={s['id'] for s,_,_ in lib.rows() if not s.get('retry_detail')}
+        return threads_pages(lib.path/('browser-'+digest(args.account)[:16]),args.account,known,limit)
     if args.platform=='x':
         token=os.environ.get('X_USER_TOKEN')
         if not token or args.account=='local': raise ValueError('Set X_USER_TOKEN and supply the X user ID via --account.')
@@ -97,6 +117,7 @@ def sync(lib,args):
     known={s['id'] for s,_,_ in lib.rows()}
     partial={s['id'] for s,_,_ in lib.rows() if s.get('retry_detail') and s['id'].startswith(f'{args.platform}:{args.account}:')}
     encountered=[]; seen=set(); old_count=0; state=None; added=0
+    limit=getattr(args,'limit',None); taken=0
     progress.info("→ 同步 %s 收藏", args.platform)
     iterator=pages(lib,args)
     try:
@@ -105,7 +126,12 @@ def sync(lib,args):
                 if s['id'] in seen: continue
                 seen.add(s['id']); encountered.append(s['id'])
                 old_count=old_count+1 if s['id'] in known else 0
-                if s['id'] not in known or not previous or args.full or args.csv or s['id'] in partial:
+                fresh=s['id'] not in known or s['id'] in partial
+                if limit:
+                    if fresh:
+                        added+=len(lib.add([s])); taken+=1
+                        if taken>=limit: end='limit'; break
+                elif fresh or not previous or args.full or args.csv:
                     added+=len(lib.add([s]))
             if batch:
                 progress.info("→ 已掃描 %d 筆，新增或更新 %d 筆", len(seen), added)
@@ -116,7 +142,8 @@ def sync(lib,args):
         if hasattr(iterator,'close'): iterator.close()
     if not state: raise ValueError('Incomplete scan; prior successful checkpoint retained.')
     with lib.db:
-        lib.put(key,encountered[:10])
+        # A limited run leaves older posts unread, so it must not move the stop point.
+        if state!='limit': lib.put(key,encountered[:10])
         lib.audit('sync',{'source':key,'seen':len(seen),'changed':added,'state':state})
     print(f'掃描 {len(seen)} 筆，新增或更新 {added} 筆，狀態 {state}')
     missing=[s['id'] for s,_,_ in lib.rows() if not s['text']]
@@ -199,10 +226,13 @@ def main():
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
         p.add_argument('--platform',choices=['threads','x','linkedin'],default='threads')
         p.add_argument('--account',default='local')
-        p.set_defaults(full=False)
+        p.set_defaults(full=False, limit=None, review=False)
+        if cmd=='calibrate':
+            p.add_argument('--review',action='store_true',help='重新開啟已分類的校準樣本，不抓取也不呼叫模型')
         if cmd=='sync':
             p.add_argument('--full',action='store_true')
             p.add_argument('--yes',action='store_true',help='同意在未校準時直接同步')
+            p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
     p.add_argument('--intent',choices=['學習','靈感']); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')

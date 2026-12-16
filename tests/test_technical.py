@@ -8,8 +8,10 @@ class TechnicalTests(unittest.TestCase):
         def card(id,author,text):
             return dict(native=id,author=author,text=text)
         root=card('r','alice','root')
-        cards=[card('p','alice','Pinned\nprerequisite'),root,card('x','bob','Author\nno'),card('t','alice','Author\ntransport'),root,card('z','alice','2 / 4\ncontinued')]
-        self.assertEqual([c['native'] for c in conversation(root,cards)],['p','r','t','z'])
+        cards=[card('p','alice','Pinned\nprerequisite'),root,card('t','alice','transport'),root,card('z','alice','2 / 4\ncontinued'),card('x','bob','Author\nno'),card('late','alice','Author\nreply to bob')]
+        found,ended=conversation(root,cards)
+        self.assertEqual([c['native'] for c in found],['p','r','t','z'])
+        self.assertTrue(ended)
     def test_tags(self):
         for before,after in [('Google Maps','Google-Maps'),('#AI 代理/工具','AI-代理/工具'),('12','主題-12'),('##',''),('AI　設計','AI-設計')]:
             self.assertEqual(normalize_tag(before),after)

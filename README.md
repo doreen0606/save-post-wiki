@@ -58,6 +58,8 @@ For X, `USER_ID` is the numeric identifier used in the live API path, local sour
 
 Confirm or edit up to ten distinct sources with text. CSV columns are url,author,date,text. Enter confirms, e edits the assignment and optional reusable rule, q saves progress. Run calibrate again to resume or supply another CSV to add examples. Samples stay out of drafts. Later sync can reuse a confirmed self-anchored assignment when its evidence is still present.
 
+In a terminal, review (`calibrate`, `review`) lists the collection: ↑↓ to move and Enter to expand the full text, with the saved post and each same-author reply shown separately and the AI decision in a box. Choose 確認 (confirm) or 修改 (edit); editing picks the note title, intent (學習 learn / 靈感 inspire), index and section from menus, and accepts a typed title or index. The **index** is a broader category than the note title; publication writes an `索引-name.md` page listing its notes. The **section** keeps a post on its own or merges it into another with the same title and intent. Confirmed items can be reopened; after a change, others under that title need confirming again. To revisit calibration samples once all are confirmed, run `python3 cli.py calibrate --review`, which neither fetches nor calls a model. Without a terminal, typed prompts are used.
+
 ### 3. Sync bookmarks and generate drafts
 
 Without preferences, sync asks for `y` to proceed, c to start calibration, or q to quit. After calibration, run sync again. For unattended consent use python3 cli.py sync --yes. Each subsequent sync uses the last successful platform/account checkpoint.
@@ -67,6 +69,8 @@ Without preferences, sync asks for `y` to proceed, c to start calibration, or q 
 | Threads | `python3 cli.py sync` | Default platform. Install Playwright and Chromium (below), sign in and confirm the saved page. |
 | X | `python3 cli.py sync --platform x --account USER_ID` | Use your numeric X user ID and an authorized X_USER_TOKEN with bookmark, post and user read access. |
 | LinkedIn | `python3 cli.py sync --platform linkedin --csv ~/Downloads/saved.csv` | Supply your CSV. |
+
+To cap one run, add `--limit N` after `sync`, for example `python3 cli.py sync --limit 5`. It takes at most N saved posts not stored yet (including earlier failed reads); run it again for the next batch. A capped run does not move the incremental stop point. There is no limit by default. You still confirm the saved page in the browser, and the batch is sent to the models.
 
     python3 -m pip install playwright
     python3 -m playwright install chromium
@@ -119,7 +123,7 @@ Python runs the workflow on one machine. It owns collection, database transactio
 
 ### Trace one saved thread
 
-1. **Capture.** During sync, `python3 cli.py --workspace ~/.save-post-wiki sync --platform threads` opens the saved feed through Playwright using an account-specific persistent browser profile. For a new post it reads the permalink, restricts cards to the same author and accepts the root, numbered continuations, and replies marked as author or pinned. A numbered root supplies the expected positions. Missing positions flag the source for retry. Unnumbered threads carry a visible-coverage limit.
+1. **Capture.** During sync, `python3 cli.py --workspace ~/.save-post-wiki sync --platform threads` opens the saved feed through Playwright using an account-specific persistent browser profile. For a new post it reads the permalink and keeps the root, the same-author replies from the top down to the first reply by someone else, and pinned same-author replies. A numbered root supplies the expected positions, and scanning continues while any are missing. Missing positions flag the source for retry. Unnumbered threads carry a visible-coverage limit.
 2. **Persist.** Python identifies the source by platform, account and post identity. An unchanged record produces no new revision. A changed record gets a content-hashed snapshot and loses its confirmation. The next incremental scan uses up to ten head IDs per platform and account. Early stopping requires the previous head set, outstanding partial sources and enough consecutive known items. Raw rows already committed survive an interrupted scan.
 3. **Choose a home.** For each pending source, Python ranks existing classifications by overlapping two-character sequences in the text and topic/index labels. The classifier sees up to five candidates, reusable rules and up to twenty confirmed examples. It returns intent, topic, index, section anchor and supporting text. Python checks source IDs, the quoted evidence and the anchor before saving the decision. Calibration updates examples and preferences in SQLite. It requires no model training job.
 4. **Write and evaluate.** Python groups records by topic, then by section anchor. For example, two distinct creative prompts can occupy separate sections of one note, while duplicate materials can share an anchor. A writer handles each intent, synthesis produces one recommendation across the sections, and Python renders the Markdown. A separate grader receives the rendered draft **and its source materials**. Up to two topics run concurrently, each with its own SQLite connection.

@@ -1,4 +1,4 @@
-"""Collect same-author messages in a permalink conversation, including unnumbered replies."""
+"""Collect the author's opening replies and pinned replies from a permalink conversation."""
 import re
 from scripts.collection.sources import CARD_JS, SCROLL_JS
 
@@ -7,16 +7,21 @@ DETAIL_JS = CARD_JS.replace('return m &&', """const boundary=[...document.queryS
  if(boundary && boundary.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING) return null;
  return m &&""")
 
+PINNED=('pinned','已置頂','置頂')
+
 def conversation(root,cards):
-    seen=set()
-    for card in cards:
-        if card['author'].casefold()!=root['author'].casefold() or card['native'] in seen:
-            continue
-        numbered=bool(re.search(r'(?:^|\n)\s*\d+\s*/\s*\d*\s*(?:\n|$)',card['text']))
-        if card['native']!=root['native'] and not numbered and not any(line.strip().casefold() in ('author','作者','串文作者','發文者','pinned','已置頂','置頂') for line in card['text'].splitlines()):
-            continue
-        seen.add(card['native'])
-        yield card
+    """Return same-author cards up to the first other-author reply, plus pinned ones, and whether it was reached."""
+    author=root['author'].casefold()
+    natives=[c['native'] for c in cards]
+    start=natives.index(root['native']) if root['native'] in natives else 0
+    found={}; ended=False
+    for position,card in enumerate(cards):
+        pinned=any(line.strip().casefold() in PINNED for line in card['text'].splitlines())
+        if card['author'].casefold()!=author:
+            ended=ended or (position>start and not pinned)
+        elif pinned or not ended:
+            found.setdefault(card['native'],card)
+    return list(found.values()),ended
 
 def read_detail(page,root):
     page.goto(root['url'],wait_until='domcontentloaded',timeout=20000)
@@ -24,15 +29,17 @@ def read_detail(page,root):
     replies={}; stable=0
     for attempt in range(40):
         before=len(replies)
-        for r in conversation(root,page.evaluate(DETAIL_JS)):
+        found,ended=conversation(root,page.evaluate(DETAIL_JS))
+        for r in found:
             previous=replies.get(r['native'])
             if previous is None or len(r['text'])>len(previous['text']):
                 replies[r['native']]=r
+        # A numbered thread with missing parts keeps scrolling past other authors.
         bottom=page.evaluate(SCROLL_JS)
         stable=stable+1 if bottom and len(replies)==before else 0
         total,positions=numbered_coverage(root,replies.values())
         if total and len(positions)==total: break
-        if total is None and stable>=5 and attempt>=10: break
+        if total is None and (ended or stable>=5 and attempt>=10): break
         page.wait_for_timeout(700)
     return list(replies.values())
 

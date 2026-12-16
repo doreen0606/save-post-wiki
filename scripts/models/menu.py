@@ -33,15 +33,19 @@ def choose(title, options, read, write, default=None):
     at = values.index(default) if default in values else 0
     width = shutil.get_terminal_size().columns - 1
     hint = clip(f'{title}（↑↓ 移動，Enter 確認，q 返回）', width)
-    drawn = 0
+    drawn = top = 0
+    height = max(3, shutil.get_terminal_size().lines - 3)
 
     def clear():
         if drawn:
             write(f'\x1b[{drawn}A\x1b[J')
 
     while True:
-        rows = [hint] + [('❯ ' if i == at else '  ') + clip(label, width - 2)
-                         for i, (_, label) in enumerate(options)]
+        top = min(max(top, at - height + 1), at)
+        position = f'（{at + 1}/{len(options)}）' if len(options) > height else ''
+        rows = [clip(position + hint, width)] + [
+            ('❯ ' if i == at else '  ') + clip(label.replace('\n', ' '), width - 2)
+            for i, (_, label) in enumerate(options[top:top + height], top)]
         clear()
         write(''.join(row + '\n' for row in rows))
         drawn = len(rows)
