@@ -12,7 +12,7 @@ Turn a collection of saved social posts into a smaller set of Obsidian topic not
 
 ### 1. Set the workspace and vault
 
-From the repository root, use Python 3.10+ on macOS or Linux. Install and authenticate the Codex and Antigravity CLIs for the default routes. Model requests send the selected material to the configured provider.
+From the repository root, use Python 3.10+ on macOS or Linux. Install and authenticate the Codex and Antigravity CLIs for the default routes. To use Claude instead, install and sign in to the Claude Code CLI (`claude`) and change the routes as shown under model setup. Model requests send the selected material to the configured provider.
 
     python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
 
@@ -24,6 +24,7 @@ This saves the workspace as the default for subsequent commands and the vault fo
 |---|---|
 | `python3 cli.py setup --models` | View the five active routes. Enter a stage, choose its provider, model ID and reasoning effort, then press Enter at the stage prompt. Choose **v** to verify and save, **e** to edit again or **q** to cancel. |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
+| `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | Move all five stages to Claude. Makes five live requests that use your Claude plan or API quota and saves only if all pass. Takes effect for later commands in this workspace. Use full model IDs; aliases such as `sonnet` fail verification. Effort: `default`, `low`, `medium`, `high`, `xhigh`, `max`. |
 | `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. |
 | `python3 cli.py --workspace ~/test-workspace setup --verify` | Test another workspace for this invocation. |
 
@@ -122,7 +123,7 @@ Python runs the workflow on one machine. It owns collection, database transactio
 | [cli.py](cli.py) | Parse commands, lock the workspace, orchestrate calibration, sync, review and approval |
 | [scripts/collection](scripts/collection) | Read CSV rows, scan Threads pages and permalink replies, paginate the X bookmarks API |
 | [scripts/storage/library.py](scripts/storage/library.py) | Manage SQLite, source revisions, classification validation, decisions and model-result caching |
-| [scripts/models](scripts/models) | Launch Codex or agy as a subprocess, parse responses and record available usage receipts |
+| [scripts/models](scripts/models) | Launch Codex, agy or Claude as a subprocess, parse responses and record available usage receipts |
 | [skills](skills), [evals/rubric.md](evals/rubric.md) | Define classification, writing, synthesis and independent grading instructions |
 | [scripts/notes](scripts/notes) | Attach matching reference evidence, group sections, normalize tags and render notes and review reports |
 | [tests](tests), [scripts/evaluation](scripts/evaluation) | Exercise deterministic behavior and run separate provider-backed comparisons on synthetic pairs |

@@ -12,9 +12,12 @@ def parse_receipt(provider, stdout):
     receipt={'usage':{},'reported_model':None,'request_id':None}
     for e in events:
         if not isinstance(e,dict): continue
-        for field in ('thread_id','conversation_id','request_id'):
+        for field in ('thread_id','conversation_id','request_id','session_id'):
             if e.get(field): receipt['request_id']=e[field]
         if isinstance(e.get('model'),str): receipt['reported_model']=e['model']
+        models=e.get('modelUsage')
+        # Claude names models as keys; with several, the answering model is unknown.
+        if isinstance(models,dict) and len(models)==1: receipt['reported_model']=next(iter(models))
         usage=e.get('usage')
         if isinstance(usage,dict): receipt['usage']=usage
     return receipt

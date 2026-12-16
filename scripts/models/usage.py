@@ -10,7 +10,8 @@ from unicodedata import east_asian_width
 STAGES = {'classify': '分類', 'learn': '學習筆記', 'inspire': '靈感筆記',
           'synthesize': '主題整合', 'grade': '評分'}
 SUBSETS = {'codex': ('cached_input_tokens', 'reasoning_output_tokens'),
-           'agy': ('cache_read_tokens', 'thinking_tokens')}
+           'agy': ('cache_read_tokens', 'thinking_tokens'),
+           'claude': ('cache_read_input_tokens', 'thinking_tokens')}
 
 
 def events(db, stage=None, start=None, end=None, run_id=None):
@@ -40,10 +41,22 @@ def route_of(row):
     return tuple(value or 'unknown' for value in (fields + [None] * 3)[:3])
 
 
+def claude_usage(raw):
+    """Claude reports cache tokens beside input tokens; other providers include them."""
+    details = raw.get('output_tokens_details')
+    flat = dict(raw, **(details if isinstance(details, dict) else {}))
+    if type(raw.get('input_tokens')) is int:
+        cache = (raw.get(k) for k in ('cache_creation_input_tokens', 'cache_read_input_tokens'))
+        flat['input_tokens'] = raw['input_tokens'] + sum(v for v in cache if type(v) is int and v >= 0)
+    return flat
+
+
 def counters(provider, raw):
     if provider not in SUBSETS or not isinstance(raw, dict):
         return {}
     cached, reasoning = SUBSETS[provider]
+    if provider == 'claude':
+        raw = claude_usage(raw)
     fields = {'input': 'input_tokens', 'output': 'output_tokens',
               'cached': cached, 'reasoning': reasoning}
     return {name: raw[key] for name, key in fields.items()

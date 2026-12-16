@@ -101,7 +101,7 @@
 <circle cx="665" cy="761" r="4" fill="#59469a"/>
 <rect x="19" y="789" width="954" height="57" rx="0" fill="#f5f5f1"/>
 <text x="31" y="812" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">On a miss, send sources, candidates and preferences</text>
-<text x="31" y="834" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">generate()  |  Codex stdin or agy prompt argument</text>
+<text x="31" y="834" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">generate()  |  Codex/Claude stdin or agy argument</text>
 <path d="M574 789 L574 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 789 L665 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 789 L756 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>

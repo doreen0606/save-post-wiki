@@ -17,6 +17,15 @@ class ProviderFailure(RuntimeError):
         super().__init__(message)
         self.receipt=receipt
 
+
+def claude_reply(stdout):
+    try:
+        reply = json.loads(stdout)
+    except ValueError:
+        return {}
+    return reply if isinstance(reply, dict) else {}
+
+
 def generate(role, payload, routes, instructions=None):
     provider, model, effort = routes[role]
     if instructions is None:
@@ -35,17 +44,24 @@ def generate(role, payload, routes, instructions=None):
                    '-p', prompt, '--output-format', 'json']
             if effort != 'default':
                 cmd += ['--effort', effort]
+        elif provider == 'claude':
+            cmd = ['claude', '-p', '--output-format', 'json', '--model', model, '--tools', '', '--safe-mode',
+                   '--strict-mcp-config', '--no-session-persistence']
+            if effort != 'default':
+                cmd += ['--effort', effort]
         else:
             raise ValueError('Unknown provider: ' + provider)
         with model_wait(role, model, payload):
-            result = subprocess.run(cmd, cwd=tmp, input=prompt if provider=='codex' else None,
+            result = subprocess.run(cmd, cwd=tmp, input=prompt if provider in ('codex', 'claude') else None,
                                     capture_output=True, text=True, timeout=420)
         try:
             receipt=parse_receipt(provider,result.stdout)
         except ValueError:
             receipt={'request_id':None,'usage':{},'reported_model':None}
-        if result.returncode:
-            diagnostic = (result.stderr + result.stdout).lower()
+        reply = claude_reply(result.stdout) if provider == 'claude' else {}
+        if result.returncode or reply.get('is_error'):
+            # Claude's envelope carries metadata, so match hints against its message only.
+            diagnostic = (result.stderr + str(reply.get('result') or result.stdout)).lower()
             message = f'{provider} exited with status {result.returncode}. Check the provider CLI and retry.'
             for terms, hint in [
                 (('not logged in', 'unauthorized', 'authentication required'), 'Sign in to the provider CLI and retry.'),
@@ -59,8 +75,14 @@ def generate(role, payload, routes, instructions=None):
                     message = hint
                     break
             raise ProviderFailure(message, receipt)
-        raw = output.read_text() if provider == 'codex' else json.loads(result.stdout)['response']
-        raw = raw.strip()
+        try:
+            if provider == 'codex':
+                raw = output.read_text()
+            else:
+                raw = json.loads(result.stdout)['result' if provider == 'claude' else 'response']
+            raw = raw.strip()
+        except (KeyError, ValueError, TypeError, AttributeError, OSError) as exc:
+            raise ProviderFailure('Provider returned an unreadable response.', receipt) from exc
         if raw.startswith('```'):
             raw = raw.split('\n',1)[1].rsplit('```',1)[0]
         try:

@@ -12,7 +12,7 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 ### 1. 設定工作區與筆記庫
 
-在 macOS 或 Linux 安裝 Python 3.10 以上版本，從專案根目錄執行。預設模型配置需要安裝並登入 Codex 與 Antigravity CLI。模型請求會將選定的內容送給服務商。
+在 macOS 或 Linux 安裝 Python 3.10 以上版本，從專案根目錄執行。預設模型配置需要安裝並登入 Codex 與 Antigravity CLI。要改用 Claude，請安裝並登入 Claude Code CLI（`claude`），再依下方模型設定變更路線。模型請求會將選定的內容送給服務商。
 
     python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
 
@@ -24,6 +24,7 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 |---|---|
 | `python3 cli.py setup --models` | 查看五個階段的設定。輸入階段，選擇工具、模型 ID 和 effort；回到階段提示時按 Enter，再按 **v** 驗證並儲存、**e** 重選或 **q** 取消。 |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | 驗證並儲存評分模型與推理強度。同一條指令可以重複使用 `--route`，一次變更多個階段。 |
+| `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | 五個階段全部改用 Claude。會發出五次實際請求，使用你的 Claude 方案或 API 額度，全部通過才儲存，之後此工作區的指令都套用。模型請填完整 ID，`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
 | `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段。 |
 | `python3 cli.py --workspace ~/test-workspace setup --verify` | 僅本次查驗另一個工作區。 |
 
@@ -122,7 +123,7 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | [cli.py](cli.py) | 解析指令、鎖定工作區，協調校準、同步、審閱與發布 |
 | [scripts/collection](scripts/collection) | 讀取 CSV、擷取 Threads 收藏與永久連結中的回覆，以及分頁讀取 X 書籤 API |
 | [scripts/storage/library.py](scripts/storage/library.py) | 管理 SQLite、來源版本、分類驗證、使用者決策及模型結果快取 |
-| [scripts/models](scripts/models) | 以子程序執行 Codex 或 agy，解析回應並記錄服務商提供的用量資訊 |
+| [scripts/models](scripts/models) | 以子程序執行 Codex、agy 或 Claude，解析回應並記錄服務商提供的用量資訊 |
 | [skills](skills)、[evals/rubric.md](evals/rubric.md) | 定義分類、寫作、摘要與獨立評分的指令 |
 | [scripts/notes](scripts/notes) | 附上適用的參考依據、整理段落、統一標籤格式，產生筆記與驗收報告 |
 | [tests](tests)、[scripts/evaluation](scripts/evaluation) | 測試可重現的程式行為；另以合成資料配對進行實際模型比較 |

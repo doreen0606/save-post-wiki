@@ -14,7 +14,10 @@ from scripts.storage.library import atomic, digest
 
 FIXTURE = ROOT / 'evals/setup-v1.json'
 EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
-           'agy': ('default', 'none', 'low', 'medium', 'high', 'xhigh', 'max')}
+           'agy': ('default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'),
+           'claude': ('default', 'low', 'medium', 'high', 'xhigh', 'max')}
+# Full IDs: an alias would not match the model Claude reports back.
+CLAUDE_MODELS = ('claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5')
 
 
 def payload_for(stage, fixture):
@@ -86,7 +89,7 @@ def validate_route(stage, route):
         raise ValueError(f'Invalid provider or model for {stage}.')
     if not isinstance(effort, str) or not re.fullmatch('[a-z][a-z0-9_-]*', effort):
         raise ValueError(f'Invalid effort for {stage}.')
-    if provider == 'agy' and effort not in EFFORTS[provider]:
+    if provider in ('agy', 'claude') and effort not in EFFORTS[provider]:
         raise ValueError(f'{provider} effort: ' + ', '.join(EFFORTS[provider]))
 
 
@@ -148,13 +151,15 @@ def edit_routes(routes):
         if stage not in STAGES:
             continue
         old_provider, old_model, old_effort = routes[stage]
-        provider = input(f'工具 codex / agy [{old_provider}]：').strip() or old_provider
+        provider = input(f'工具 codex / agy / claude [{old_provider}]：').strip() or old_provider
         if provider not in EFFORTS:
-            print('請選 codex 或 agy。')
+            print('請選 codex、agy 或 claude。')
             continue
         models = sorted({r[1] for r in suggestions.values() if r[0] == provider})
         if provider == 'codex':
             models = list(dict.fromkeys([*models, *codex_catalog()]))
+        if provider == 'claude':
+            models = list(CLAUDE_MODELS)
         if provider == 'agy' and shutil.which(provider):
             try:
                 listing = subprocess.run(['agy', 'models'], capture_output=True, text=True, timeout=10)
