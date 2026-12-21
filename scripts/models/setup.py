@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 from scripts.models import menu
+from scripts.notes.intents import INTENTS
 from scripts.models.providers import ProviderFailure, ROOT, RULES, generate
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
@@ -50,7 +51,7 @@ def check_result(stage, items, fixture):
         return
     if stage == 'classify':
         fields = ('topic', 'reason', 'index', 'evidence')
-        valid = (item.get('id') == item.get('anchor') == anchor and item.get('intent') in ('學習', '靈感')
+        valid = (item.get('id') == item.get('anchor') == anchor and item.get('intent') in INTENTS
                  and isinstance(item.get('evidence'), str) and item['evidence'] in fixture['source']['text'])
     elif stage == 'synthesize':
         fields = ('overview', 'display_title')

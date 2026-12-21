@@ -1,0 +1,6 @@
+url,author,date,text
+https://www.threads.net/@demo_dev/post/SYN001,demo_dev,2026-12-01,"我把團隊的 code review 流程改成：PR 控制在 300 行以內，作者先寫三句話說明風險，審查者只回答「能不能安全 merge」。兩週後平均等待時間從 2 天降到 6 小時，因為討論焦點不再發散。"
+https://www.threads.net/@demo_design/post/SYN002,demo_design,2026-12-02,"今天在咖啡店看到菜單用手寫字配牛皮紙，整個氣氛很溫暖。想記下來：之後做品牌時可以試試把冷冰冰的數據儀表板換成手寫註解風格，讓人覺得有人味。"
+https://www.threads.net/@demo_tools/post/SYN003,demo_tools,2026-12-03,"推薦一個開源的終端機工具 fzf-lite，可以用模糊搜尋快速切換 git 分支。安裝：brew install fzf-lite，然後在 .zshrc 加一行 alias gb='fzf-lite branch'。週末想試試看。"
+https://www.threads.net/@demo_list/post/SYN004,demo_list,2026-12-04,"整理了 2026 年免費的資料工程課程清單：1. SQL 基礎 (免費, 4 週) 2. Airflow 入門 (免費, 3 週) 3. dbt 實戰 (免費, 5 週) 4. Spark 概念 (免費, 6 週)。需要時再回來查。"
+https://www.threads.net/@demo_dev/post/SYN005,demo_dev,2026-12-05,"另一個 code review 的心得：把 nit 類型的意見統一標成 [nit]，作者可以選擇不處理，這讓審查氣氛輕鬆很多，也減少了無意義的來回。"

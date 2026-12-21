@@ -56,9 +56,22 @@ On Threads, `work` is a local label. Playwright opens a persistent Chromium user
 
 For X, `USER_ID` is the numeric identifier used in the live API path, local source IDs, sync checkpoints and potentially model inputs. Your shell may retain the command. Reading private bookmarks also requires an authorized `X_USER_TOKEN`. Protect the workspace, browser session and token.
 
-Confirm or edit up to ten distinct sources with text. CSV columns are url,author,date,text. Enter confirms, e edits the assignment and optional reusable rule, q saves progress. Run calibrate again to resume or supply another CSV to add examples. Samples stay out of drafts. Later sync can reuse a confirmed self-anchored assignment when its evidence is still present.
+Confirm or edit up to ten distinct sources with text. Enter confirms, e edits the assignment and optional reusable rule, q saves progress. Run calibrate again to resume or supply another CSV to add examples. Samples stay out of drafts. Later sync can reuse a confirmed self-anchored assignment when its evidence is still present.
 
-In a terminal, review (`calibrate`, `review`) lists the collection: ↑↓ to move and Enter to expand the full text, with the saved post and each same-author reply shown separately and the AI decision in a box. Choose 確認 (confirm) or 修改 (edit); editing picks the note title, intent (學習 learn / 靈感 inspire), index and section from menus, and accepts a typed title or index. The **index** is a broader category than the note title; publication writes an `索引-name.md` page listing its notes. The **section** keeps a post on its own or merges it into another with the same title and intent. Confirmed items can be reopened; after a change, others under that title need confirming again. To revisit calibration samples once all are confirmed, run `python3 cli.py calibrate --review`, which neither fetches nor calls a model. Without a terminal, typed prompts are used.
+
+**CSV format.** Only the source URL is required, and it must be an `http` or `https` address. The reader accepts English or Chinese headers, and the Chinese header wins when both exist. Other columns, such as a sequence number, topic or summary, are ignored. Crawling Threads or X does not write a CSV; it stores sources directly in the workspace database, so a CSV is for LinkedIn, manual imports and tests.
+
+| Meaning | English header | Chinese header | If missing |
+|---|---|---|---|
+| Source URL | `url` | `原文連結` | Error at that row |
+| Post text | `text` | `收藏頁可見文字` | Marked as missing source text |
+| Author | `author` | `作者` | Empty |
+| Posted at | `date` | `發文時間（台北）` | Empty |
+| Capture status | none | `擷取狀態` | "User-supplied text" when text exists |
+
+To try the flow without personal data, use the synthetic file [evals/calibrate-threads-posts.csv](evals/calibrate-threads-posts.csv) in a scratch workspace. Put `--workspace` before the subcommand so the saved default workspace stays unchanged: `python3 cli.py --workspace /tmp/spw-test calibrate --csv evals/calibrate-threads-posts.csv`. Running `setup --workspace` instead saves that path as your default.
+
+In a terminal, review (`calibrate`, `review`) lists the collection: ↑↓ to move and Enter to expand the full text, with the saved post and each same-author reply shown separately and the AI decision in a box. Choose 確認 (confirm) or 修改 (edit); editing picks the note title, intent, index and section from menus, and accepts a typed title or index. The four intents are 學習 (learn: methods and viewpoints), 靈感 (inspiration: creative references and experiences), 工具 (tool: something to try) and 資源 (resource: lists and courses to consult). 靈感 uses the inspiration writer; the other three use the learning writer. Claims are checked for fidelity to the source, not looked up online. The **index** is a broader category than the note title; publication writes an `索引-name.md` page listing its notes. The **section** keeps a post on its own or merges it into another with the same title and intent. Confirmed items can be reopened; after a change, others under that title need confirming again. To revisit calibration samples once all are confirmed, run `python3 cli.py calibrate --review`, which neither fetches nor calls a model. Without a terminal, typed prompts are used.
 
 ### 3. Sync bookmarks and generate drafts
 

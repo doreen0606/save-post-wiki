@@ -8,6 +8,7 @@ from pathlib import Path
 from scripts.progress import progress
 from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
+from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate
 
 def encode(obj):
@@ -48,7 +49,7 @@ def check_classification(items, pending, decided):
     checked = []
     for item in items:
         evidence = source_span(item['evidence'], sources[item['id']]['text'])
-        if item['intent'] not in ('學習', '靈感') or evidence is None:
+        if item['intent'] not in INTENTS or evidence is None:
             raise ValueError('Invalid classification evidence for ' + item['id'])
         anchor = assignments.get(item['anchor'])
         if not anchor or anchor['topic'] != item['topic'] or anchor['anchor'] != item['anchor']:

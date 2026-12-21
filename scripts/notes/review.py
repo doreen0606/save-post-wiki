@@ -5,6 +5,7 @@ import shutil
 from unicodedata import east_asian_width
 
 from scripts.models import menu
+from scripts.notes.intents import HINTS, INTENTS
 
 DONE, CUSTOM = ':done', ':custom'
 NOISE = ('translate', 'view activity', 'no replies yet', '翻譯', '查看動態')
@@ -146,7 +147,7 @@ def edit(lib, source_id, training):
         if field == 'topic':
             draft['topic'] = pick_value('筆記標題', draft['topic'], {d['topic'] for _, d in others})
         elif field == 'intent':
-            draft['intent'] = menu.select('用途', [('學習', '學習'), ('靈感', '靈感')], draft['intent']) or draft['intent']
+            draft['intent'] = menu.select('用途', [(i, f'{i}：{HINTS[i]}') for i in INTENTS], draft['intent']) or draft['intent']
         elif field == 'index':
             draft['index'] = pick_value('索引', draft['index'], {d['index'] for _, d in others})
         elif field == 'anchor':

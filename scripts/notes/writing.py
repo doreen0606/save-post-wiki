@@ -48,7 +48,7 @@ def validate_sections(items, expected):
 def render(topic,entries,sections,overview=None,language='zh-TW'):
     en = language == 'en'
     labels = {
-        '學習':'Learning', '靈感':'Inspiration', '校準示例':'Calibration example',
+        '學習':'Learning', '靈感':'Inspiration', '工具':'Tool', '資源':'Resource', '校準示例':'Calibration example',
         '手動匯入':'Manual import', '收藏頁可見文字':'Visible bookmark text',
         '使用者提供的文字':'User-provided text', '待補原文':'Original text pending',
         '書籤 API 貼文':'Bookmarks API post', '公開合成示例':'Synthetic example',

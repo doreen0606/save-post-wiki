@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 
 from scripts.models.usage import STAGES, workspace_report
+from scripts.notes.intents import INTENTS
 from scripts.progress import enable_progress, progress
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
@@ -75,8 +76,8 @@ def typed_review(lib, training=False):
             break
         if answer=='e':
             target=input('筆記標題（Enter 沿用）：').strip()
-            intent=input('用途〔學習／靈感〕（Enter 沿用）：').strip()
-            if intent and intent not in ('學習','靈感'): continue
+            intent=input('用途〔' + '／'.join(INTENTS) + '〕（Enter 沿用）：').strip()
+            if intent and intent not in INTENTS: continue
             ix=input('索引（Enter 沿用）：').strip()
             anchor=input('若要共用段落，輸入目標來源 ID（Enter 略過）：').strip()
             rule=input('只在你希望推廣成個人偏好時輸入規則：').strip()
@@ -235,7 +236,7 @@ def main():
             p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
-    p.add_argument('--intent',choices=['學習','靈感']); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
+    p.add_argument('--intent',choices=INTENTS); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
     commands.add_parser('metrics')
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
     window = usage.add_mutually_exclusive_group()

@@ -11,9 +11,18 @@ Compare the whole input batch with the existing topics before assigning names. W
 3. Give each substantively different example its own section. A duplicate that adds no information shares the existing anchor. When evidence is incomplete, document the uncertainty rather than inventing a technique.
 4. A showcase that merely points to an unseen prompt defaults to inspiration. A reusable procedure or supplied prompt supports learning. Explicit reader decisions take priority.
 
+## Intents
+
+Pick the one reason the reader will return. An explicit reader preference takes priority.
+
+- 學習：a method, practice or argued viewpoint to check and then adopt, including analysis of claims or figures.
+- 靈感：a creative reference, personal experience or feeling.
+- 工具：a product or app to install or try.
+- 資源：a list, course or collection to consult later.
+
 ## Output
 
-For every source return id, intent (學習 or 靈感), topic, reason, evidence (a verbatim excerpt), index (broader subject), and anchor (the existing section's source ID or the new source's own ID). Use output_language (zh-TW or en) for new topic names, index and reason. Preserve existing topic names when reused, verbatim evidence, IDs, and the two required intent values.
+For every source return id, intent (學習, 靈感, 工具 or 資源), topic, reason, evidence (a verbatim excerpt), index (broader subject), and anchor (the existing section's source ID or the new source's own ID). Use output_language (zh-TW or en) for new topic names, index and reason. Preserve existing topic names when reused, verbatim evidence, IDs, and the four required intent values.
 
 ## Output check
 
