@@ -1,4 +1,5 @@
 """Commands that call models stop before any request when a provider CLI is missing."""
+import fcntl
 import io
 import subprocess
 import sys
@@ -78,6 +79,19 @@ class MissingCliAtSpawnTests(unittest.TestCase):
                 self.assertRaises(providers.ProviderFailure) as caught:
             providers.generate('write', {'sections': []}, BETA)
         self.assertEqual(str(caught.exception), 'Install the agy CLI and retry.')
+
+
+class WorkspaceLockTests(unittest.TestCase):
+    def test_a_busy_workspace_says_so(self):
+        with tempfile.TemporaryDirectory() as folder:
+            workspace = Path(folder) / 'ws'
+            workspace.mkdir()
+            with (workspace / 'workspace.lock').open('a') as held:
+                fcntl.flock(held, fcntl.LOCK_EX)
+                with patch.object(sys, 'argv', ['spw', '--workspace', str(workspace), 'metrics']), \
+                        patch('sys.stderr', io.StringIO()), self.assertRaises(RuntimeError) as caught:
+                    cli.main()
+        self.assertEqual(str(caught.exception), '這個工作區正在被另一個 spw 指令使用，請等它結束後再試。')
 
 
 if __name__ == '__main__':

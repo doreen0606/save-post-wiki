@@ -285,7 +285,10 @@ def main():
     lib=Library(workspace.expanduser())
     print(f'工作區：{lib.path}',file=sys.stderr)
     with (lib.path/'workspace.lock').open('a') as lock, ExitStack() as scope:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f'這個工作區正在被另一個 {parser.prog} 指令使用，請等它結束後再試。') from None
         scope.enter_context(workflow(lib, args.command))
         if args.command=='setup':
             if route_setup:
