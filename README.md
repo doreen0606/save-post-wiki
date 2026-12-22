@@ -9,7 +9,7 @@ Everything runs on your computer. Your posts stay in a local workspace. Only the
 ## How it works
 
 1. **Collect** your saved posts: Threads and X from your account, LinkedIn or anything else from a CSV file.
-2. **Sort** each post into a topic and a reason you saved it: 學習 (learn: a method or viewpoint), 靈感 (inspiration: a creative reference or experience), 工具 (tool: something to try) or 資源 (resource: a list or course for later).
+2. **Sort** each post by purpose and note title. The purposes are 學習 (learn: a method or viewpoint), 靈感 (inspiration: a creative reference or experience), 工具 (tool: something to try) or 資源 (resource: a list or course for later).
 3. **Write** one draft note per topic, then **grade** it against the original posts.
 4. **Review** the drafts, correct anything, then **publish** to your Obsidian vault.
 
@@ -19,6 +19,7 @@ Everything runs on your computer. Your posts stay in a local workspace. Only the
 - [uv](https://docs.astral.sh/uv/), to install the `spw` command
 - At least one AI command-line tool, installed and signed in: Claude Code (`claude`), Codex (`codex`) or Antigravity (`agy`)
 - An Obsidian vault, or any folder for the finished notes
+- Menus and messages are in Traditional Chinese for now; notes can be written in English. This guide gives the Chinese labels with their meaning.
 
 ## Quick start
 
@@ -43,7 +44,7 @@ To set up without questions, give the answers as options: `spw setup --workspace
 
     spw calibrate
 
-Shows up to ten of your saved Threads posts with the topic and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **確認** (confirm) or **修改** (edit). Your answers guide later sorting and are never published. Run it again any time to add examples.
+Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **確認** (confirm) or **修改** (edit). Your answers guide later sorting and are never published. Run it again any time to add examples.
 
 ### 4. Collect and draft
 
@@ -107,11 +108,11 @@ A CSV needs only a source URL column. English or Chinese headers both work; othe
 
 ## Choose models
 
-The work is split into four stages, and each can use its own tool, model and reasoning effort:
+The work is split into four stages, and each can use its own CLI, model and reasoning effort:
 
 | Stage | Does |
 |---|---|
-| `classify` | Sorts each post into a topic, a section and a reason |
+| `classify` | Gives each post a purpose, a note title and a section |
 | `write` | Writes each section of a note |
 | `synthesize` | Writes the note's opening recommendation |
 | `grade` | Scores the draft against the original posts; only passing notes can be published |
@@ -128,7 +129,7 @@ Pick a ready-made combination. A workspace uses Free Beta until you choose anoth
 |---|---|
 | `spw models` | Choose from menus, stage by stage, or apply a combination. The title shows the combination in use, or 已自訂 (customized). Use ↑↓ and Enter; q or Esc goes back. |
 | `spw models preset claude` | Switch every stage to a combination: `claude`, `codex` or `beta` |
-| `spw models set grade claude claude-opus-5-6 medium` | Change one stage: stage, tool, full model ID and effort (`default`, `low`, `medium`, `high`, `xhigh` or `max`) |
+| `spw models set grade claude claude-opus-5-6 medium` | Change one stage: stage, CLI, full model ID and effort (`default`, `low`, `medium`, `high`, `xhigh` or `max`) |
 | `spw models test` | Check that the current models still answer, for example after signing in again. Name stages to check only those: `spw models test grade`. |
 
 Every change is checked first: each stage receives one built-in example (not your posts), and the new models are saved only when every checked stage answers correctly. `models test` changes nothing. The result looks like this:

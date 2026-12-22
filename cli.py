@@ -49,7 +49,7 @@ def calibrate(lib, args):
                 if len(samples) == 10 or end:
                     break
         lib.add(samples.values())
-        print(f'校準樣本：{len(samples)} 筆。樣本只用於分類偏好。')
+        print(f'校準樣本：{len(samples)} 則。樣本只用來學習你的分類偏好，不會發布。')
     lib.classify(training=True)
     guided_review(lib, training=True)
 
@@ -62,9 +62,9 @@ def guided_review(lib, training=False):
     else:
         typed_review(lib, training)
     if training:
-        print('校準審閱結束。使用 sync 擷取正式收藏。')
+        print('校準審閱結束。下一步：spw sync 收集收藏。')
     else:
-        print('來源審閱結束。若已改判請執行 revise，核對預覽後可執行 approve。')
+        print('審閱結束。若有修改分類請執行 spw revise 更新草稿，之後執行 spw approve 發布。')
 
 
 def typed_review(lib, training=False):
@@ -72,10 +72,10 @@ def typed_review(lib, training=False):
         pending=[(n,s,d) for n,(s,d,c) in enumerate(lib.rows(training=training),1) if d and not c]
         if not pending: break
         n,s,d=pending[0]
-        print(f"\n第 {n} 筆　{d['intent']}／{d['topic']}\n{s['text']}\n\n歸類理由：{d['reason']}")
+        print(f"\n第 {n} 則　{d['intent']}／{d['topic']}\n{s['text']}\n\n歸類理由：{d['reason']}")
         same=[x['id'] for x,y,c in lib.rows(training=training) if y and not c and y['topic']==d['topic']]
         topic_hint=f"，t 確認「{d['topic']}」全部 {len(same)} 則" if len(same)>1 else ''
-        answer=input(f'? 等待人工審閱：Enter 確認，e 修改{topic_hint}，q 儲存離開：').strip().lower()
+        answer=input(f'? 審閱：Enter 確認，e 修改{topic_hint}，q 儲存離開：').strip().lower()
         if answer=='q':
             print('進度已保存。')
             break
@@ -83,7 +83,7 @@ def typed_review(lib, training=False):
             target=input('筆記標題（Enter 沿用）：').strip()
             intent=input('用途〔' + '／'.join(INTENTS) + '〕（Enter 沿用）：').strip()
             if intent and intent not in INTENTS: continue
-            anchor=input('若要共用段落，輸入目標來源 ID（Enter 略過）：').strip()
+            anchor=input('若要併入其他貼文的段落，輸入該貼文 ID（Enter 略過）：').strip()
             rule=input('只在你希望推廣成個人偏好時輸入規則：').strip()
             lib.decide(s['id'],target,intent,anchor,rule,training=training)
         elif answer=='t' and len(same)>1:
@@ -142,7 +142,7 @@ def sync(lib,args):
                 elif fresh or not previous or args.full or args.csv:
                     added+=len(lib.add([s]))
             if batch:
-                progress.info("→ 已掃描 %d 筆，新增或更新 %d 筆", len(seen), added)
+                progress.info("→ 已掃描 %d 則，新增或更新 %d 則", len(seen), added)
             if end: state=end; break
             if not args.full and previous and set(previous)<=seen and partial<=seen and old_count>=len(previous):
                 state='checkpoint'; break
@@ -153,12 +153,12 @@ def sync(lib,args):
         # A limited run leaves older posts unread, so it must not move the stop point.
         if state!='limit': lib.put(key,encountered[:10])
         lib.audit('sync',{'source':key,'seen':len(seen),'changed':added,'state':state})
-    print(f'掃描 {len(seen)} 筆，新增或更新 {added} 筆，狀態 {state}')
+    print(f'掃描 {len(seen)} 則貼文，新增或更新 {added} 則（{state}）')
     missing=[s['id'] for s,_,_ in lib.rows() if not s['text']]
     if missing: print('待補原文：',', '.join(missing))
     lib.classify()
     if not groups(lib):
-        print('目前沒有可產生預覽的來源。')
+        print('目前沒有可產生草稿的貼文。')
         return
     make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
     print('驗收頁：',export_preview(lib))
@@ -288,7 +288,7 @@ def main():
     setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
     add_models_parser(commands)
     for cmd in ['calibrate','sync']:
-        p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
+        p=commands.add_parser(cmd,help='用幾則收藏教它你的分類偏好' if cmd=='calibrate' else '收集收藏並產生草稿')
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
         p.add_argument('--platform',choices=['threads','x','linkedin'],default='threads')
         p.add_argument('--account',default='local')
@@ -299,9 +299,9 @@ def main():
             p.add_argument('--full',action='store_true')
             p.add_argument('--skip-calibrate',dest='skip_calibrate',action='store_true',help='尚未校準也直接同步，使用預設分類')
             p.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
-            p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
+            p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 則新貼文')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
-    p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
+    p=commands.add_parser('decide',help='確認或修改單則貼文的分類'); p.add_argument('number',type=int); p.add_argument('--topic')
     p.add_argument('--intent',choices=INTENTS); p.add_argument('--anchor'); p.add_argument('--rule')
     # Hidden from help: a measurement for calibration research, not an everyday command.
     commands.add_parser('metrics').add_argument('switch',nargs='?',choices=['on','off'])
@@ -311,10 +311,10 @@ def main():
     window.add_argument('--days', type=int, default=7, help='最近幾天（預設 7）')
     usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
     usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
-    commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
+    commands.add_parser('review',help='審閱每則貼文的分類，不呼叫模型').add_argument('--restart',action='store_true',help='把所有貼文改回未確認，重新審閱')
     revise=commands.add_parser('revise',help='重寫有變動或未通過評分的主題並重新評分')
     revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
-    commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
+    commands.add_parser('approve',help='發布已確認且評分通過的筆記').add_argument('--vault',type=Path)
     commands.metavar='{'+','.join(c for c in commands.choices if c!='metrics')+'}'
     args=parser.parse_args()
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
@@ -384,7 +384,7 @@ def main():
         elif args.command=='decide':
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
-                raise ValueError('請從驗收頁選擇已有分類的來源編號。')
+                raise ValueError('請使用驗收頁上已分類貼文的編號。')
             before=rows[args.number-1][1]
             lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.anchor,args.rule)
             after=lib.rows()[args.number-1][1]
@@ -398,7 +398,7 @@ def main():
             if args.restart:
                 with lib.db:
                     lib.db.execute("update source set confirmed=0 where coalesce(json_extract(data,'$.training'),0)=0")
-                print('已重開所有正式來源的人工審閱。')
+                print('所有貼文已改回未確認。')
             if not any(d for _,d,_ in lib.rows()):
                 print('還沒有收藏可以審閱，請先執行 spw sync。')
                 return
@@ -431,7 +431,7 @@ def main():
                 lib.put(key,feedback)
                 lib.put('draft_pending',True)
                 lib.audit('writing_feedback',{'topic':topic,'comment':args.comment,'persistent':args.persistent})
-            print('已記錄寫作回饋，使用 revise 重新出稿。')
+            print('已記錄改稿意見。下一步：spw revise 重寫。')
         elif args.command=='metrics': metrics(lib,args.switch)
         elif args.command=='approve':
             vault=args.vault or lib.get('vault')

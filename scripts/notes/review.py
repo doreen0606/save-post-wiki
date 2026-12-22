@@ -71,7 +71,7 @@ def render(source, decision, confirmed, width, color):
     fields = [('筆記標題', decision['topic']), ('用途', decision['intent']),
               ('歸類理由', decision['reason']), ('引用原文', decision['evidence']),
               ('狀態', '已確認' if confirmed else '待確認')]
-    blocks.append(box('AI 決策', '\n'.join(f'{name}：{value}' for name, value in fields), width, color))
+    blocks.append(box('AI 判定', '\n'.join(f'{name}：{value}' for name, value in fields), width, color))
     return '\n\n'.join(blocks)
 
 
@@ -92,7 +92,7 @@ def browse(lib, training=False):
         pending = [s['id'] for _, s, _, c in rows if not c]
         options = [(s['id'], f"{'✓' if c else '○'} {n}. 〔{d['intent']}〕{d['topic']}｜{excerpt(s)}")
                    for n, s, d, c in rows]
-        options.append((DONE, f'離開（尚有 {len(pending)} 筆未確認）' if pending else '完成（全部已確認）'))
+        options.append((DONE, f'離開（尚有 {len(pending)} 則未確認）' if pending else '完成（全部已確認）'))
         if cursor not in pending:
             cursor = pending[0] if pending else DONE
         choice = menu.select('收藏目錄', options, cursor)
@@ -105,7 +105,7 @@ def browse(lib, training=False):
         actions = [('ok', '確認'), ('edit', '修改'), ('back', '返回目錄')]
         if len(same) > 1:
             actions.insert(1, ('topic', f"確認「{decision['topic']}」全部 {len(same)} 則未確認的貼文"))
-        action = menu.select('這一筆', actions, 'ok')
+        action = menu.select('這一則', actions, 'ok')
         if action == 'ok':
             lib.decide(choice, training=training)
         elif action == 'topic':

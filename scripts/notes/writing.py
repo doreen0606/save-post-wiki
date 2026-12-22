@@ -164,9 +164,9 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
         for topic in topics.keys() - selected.keys():
             lib.audit('preview_reuse', dict(lib.trace, topic=topic, version=prior.get('versions', {}).get(topic)))
     if not selected and prior.get('fingerprint')==fingerprint(lib):
-        progress.info("✓ 預覽已是最新版本")
+        progress.info("✓ 草稿已是最新版本")
         return prior
-    progress.info("→ 更新預覽：%d 個主題需要產生草稿與評分", len(selected))
+    progress.info("→ 更新草稿：%d 個主題需要寫筆記與評分", len(selected))
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
     titles=dict(prior.get('titles',{}))
@@ -231,8 +231,8 @@ def fingerprint(lib):
 def export_preview(lib):
     p=lib.get('preview')
     folder=Path(lib.get('review_dir',str(lib.path/'review')))
-    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐筆核對原文、用途與收錄位置，最後核准整批試稿。','',
-         '| 編號 | 分類 | 主題筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
+    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐則核對原文、用途與筆記標題，確認後執行 spw approve 發布。','',
+         '| 編號 | 用途 | 筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
     details=[]
     for n,(s,d,c) in enumerate(lib.rows(),1):
         if not d: continue
@@ -242,7 +242,7 @@ def export_preview(lib):
         original=lib.db.execute('select initial from source where id=?',(s['id'],)).fetchone()[0]
         import json
         original=json.loads(original)
-        details += [f"## {n}．{t}",'','來源 ID：`'+s['id']+'`','','初判：'+original['intent']+'／'+original['topic'],'','目前判定：'+d['intent']+'／'+d['topic'],'',d['reason'],'','判定依據：'+d['evidence'],'',
+        details += [f"## {n}．{t}",'','貼文 ID：`'+s['id']+'`','','初判：'+original['intent']+'／'+original['topic'],'','目前判定：'+d['intent']+'／'+d['topic'],'',d['reason'],'','引用原文：'+d['evidence'],'',
                     '原文（'+s['coverage']+'）：','',*['> '+l for l in s['text'].splitlines()],'',
                     '評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：'+'、'.join(map(str,g['scores'])),'','評分意見：'+g['issue'],'','評分依據：'+str(g['evidence']),'','[原文連結]('+s['url']+')','']
     files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}

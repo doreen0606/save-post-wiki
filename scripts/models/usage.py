@@ -156,15 +156,15 @@ def render(rows, *, routes=False, details=False, markdown=False):
               c.calls, fraction(c.covered, c.calls), c.hits] for stage, c in ranked])
     if routes:
         section('請求模型與推理強度',
-                ['階段 / 工具 / 模型 / 強度', '呼叫', '輸入', '輸出', '平均輸入', '平均輸出',
+                ['階段 / 命令列工具 / 模型 / 強度', '呼叫', '輸入', '輸出', '平均輸入', '平均輸出',
                  '快取輸入', '推理', '回報率', '本機命中'],
                 [[' / '.join(config), c.calls, c.metric('input'), c.metric('output'),
                   c.metric('input', True), c.metric('output', True), c.metric('cached'),
                   c.metric('reasoning'), fraction(c.covered, c.calls), c.hits]
                  for config, c in sorted(configs.items())])
     if details:
-        section('逐筆紀錄', ['UTC', '階段', '結果', '請求路線', '服務回報模型',
-                            '主題或來源', '原始用量', '請求識別', '執行', '草稿版本', '原因', '秒', '指令 SHA256', '輸入字元'], individual)
+        section('逐次呼叫紀錄', ['UTC', '階段', '結果', '請求路線', '服務回報模型',
+                            '主題或貼文', '原始用量', '請求識別', '執行', '草稿版本', '原因', '秒', '指令 SHA256', '輸入字元'], individual)
     return '\n'.join(lines)
 
 
@@ -233,7 +233,7 @@ def run_report(db, stage, details):
         else:
             drafts[item['version']] = item
     lines.extend([outcome, render(rows, routes=bool(stage), details=details),
-                  f'整份預覽重用 {len(reused)}：' + ', '.join(sorted(reused))])
+                  f'整份草稿重用 {len(reused)}：' + ', '.join(sorted(reused))])
     for version, draft in drafts.items():
         accepted = db.execute("""SELECT 1 FROM audit WHERE kind='draft_accepted'
                                 AND json_extract(data,'$.version')=? LIMIT 1""", (version,)).fetchone()
@@ -241,7 +241,7 @@ def run_report(db, stage, details):
         if 'scores' in draft:
             grade = f"{draft['scores']} " + ('pass' if draft['passed'] else 'fail')
         lines.append(f"{draft['topic']}  {version}  {draft['trigger']}  {grade}  " +
-                     ('已核准' if accepted else '尚無人工核准'))
+                     ('已發布' if accepted else '尚未發布'))
     if rows:
         lines.append(attribution(rows))
     return '\n'.join(lines)

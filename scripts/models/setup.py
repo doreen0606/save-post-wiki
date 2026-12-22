@@ -165,7 +165,7 @@ def agy_models():
 def pick_route(stage, route):
     """Choose provider, model and effort from menus; None keeps the current route."""
     old_provider, old_model, old_effort = route
-    provider = menu.select(f'{stage} 的工具', [(p, p) for p in EFFORTS], old_provider)
+    provider = menu.select(f'{stage} 的命令列工具', [(p, p) for p in EFFORTS], old_provider)
     if provider is None:
         return None
     current = old_model if provider == old_provider else None
@@ -226,7 +226,7 @@ def pick_routes(routes):
 
 
 def confirm_changes(count):
-    prompt = f'{count} 次固定樣本實測，可能消耗 tokens。'
+    prompt = f'{count} 次測試請求，會消耗 tokens。'
     if menu.interactive():
         print(prompt)
         options = [('v', '驗證並儲存'), ('e', '重選'), ('q', '取消')]
@@ -249,7 +249,7 @@ def edit_routes(routes):
         if stage not in STAGES:
             continue
         old_provider, old_model, old_effort = routes[stage]
-        provider = input(f'工具 codex / agy / claude [{old_provider}]：').strip() or old_provider
+        provider = input(f'命令列工具 codex / agy / claude [{old_provider}]：').strip() or old_provider
         if provider not in EFFORTS:
             print('請選 codex、agy 或 claude。')
             continue

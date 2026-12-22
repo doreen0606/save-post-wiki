@@ -12,6 +12,29 @@ How SavePostWiki turns a saved post into a published note, where each decision l
 
 ![SavePostWiki data flow from source capture through SQLite, model-assisted editing, human review and Obsidian publication](docs/architecture.svg)
 
+## Terms
+
+User-facing text uses one word per concept. Use these in messages, menus, review pages and READMEs; code keeps its identifiers.
+
+| Concept | Code | 中文 | English |
+|---|---|---|---|
+| One saved item | `source` | 貼文（count with 則） | post |
+| What `sync` collects | collection | 收藏 | saved posts |
+| Calibration input | training source | 校準樣本 | calibration example |
+| Why it was saved | `intent` | 用途 | purpose |
+| Name of a topic's note | `topic` | 筆記標題 (標題) | note title |
+| A post's part of a note | `anchor`, section | 段落 | section |
+| Explanation of a decision | `reason` | 歸類理由 | reason |
+| Quoted support | `evidence` | 引用原文 | quoted evidence |
+| Generated note before publishing | preview, draft | 草稿 | draft |
+| `review/Evidence/開始驗收.md` | review dashboard | 驗收頁 | review dashboard |
+| Reader checks a decision | `confirmed` | 確認 | confirm |
+| `approve` | publication | 發布 | publish |
+| Reader request for a rewrite | feedback | 改稿意見 | feedback |
+| `claude`, `codex`, `agy` | provider | 命令列工具 | CLI |
+
+Messages name commands in full, as `spw revise`.
+
 ## Repository map
 
 | Path | Responsibility |

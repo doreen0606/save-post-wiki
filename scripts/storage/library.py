@@ -179,7 +179,7 @@ class Library:
             self.classify(example_filter=True, training=training)
             return
         if not pending: return
-        progress.info("→ 正在分類 %d 筆來源", len(pending))
+        progress.info("→ 正在分類 %d 則貼文", len(pending))
         existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
         def grams(text):
             t=re.sub(r'\s+','',text.lower())

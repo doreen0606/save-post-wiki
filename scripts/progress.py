@@ -16,13 +16,13 @@ def enable_progress():
 
 def model_activity(role, model, payload):
     labels = {
-        "classify": "分類收藏用途與主題",
-        "write": "撰寫筆記段落",
-        "synthesize": "統整主題摘要",
-        "grade": "評估草稿品質",
+        "classify": "分類",
+        "write": "寫筆記",
+        "synthesize": "主題整合",
+        "grade": "評分",
     }
     if role == "classify":
-        subject = f"{len(payload['sources'])} 筆來源"
+        subject = f"{len(payload['sources'])} 則貼文"
     else:
         # One worker owns a topic; synthesis names it directly, while the
         # writer and grader carry it on each item in their request.

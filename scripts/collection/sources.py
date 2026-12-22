@@ -84,7 +84,7 @@ def threads_pages(profile, account, known=(), limit=None):
                     if sid not in known:
                         if limit and fetched>=limit: break
                         fetched+=1
-                        progress.info("→ 已發現 %d 筆收藏，正在讀取貼文與作者回覆", len(seen))
+                        progress.info("→ 已發現 %d 則收藏，正在讀取貼文與作者回覆", len(seen))
                         detail=ctx.new_page()
                         try:
                             from scripts.collection.thread_detail import read_detail, numbered_coverage

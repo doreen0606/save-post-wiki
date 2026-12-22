@@ -30,7 +30,7 @@ class DisplayTests(unittest.TestCase):
         shown = review.render(source(1, text=RAW), decision(1, reason='很長的理由' * 30), 0, 50, color=False)
         box = shown[shown.index('┌'):].splitlines()
         self.assertEqual({review.width_of(line) for line in box}, {50})
-        for label in ('收藏的貼文', '同作者回覆 1', 'AI 決策', '筆記標題', '用途'):
+        for label in ('收藏的貼文', '同作者回覆 1', 'AI 判定', '筆記標題', '用途'):
             self.assertIn(label, shown)
 
     def test_long_menu_scrolls(self):

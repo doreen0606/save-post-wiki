@@ -49,7 +49,7 @@ class RunsTest(unittest.TestCase):
             approve(lib, self.root/'vault')
             report = self.report()
             self.assertEqual(report, self.report())
-            self.assertIn('已核准', report)
+            self.assertIn('已發布', report)
             self.assertIn('已知 tokens 72', report)
             self.assertNotIn('private-test-string', report)
             calls = [json.loads(raw) for raw, in lib.db.execute("select data from audit where kind='model_call'")]
@@ -58,14 +58,14 @@ class RunsTest(unittest.TestCase):
             self.assertEqual(len(set(first['versions'].values())), 2)
             with workflow(lib, 'revise'):
                 make_preview(lib)
-            self.assertIn('整份預覽重用 2', self.report())
+            self.assertIn('整份草稿重用 2', self.report())
             with lib.db:
                 lib.put('one_time_feedback', {'First': ['private-feedback']})
             with workflow(lib, 'revise'):
                 make_preview(lib)
             report = self.report()
             self.assertIn('reader feedback', report)
-            self.assertIn('整份預覽重用 1', report)
+            self.assertIn('整份草稿重用 1', report)
             self.assertIn('2/3 (67%)', report)
             self.assertNotIn('private-feedback', report)
 
