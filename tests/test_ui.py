@@ -28,6 +28,17 @@ class PromptTests(unittest.TestCase):
             self.assertEqual(ui.ask('工作區', '~/.save-post-wiki'), '~/.save-post-wiki')
         self.assertIn('直接按 Enter 使用：~/.save-post-wiki', out.getvalue())
 
+    def test_colored_prompts_hide_escape_codes_from_line_editing(self):
+        with patch('scripts.ui.colored', return_value=True):
+            self.assertEqual(ui.prompt_paint('› ', 'cyan'), '\001\033[36m\002› \001\033[0m\002')
+        with patch('scripts.ui.colored', return_value=False):
+            self.assertEqual(ui.prompt_paint('› ', 'cyan'), '› ')
+
+    def test_line_editing_is_turned_on_where_readline_exists(self):
+        self.assertTrue(ui.enable_line_editing())
+        with patch.dict('sys.modules', {'readline': None}):
+            self.assertFalse(ui.enable_line_editing())
+
     def test_clip_marks_the_cut(self):
         self.assertEqual(ui.clip('我把團隊的流程改成', 9), '我把團隊…')
         self.assertEqual(ui.clip('short', 9), 'short')

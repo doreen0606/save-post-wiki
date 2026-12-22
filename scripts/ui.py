@@ -25,6 +25,20 @@ def paint(text, style, stream=None):
     return f'\033[{STYLES[style]}m{text}\033[0m' if colored(stream) else text
 
 
+def prompt_paint(text, style):
+    """Color for an input() prompt: readline must not count the escape codes as cursor columns."""
+    return f'\001\033[{STYLES[style]}m\002{text}\001\033[0m\002' if colored() else text
+
+
+def enable_line_editing():
+    """Let input() move the cursor with the arrow keys, edit typed text and recall earlier answers."""
+    try:
+        import readline  # noqa: F401 - importing it is what turns editing on for input()
+    except ImportError:  # Windows has no readline; typing still works without editing keys
+        return False
+    return True
+
+
 def width(text):
     return sum(2 if east_asian_width(char) in 'WF' else 1 for char in text)
 
@@ -116,7 +130,7 @@ def ask(question, default=None, when_empty=None):
         print(paint(f'  直接按 Enter 使用：{default}', 'dim'))
     elif when_empty:
         print(paint(f'  直接按 Enter {when_empty}', 'dim'))
-    answer = input(paint('  › ', 'cyan')).strip()
+    answer = input(prompt_paint('  › ', 'cyan')).strip()
     return answer or default
 
 

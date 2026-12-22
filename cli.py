@@ -16,7 +16,7 @@ from scripts.notes.intents import INTENTS
 from scripts.cli_help import Parser, describe_commands
 from scripts.progress import done, enable_progress, heading, progress, warn
 from scripts.screens import WHY, home, run_summary
-from scripts.ui import ask, box, clip, live, pad, paint, short_path, next_step as show_next
+from scripts.ui import ask, box, clip, enable_line_editing, live, pad, paint, prompt_paint, short_path, next_step as show_next
 from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.models.presets import require_clis, requirement
 from scripts.models.errors import StageFailure
@@ -136,7 +136,7 @@ def pages(lib,args,full=False):
 def sync(lib,args):
     if not lib.has_preferences() and not args.skip_calibrate:
         while True:
-            choice = input(paint('? ','cyan')+'尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
+            choice = input(prompt_paint('? ','cyan')+'尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
             if choice in ('yes', 'y'):
                 break
             if choice in ('c', 'calibrate'):
@@ -503,6 +503,7 @@ def main():
 
 def entry():
     """Console entry point for both `spw` and `python3 cli.py`: report errors without a traceback."""
+    enable_line_editing()
     try: main()
     except EOFError: sys.exit('這個步驟需要在終端機回答問題。尚未校準也要同步時，可以執行 spw sync --skip-calibrate。')
     except KeyboardInterrupt: sys.exit('\n已中斷。已完成的部分都已保存，再執行一次同一個指令就會接續。')
