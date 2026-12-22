@@ -1,39 +1,201 @@
-# Architecture and verification
+# SavePostWiki engineering
 
-The application runs as a local process. SQLite is the source of truth for revisions, review decisions and receipts. Markdown is a generated view. A file lock serializes user-facing operations for a workspace. A bounded pool handles independent topics; each worker opens its own database connection.
+How SavePostWiki turns a saved post into a published note, where each decision lives in the code, and how to change it safely. For installation and everyday use, see the [README](README.md).
 
-| Boundary | Responsibility |
+## At a glance
+
+- **One local process.** `cli.py` runs every command in a single Python process. A non-blocking file lock (`workspace.lock`) serializes commands against one workspace.
+- **SQLite is the source of truth.** Each workspace has one `library.sqlite` holding sources, revisions, decisions, settings, the model cache and an audit log. Markdown in the review folder and the vault is a generated view.
+- **Models are stateless subprocesses.** Each AI stage sends a versioned Markdown instruction file plus a JSON payload to a model CLI (`claude`, `codex` or `agy`) in an empty temporary directory, with tools disabled, and expects `{"items": [...]}` back.
+- **Python owns every decision boundary.** It checks IDs, quoted evidence, section anchors, output shapes and grade thresholds before anything is stored or published. Models propose; Python accepts or rejects.
+- **People gate publication.** Every source with text must be confirmed and every topic must pass grading before `approve` writes to the vault.
+
+![SavePostWiki data flow from source capture through SQLite, model-assisted editing, human review and Obsidian publication](docs/architecture.svg)
+
+## Repository map
+
+| Path | Responsibility |
 |---|---|
-| cli.py | Workspace defaults, optional calibration, incremental sync and approval |
-| scripts/collection | Parse source pages, follow pagination and compute thread coverage |
-| scripts/storage | Persist source revisions, user decisions, cache and checkpoint state |
-| scripts/models | Invoke configured CLIs and record their reported usage |
-| scripts/notes | Prepare evidence, render typed properties, write topic drafts and review reports |
-| scripts/evaluation, evals | Exercise the classifier on synthetic pairs and define the independent writing rubric |
-| skills | Specify the inputs, outputs and editorial decisions used in model turns |
+| [cli.py](cli.py) | Parse commands, resolve and lock the workspace, run calibrate, sync, review, revise and approve |
+| [scripts/collection](scripts/collection) | Read CSV rows, scan Threads pages and permalink replies with Playwright, page through the X bookmarks API |
+| [scripts/storage/library.py](scripts/storage/library.py) | SQLite schema, source revisions, classification and its validation, decisions, the inference cache |
+| [scripts/models](scripts/models) | Provider subprocesses (`providers.py`), receipts and usage (`telemetry.py`, `usage.py`), run attribution (`runs.py`), the `models` command and route verification (`commands.py`, `setup.py`, `verify_report.py`), terminal menus (`menu.py`) |
+| [scripts/notes](scripts/notes) | Group sources into topics, attach reference evidence, write and grade drafts, render notes and review pages, guided review |
+| [skills](skills), [evals/rubric.md](evals/rubric.md) | Instructions for classification, writing (plus one file per intent), synthesis and grading |
+| [routes.json](routes.json), [presets.json](presets.json) | Default model route per stage and the ready-made combinations |
+| [references.json](references.json) | Dated technical findings that writers and graders may cite |
+| [evals](evals), [scripts/evaluation](scripts/evaluation) | Synthetic fixtures, the route verification example and live comparison experiments |
+| [tests](tests) | Offline regression suite, including a Playwright browser fixture |
 
-## CLI lifecycle
+## From saved post to published note
 
-Setup records the default workspace under the user configuration directory; a per-command workspace override takes precedence. Calibration sources carry a training flag and separate IDs in SQLite. Confirmed samples and explicit rules influence collection classification. Review never invokes a provider. Restarting review clears collection confirmations only. One-time feedback survives regeneration and failed approvals; successful publication archives it through the audit trail. Persistent feedback remains available by topic. Test the full flow with the offline command fixture in tests/test_commands.py.
+The walkthrough follows one illustrative Threads post, `threads:demo:panel1`: an agent dashboard whose author adds the reply "Our agents send progress updates through ntfy."
 
-## Regression evidence
+### 1. Capture
 
-The ci.fullstack permalink initially exposed only the root link. On a later read it exposed 11 distinct timed permalinks. On the hydrated DOM the existing outer-card selector found all 11. The initial pilot's author-badge filter also omitted unbadged numbered posts. Later support for numbers alone did not prevent early termination. Posts from the Obsidian author carried explicit author markers and were visible during capture. A root denominator now establishes the expected ordinal set. Seeing the final number or briefly reaching the bottom is insufficient. A bounded scan that misses an ordinal returns partial coverage for retry. Unnumbered discussions still have no provable denominator.
+`spw sync` calls `threads_pages()` (`scripts/collection/sources.py`), which drives a persistent Chromium profile under the workspace (`browser-<hash>/`, one per account label). It reads outer post cards from the saved feed and extracts ID, author, URL, visible text and date. For a new post it opens the permalink; `read_detail()` and `conversation()` (`scripts/collection/thread_detail.py`) keep the root, same-author replies from the top down to the first reply by someone else, and pinned same-author replies.
 
-## Automated coverage
+A numbered root ("1/5") defines the expected positions, and scanning continues while any are missing. A missing position marks the source `retry_detail` for the next sync. An unnumbered thread ends after repeated stable observations at the bottom, so its completeness cannot be proven; the note shows a visible-coverage label instead.
 
-- **Source parsing:** local Chromium card parsing, nested cards, scroll target, same-author and pinned replies, numbered continuations, missing or duplicate middle positions, delayed replies after reaching the bottom, and X pagination.
-- **Storage and sync:** source revisions, per-user preference isolation, resumable decisions, initial collection, overlapping head checkpoints, interrupted collection, and uncalibrated sync choices.
-- **Publishing:** required confirmations, stale or failed drafts, repeat approval, example exclusion, preservation of manually edited notes and the private conflict draft.
-- **Output contracts:** valid Obsidian tags, provider receipt fields, and an offline trainer-to-publication integration test covering synthesis, typed properties, deduplication between tags and properties, Evidence migration and exclusion from published output.
-- **Prompt changes:** compare results using the same fixtures, model and effort. Record which classification or scored dimension changed and inspect the source evidence for that case. Passing structural tests establishes compatibility; a quality improvement needs behavioral evidence.
-- **Model behavior:** synthetic source pairs exercise grouping, separating intents and merging duplicate sources. Model-backed checks consume quota and are separate from the deterministic suite. Manual review on ten personal sources calibrates preferences; it does not estimate population-level accuracy.
+X uses the bookmarks API with `X_USER_TOKEN`; CSV import (`read_csv()`) accepts English or Chinese headers and requires only an `http(s)` URL.
 
-## Next tests before distributing externally
+### 2. Persist
 
-1. **Recovery and consistency:** inject a crash between two vault file writes and before SQLite commit. Verify a retry produces a consistent approved set, including renamed or removed topics. Publication currently uses atomic writes per file rather than a transaction spanning files and SQLite.
-2. **Platform contracts:** maintain anonymized DOM fixtures across languages, lazy loading, sort orders and collapsed reply branches; test login expiry, a removed post, cursor loops, rate limiting and unavailable X credentials. A periodic authorized live smoke test complements offline fixtures.
-3. **Provider resilience:** simulate malformed JSON, timeouts, quota errors and a provider upgrade. Assert completed work is reused, failures retain available receipts, and a retry is attributed exactly once.
-4. **Editorial quality:** evaluate unseen topics against human labels for missing technical details, incorrect merges and whether a recommendation adds value over a recap. Include a deliberately bad draft that puts speculative design in section feedback. Track disagreement with the judge and changes across skill versions.
+`Library.add()` stores each source as one JSON object keyed by platform, account and post ID. An identical object is skipped. A changed object gets a new `revision(id, hash, data)` snapshot, resets confirmation and clears the decision unless the audit shows a manual one.
 
-Keep these boundaries inside one deployable application until measurements show a need for a separate worker or service. The most valuable next split is publication into an explicit, resumable operation with a durable manifest.
+Incremental sync stops early only when it has seen the previous head IDs, all outstanding retry IDs and a long enough run of known posts. A completed scan saves up to ten head IDs in `settings[checkpoint:<platform>:<account>]`. Sources committed before an interruption survive. `--full` rescans older visible bookmarks and reopens their details; an ordinary incremental pass does not revisit a complete thread, so it can miss a reply added later.
+
+### 3. Classify
+
+`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic and index. The top five become candidates. The request also carries explicit reusable rules (`decide --rule`) and up to 20 confirmed examples (first 240 characters each).
+
+The classifier returns, per source: intent (學習, 靈感, 工具 or 資源), topic, index, reason, verbatim evidence and a section anchor. Python rejects the batch unless every input ID appears once, the intent is allowed, the evidence is a contiguous substring of the source and the anchor resolves to a self-anchored section in the same topic. Accepted decisions are stored in `source.decision`; the first one is also kept in `source.initial`.
+
+When personal preferences exist, a second request without rules and examples is stored as a `baseline` audit row, so `spw metrics` can compare default and personalized classification against what the reader confirmed.
+
+In the example, the panel becomes **靈感 / Agent monitoring**, anchored at its own ID, with the ntfy sentence as evidence. The quote proves the author mentioned the updates; it proves nothing about how they are stored.
+
+### 4. Write, synthesize and grade
+
+`make_preview()` (`scripts/notes/writing.py`) groups decisions by exact topic string, then by anchor. `groups()` calls `attach()` (`scripts/notes/evidence.py`) to add matching dated findings from `references.json`: "ntfy" adds what the ntfy transport documents, while the reply remains the only evidence about this dashboard.
+
+For each topic, with at most two topics in parallel and one SQLite connection per worker:
+
+1. **Write.** `draft_sections()` sends every section of the topic in one `write` request. The instructions are `skills/write-topic-note/SKILL.md` plus the guidance file for each intent present (`skills/write-topic-note/intents/*.md`). Reader feedback and, with `revise --failed`, the failed grade travel in the same request. `validate_sections()` requires each anchor exactly once with a heading, summary, feedback, points, tools and tags.
+2. **Synthesize.** One `synthesize` request turns the sections into the topic's opening recommendation and display title.
+3. **Render.** `render()` writes the Markdown in Python: front matter, overview, sections, source links, coverage and dates.
+4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md).
+
+| Rubric dimension | Maximum | Pass requires |
+|---|---|---|
+| Fidelity to the source | 35 | at least 32 |
+| Technical detail | 25 | at least 20 |
+| AI verification | 20 | |
+| Synthesis and grouping | 15 | |
+| Clarity and properties | 5 | |
+| Total | 100 | at least 85, and `fatal` is false |
+
+`passed()` in `scripts/storage/library.py` enforces these thresholds. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
+
+### 5. Review and publish
+
+`review` shows each source with its decision and never calls a model. `decide` changes a decision, confirms it and optionally saves a rule. `feedback` stores a comment per topic (one-time until the next successful approval, or `--persistent`) and sets `draft_pending`. These change the inputs of later requests; model weights never change.
+
+`approve` requires: no pending feedback, at least one classified real source, every source with text confirmed, a preview fingerprint matching the current sources and decisions, and a passing grade for every topic. It renders notes into `<vault>/收藏知識庫/`. If a destination file differs from both the new version and the last published hash, the new version goes to the workspace `conflicts/` folder and approval stops. Published notes that are no longer produced and were not edited move to `publication-history/`. Each file is replaced atomically and SQLite records the published hashes afterwards.
+
+## Model layer
+
+### Stages and contracts
+
+| Stage | Instructions | Default route ([routes.json](routes.json)) | Python accepts |
+|---|---|---|---|
+| `classify` | [classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | codex · gpt-6.2-sol · default | One decision per source with valid intent, contiguous evidence and a resolvable anchor |
+| `write` | [write-topic-note/SKILL.md](skills/write-topic-note/SKILL.md) + [intents/](skills/write-topic-note/intents) | codex · gpt-6.2-sol · default | One section per anchor with heading, summary, feedback, points, tools and tags |
+| `synthesize` | [write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | codex · gpt-6.2-sol · default | One overview for the topic |
+| `grade` | [evals/rubric.md](evals/rubric.md) | codex · gpt-6.2-astra · medium | Five integer scores within their maxima, a boolean `fatal`, evidence and issue |
+
+`stage_instructions(role, payload)` in `scripts/models/providers.py` is the only place instruction text is assembled. For `write` it appends the intent files for the intents in the payload, or all four when there is no payload (used for draft signatures).
+
+### Providers
+
+`generate()` runs one CLI per request in an empty temporary directory, with a 420-second timeout:
+
+| CLI | Invocation | Prompt | Effort |
+|---|---|---|---|
+| `codex` | `codex exec --json --ephemeral --ignore-user-config -s read-only` | stdin; the answer is read from `-o` | `-c model_reasoning_effort=…` |
+| `claude` | `claude -p --output-format json --tools '' --safe-mode --strict-mcp-config --no-session-persistence` | stdin | `--effort …` |
+| `agy` | `agy --sandbox --mode plan --disable-slash-commands -p … --output-format json` | argument | `--effort …` |
+
+`default` effort passes no flag. Known error text (sign-in, model access, unsupported effort, quota, network) is mapped to a short actionable message. `parse_receipt()` (`scripts/models/telemetry.py`) records the request ID, reported model and token usage when the provider returns them; Codex and agy do not report the model actually used.
+
+### Cache
+
+`Library.infer()` keys each request by a SHA-256 digest of role, route, instruction text and payload. A cached answer is re-validated before reuse and dropped if it fails; a new answer is validated before it is cached, so an invalid reply is never stored. Every call, hit or miss, is logged as an `audit.model_call` row with the run ID, references and available usage.
+
+### Routes and verification
+
+A workspace `routes.json` overrides the repository default. Each stage maps to `[cli, model, effort]`. `migrate_routes()` reads workspaces saved with the former `learn` and `inspire` stages: `learn` becomes `write`, and a different `inspire` route is reported once and dropped.
+
+`spw models …` (`scripts/models/commands.py`) translates into `configure()` in `scripts/models/setup.py`. Every change is verified before saving: `verify()` sends the stage's real instructions with the synthetic [evals/setup-v1.json](evals/setup-v1.json) payload, checks the stage contract and, where reported, the model name, then writes a `route_verification` audit row with the input digest, CLI version, usage and elapsed time. `verify_report.py` prints one line per stage and a fix for each failure. Routes are written only when every selected stage passes.
+
+## Change detection and cost control
+
+| Mechanism | Where | Effect |
+|---|---|---|
+| Per-topic signature | `make_preview()` | Digest of the topic's materials, the `write`, `synthesize` and `grade` routes with their full instruction text, the note language and persistent feedback. A topic is rewritten only when its signature changes or it has new one-time or failed-grade feedback. |
+| Preview fingerprint | `fingerprint()` | Covers source objects and decisions. Confirming a decision alone refreshes the review page without rewriting a note. |
+| Redraft confirmation | `confirm_redraft()` | More than five existing drafts to regenerate, not requested through feedback, asks first in a terminal and stops elsewhere unless `--allow-redraft` is given. A route or instruction change touches every topic's signature, so this is the usual trigger. |
+| Inference cache | `Library.infer()` | Identical requests never call the provider twice. |
+
+## Data model
+
+| Table | Contents |
+|---|---|
+| `source` | Current source JSON, current and initial decision, confirmation flag |
+| `revision` | Every distinct source object, keyed by source ID and content hash |
+| `settings` | JSON values by key (below) |
+| `cache` | Model answers keyed by request digest, with role, route and elapsed seconds |
+| `audit` | Ordered events: decisions, syncs, baselines, model calls, route checks, run start and end, approvals |
+
+| Settings key | Written by | Used for |
+|---|---|---|
+| `checkpoint:<platform>:<account>` | `sync()` | Incremental stop point |
+| `rules` | `decide --rule` | Future classification requests and the approval record |
+| `writing_feedback`, `one_time_feedback` | `feedback` | Writer requests and topic signatures |
+| `draft_pending` | `feedback`; cleared by `make_preview()` | Blocks approval until drafts are refreshed |
+| `preview` | `make_preview()` | Sections, overviews, drafts, grades, signatures and fingerprint |
+| `review_files` | `export_preview()` | Hashes that detect manual edits to review files |
+| `published:<destination>`, `vault` | `approve()` | Hashes that detect manual edits in the vault; remembered destination |
+| `language` | `setup` | Note language sent as `output_language` |
+
+The default workspace path is stored outside the workspace, in `$XDG_CONFIG_HOME/savepostwiki/workspace` (`~/.config/...` by default).
+
+## Usage and run attribution
+
+`sync`, `calibrate` and `revise` each open a run (`scripts/models/runs.py`) recorded as `run_start` and `run_end`, and every model call carries its run ID, the reason a topic was rewritten and the size of each prompt part.
+
+| Command | Shows |
+|---|---|
+| `spw usage` | Known tokens by stage over the last 7 days (`--days N` to change) |
+| `spw usage --stage grade [--details]` | Requested models and efforts for one stage, averages, cache hits and each call |
+| `spw usage --last-run [--stage S --details]` | The latest sync, calibration or revision, including rewrite reasons and whether the draft was later approved |
+
+Token totals sum the input and output counts that providers report; Claude's cached input is added to its input count. Missing counts stay unknown rather than zero. The same report is written to `review/Evidence/模型用量.md` in the workspace.
+
+## Testing and evaluation
+
+    python3 -m unittest discover -s tests
+
+The suite runs offline with model calls mocked. `tests/test_browser.py` needs Playwright and Chromium and skips otherwise. Coverage includes Threads card parsing and reply ordering, X pagination, source revisions and checkpoints, classification validation, the writing pipeline end to end, approval gates and conflict handling, usage reports, route verification output and the `models` command.
+
+Live checks consume provider quota and are kept separate:
+
+| Command | Purpose |
+|---|---|
+| `spw models test` | Can each stage's model answer the synthetic example in the right shape? |
+| `python3 -m scripts.evaluation.eval_pairs` | Does the classifier group, separate and merge the synthetic pairs in [evals/pairs.json](evals/pairs.json) as expected? |
+| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | Do two grader routes catch a deliberately altered draft? (four calls) |
+| `python3 -m scripts.evaluation.compare run write --baseline … --candidate … --output writer-test.json` | Do two writer routes, or `--candidate-rules PATH` for an instruction edit, produce drafts that pass the same grader? |
+| `python3 -m scripts.evaluation.compare report FILE [--labels PATH or --accepted PATH]` | Score a saved experiment offline against human labels |
+
+Saved example receipts are in [evals/usage](evals/usage).
+
+## Common changes
+
+| To change | Edit | Then |
+|---|---|---|
+| How posts are sorted | [skills/classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | `python3 -m scripts.evaluation.eval_pairs` |
+| What a section records for one intent | the file in [skills/write-topic-note/intents](skills/write-topic-note/intents) | `compare run write --candidate-rules …`; existing drafts are rewritten on the next revise |
+| The opening recommendation | [skills/write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | Review a regenerated note |
+| What passes grading | [evals/rubric.md](evals/rubric.md) and `passed()` | `compare run grade …` |
+| Default models or combinations | [routes.json](routes.json), [presets.json](presets.json) | `spw models test`; update the README tables |
+| Add an intent | `INTENTS`, `HINTS`, `TEMPLATES` in [scripts/notes/intents.py](scripts/notes/intents.py), a new intent file, the classifier's intent list | Unit tests and a representative note |
+| A user-facing command | `cli.py` or `scripts/models/commands.py` | Update the Quick start in both READMEs |
+
+## Known limits
+
+- Publication replaces files one at a time; vault files and SQLite are not updated in one transaction, so an interruption can leave some notes newer than the recorded hashes.
+- An unnumbered Threads conversation has no provable end, and an incremental sync does not reopen a complete thread to look for later replies.
+- Codex and agy do not report the model that answered, so a silent model substitution cannot be detected.
+- Graders are models too: a passing grade means the draft met the rubric for that grader, not that it is correct. Claims are checked against the supplied sources and `references.json`, not looked up online.
+- Calibration uses at most ten personal examples per run; agreement in `spw metrics` describes your own confirmations, not general accuracy.

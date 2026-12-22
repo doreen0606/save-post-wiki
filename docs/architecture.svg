@@ -143,7 +143,7 @@
 <text x="938" y="1067" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
 <rect x="19" y="1078" width="954" height="57" rx="0" fill="#ffffff"/>
 <text x="31" y="1101" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Attach dated ntfy findings; group by topic and anchor</text>
-<text x="31" y="1123" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">references.json → attach() → groups() → draft_role()</text>
+<text x="31" y="1123" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">references.json → attach() → groups() → draft_sections()</text>
 <path d="M574 1078 L574 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1078 L665 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1078 L756 1135" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -153,7 +153,7 @@
 <path d="M665 1107l10 -6v12z" fill="#255f8b"/>
 <circle cx="938" cy="1107" r="4" fill="#255f8b"/>
 <rect x="19" y="1135" width="954" height="57" rx="0" fill="#f5f5f1"/>
-<text x="31" y="1158" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Select the learning or inspiration writer by intent</text>
+<text x="31" y="1158" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Write all sections, with guidance for each intent</text>
 <text x="31" y="1180" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">sections + materials + feedback → structured sections</text>
 <path d="M574 1135 L574 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1135 L665 1192" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
