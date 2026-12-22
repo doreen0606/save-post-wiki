@@ -197,7 +197,7 @@ class Library:
         payload={'sources':pending,'existing':selected,'preferences':self.get('rules',[]),
                  'confirmed_examples':examples}
         baseline=[]
-        if self.has_preferences() and not training and incoming is None:
+        if self.get('measure_baseline',False) and self.has_preferences() and not training and incoming is None:
             baseline=self.infer('classify',dict(payload,preferences=[],confirmed_examples=[]))
         decided={d['id']:d for _,d,_ in rows if d}
         check=lambda reply: check_classification(reply,pending,decided)

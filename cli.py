@@ -223,19 +223,30 @@ def approve(lib,vault):
     for topic,why in waiting.items():
         print(f'未發布：{topic}（{why}）')
 
-def metrics(lib):
+def metrics(lib, switch=None):
+    """Compare the classifier with and without personal preferences against what the reader confirmed."""
+    if switch:
+        with lib.db: lib.put('measure_baseline', switch=='on')
+        print('量測已開啟：之後有個人偏好時，每次分類會多送一次不帶偏好的請求，用來比較。' if switch=='on'
+              else '量測已關閉，分類不再多送比較用的請求。已記錄的比較結果仍會保留。')
+        return
     records={d['id']:d for (data,) in lib.db.execute("select data from audit where kind='baseline' order by seq") for d in json.loads(data)}
-    totals={'預設用途吻合':0,'個人化用途吻合':0,'預設位置吻合':0,'個人化位置吻合':0}
-    reviewed=0
+    compared=0; totals=dict(預設用途=0,個人化用途=0,預設標題=0,個人化標題=0)
     for src,current,c in lib.rows():
         if not c or src['id'] not in records: continue
-        before=records[src['id']]
         initial=json.loads(lib.db.execute('select initial from source where id=?',(src['id'],)).fetchone()[0])
-        for label,pred in [('預設',before),('個人化',initial)]:
-            totals[label+'用途吻合']+=int(current['intent']==pred['intent'])
-            totals[label+'位置吻合']+=int(current['topic']==pred['topic'])
-        reviewed+=1
-    print(json.dumps(dict(已驗收新樣本=reviewed,**totals),ensure_ascii=False,indent=2))
+        for label,pred in [('預設',records[src['id']]),('個人化',initial)]:
+            totals[label+'用途']+=int(current['intent']==pred['intent'])
+            totals[label+'標題']+=int(current['topic']==pred['topic'])
+        compared+=1
+    state='開啟' if lib.get('measure_baseline',False) else '關閉（spw metrics on 開啟）'
+    print(f'量測：{state}')
+    if not compared:
+        print('還沒有可比較的貼文：需要在量測開啟時分類、再經你確認的貼文。')
+        return
+    print(f'已確認、可比較的貼文：{compared} 則')
+    for field in ('用途','標題'):
+        print(f"{field}吻合：預設 {totals['預設'+field]}/{compared} → 個人化 {totals['個人化'+field]}/{compared}")
 
 def main():
     parser=argparse.ArgumentParser()
@@ -262,7 +273,8 @@ def main():
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
     p.add_argument('--intent',choices=INTENTS); p.add_argument('--anchor'); p.add_argument('--rule')
-    commands.add_parser('metrics')
+    # Hidden from help: a measurement for calibration research, not an everyday command.
+    commands.add_parser('metrics').add_argument('switch',nargs='?',choices=['on','off'])
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
     window = usage.add_mutually_exclusive_group()
     window.add_argument('--last-run', action='store_true', help='最近一次校準、同步或修稿的用量及草稿結果')
@@ -273,6 +285,7 @@ def main():
     revise=commands.add_parser('revise',help='重寫有變動或未通過評分的主題並重新評分')
     revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
+    commands.metavar='{'+','.join(c for c in commands.choices if c!='metrics')+'}'
     args=parser.parse_args()
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
@@ -379,7 +392,7 @@ def main():
                 lib.put('draft_pending',True)
                 lib.audit('writing_feedback',{'topic':topic,'comment':args.comment,'persistent':args.persistent})
             print('已記錄寫作回饋，使用 revise 重新出稿。')
-        elif args.command=='metrics': metrics(lib)
+        elif args.command=='metrics': metrics(lib,args.switch)
         elif args.command=='approve':
             vault=args.vault or lib.get('vault')
             if not vault: raise ValueError('請用 --vault 指定 Obsidian 筆記庫，或先執行 setup。')
