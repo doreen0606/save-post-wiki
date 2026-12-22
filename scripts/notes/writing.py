@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
 from scripts.models.providers import stage_instructions
-from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, passed
+from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, passed, topic_key
 
 
 def groups(lib, examples=True):
@@ -16,6 +16,11 @@ def groups(lib, examples=True):
     for src,d,_ in lib.rows():
         if d and (examples or not src['example']):
             by_topic[d['topic']].append({'source':attach(src),'classification':d})
+    names=defaultdict(list)
+    for topic in by_topic: names[topic_key(topic)].append(topic)
+    clashes=[ts for ts in names.values() if len(ts)>1]
+    if clashes:
+        raise ValueError('這些標題會寫進同一個檔案，請用 spw review 改成同一個標題：'+'；'.join('、'.join(ts) for ts in clashes))
     return by_topic
 
 

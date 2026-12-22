@@ -18,11 +18,26 @@ def encode(obj):
 def digest(obj):
     return hashlib.sha256(encode(obj).encode()).hexdigest()
 
+# Leaves room for ".md" and conflict suffixes within the 255-byte file name limit.
+NAME_BYTES = 240
+
+
 def clean_name(title):
-    name = re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', ' ', title).strip(' .')
+    """The note's file name without extension: the title with characters Obsidian or the file system reject removed."""
+    name = re.sub(r'\s+', ' ', re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', ' ', title)).strip(' .')
     if not name:
         raise ValueError('Empty topic name')
-    return name[:95] + '-' + digest(title)[:6]
+    return name.encode()[:NAME_BYTES].decode(errors='ignore').rstrip(' .')
+
+
+def topic_key(title):
+    """Titles with the same key share a file, so they are the same topic."""
+    return clean_name(title).casefold()
+
+
+def same_topic(title, known):
+    """Return the known title that shares this title's file name, or the title itself."""
+    return next((k for k in known if topic_key(k) == topic_key(title)), title)
 
 def atomic(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,6 +61,14 @@ def check_classification(items, pending, decided):
     sources = {s['id']: s for s in pending}
     if len(items) != len(pending) or {i['id'] for i in items} != set(sources):
         raise ValueError('Classification must cover exactly the pending sources.')
+    # A title that would share a note file with an existing or earlier title joins that topic.
+    known = [d['topic'] for d in decided.values()]
+    canonical = []
+    for item in items:
+        topic = same_topic(item['topic'], known)
+        known.append(topic)
+        canonical.append(dict(item, topic=topic))
+    items = canonical
     assignments = dict(decided, **{i['id']: i for i in items})
     checked = []
     for item in items:
@@ -188,6 +211,8 @@ class Library:
         rows=self.rows(training=training)
         src,old,_=next(row for row in rows if row[0]['id']==id)
         d=dict(old)
+        if topic:
+            topic=same_topic(topic,[o['topic'] for s,o,_ in rows if o and s['id']!=id])
         for k,v in [('topic',topic),('intent',intent),('anchor',anchor)]:
             if v: d[k]=v
         if topic and topic!=old['topic'] and not anchor: d['anchor']=id
