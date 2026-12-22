@@ -55,7 +55,7 @@ A Chromium window opens. Sign in to Threads if asked and check that your saved p
 
     spw review
 
-Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration. The drafts and a review dashboard are in the workspace at `review/Evidence/開始驗收.md`.
+Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration. When a topic has several unconfirmed posts, **確認「主題」全部 N 則** (confirm all N) confirms them together. The drafts and a review dashboard are in the workspace at `review/Evidence/開始驗收.md`.
 
 To change a note, leave feedback using the post's number from the dashboard, then rewrite:
 

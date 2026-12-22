@@ -61,6 +61,21 @@ class ReviewFlowTests(unittest.TestCase):
         rows = self.run_review(['s2', 'ok', review.DONE])
         self.assertEqual((rows['s1'][1], rows['s2'][1]), (0, 1))
 
+    def test_confirm_every_unconfirmed_post_of_a_topic_at_once(self):
+        with patch.object(menu, 'select', side_effect=['s1', 'topic', review.DONE]) as select, \
+                patch('builtins.print'):
+            review.browse(self.lib)
+        self.assertIn(('topic', '確認「標題A」全部 2 則未確認的貼文'), select.call_args_list[1].args[1])
+        rows = {s['id']: c for s, _, c in self.lib.rows()}
+        self.assertEqual(rows, {'s1': 1, 's2': 1})
+
+    def test_a_topic_with_one_unconfirmed_post_offers_no_bulk_action(self):
+        self.run_review(['s1', 'ok', review.DONE])
+        with patch.object(menu, 'select', side_effect=['s2', 'back', review.DONE]) as select, \
+                patch('builtins.print'):
+            review.browse(self.lib)
+        self.assertNotIn('topic', [key for key, _ in select.call_args_list[1].args[1]])
+
     def test_edit_title_intent_and_rule(self):
         rows = self.run_review(['s1', 'edit', 'topic', review.CUSTOM, 'intent', '靈感',
                                 'rule', 'save', review.DONE], typed=['新標題', '我的規則'])

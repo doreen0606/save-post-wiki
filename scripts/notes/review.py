@@ -101,12 +101,25 @@ def browse(lib, training=False):
         _, source, decision, confirmed = next(row for row in rows if row[1]['id'] == choice)
         columns = min(shutil.get_terminal_size().columns - 1, 100)
         print('\n' + render(source, decision, confirmed, columns, 'NO_COLOR' not in os.environ) + '\n')
-        action = menu.select('這一筆', [('ok', '確認'), ('edit', '修改'), ('back', '返回目錄')], 'ok')
+        same = [s['id'] for _, s, d, c in rows if not c and d['topic'] == decision['topic']]
+        actions = [('ok', '確認'), ('edit', '修改'), ('back', '返回目錄')]
+        if len(same) > 1:
+            actions.insert(1, ('topic', f"確認「{decision['topic']}」全部 {len(same)} 則未確認的貼文"))
+        action = menu.select('這一筆', actions, 'ok')
         if action == 'ok':
             lib.decide(choice, training=training)
+        elif action == 'topic':
+            confirm_topic(lib, same, training)
         elif action == 'edit':
             edit(lib, choice, training)
         cursor = choice
+
+
+def confirm_topic(lib, source_ids, training=False):
+    """Confirm every listed source as classified; the caller passes the unconfirmed posts of one topic."""
+    for source_id in source_ids:
+        lib.decide(source_id, training=training)
+    print(f'已確認 {len(source_ids)} 則貼文。')
 
 
 def pick_value(title, current, known):

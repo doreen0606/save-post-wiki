@@ -72,7 +72,9 @@ def typed_review(lib, training=False):
         if not pending: break
         n,s,d=pending[0]
         print(f"\n第 {n} 筆　{d['intent']}／{d['topic']}\n{s['text']}\n\n歸類理由：{d['reason']}")
-        answer=input('? 等待人工審閱：Enter 確認，e 修改，q 儲存離開：').strip().lower()
+        same=[x['id'] for x,y,c in lib.rows(training=training) if y and not c and y['topic']==d['topic']]
+        topic_hint=f"，t 確認「{d['topic']}」全部 {len(same)} 則" if len(same)>1 else ''
+        answer=input(f'? 等待人工審閱：Enter 確認，e 修改{topic_hint}，q 儲存離開：').strip().lower()
         if answer=='q':
             print('進度已保存。')
             break
@@ -83,9 +85,12 @@ def typed_review(lib, training=False):
             anchor=input('若要共用段落，輸入目標來源 ID（Enter 略過）：').strip()
             rule=input('只在你希望推廣成個人偏好時輸入規則：').strip()
             lib.decide(s['id'],target,intent,anchor,rule,training=training)
+        elif answer=='t' and len(same)>1:
+            from scripts.notes.review import confirm_topic
+            confirm_topic(lib,same,training)
         elif not answer: lib.decide(s['id'],training=training)
         else:
-            print('請按 Enter，或輸入 e / q。')
+            print('請按 Enter，或輸入 e、t、q。' if len(same)>1 else '請按 Enter，或輸入 e / q。')
 
 def pages(lib,args,full=False):
     if args.csv:
