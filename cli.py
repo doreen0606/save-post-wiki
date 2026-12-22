@@ -157,15 +157,33 @@ def sync(lib,args):
     make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
     print('更新預覽：',export_preview(lib))
 
+def publishable(lib, topics, grades):
+    """Split topics into those ready to publish and the reason each other one waits."""
+    pending={}
+    for s,d,c in lib.rows():
+        if d and not s['example'] and s['text'] and not c: pending[d['topic']]=pending.get(d['topic'],0)+1
+    ready,waiting=[],{}
+    for topic in topics:
+        if not passed(grades[topic]): waiting[topic]='評分未通過，執行 spw revise 重寫'
+        elif topic in pending: waiting[topic]=f'還有 {pending[topic]} 則貼文未確認，執行 spw review'
+        else: ready.append(topic)
+    return ready,waiting
+
 def approve(lib,vault):
+    """Publish every topic that passed grading and whose posts are all confirmed; list the rest."""
     p=lib.get('preview',{})
-    rows=lib.rows()
-    if lib.get('draft_pending') or not any(d and not s['example'] for s,d,_ in rows) or not all(c for s,d,c in rows if s['text']) or fingerprint(lib)!=p.get('fingerprint'):
-        raise ValueError('先逐筆確認並更新預覽，再核准整批。')
-    if not all(passed(g) for g in p['grades'].values()):
-        raise ValueError('仍有未通過評分的主題，請先修稿。')
+    if lib.get('draft_pending'):
+        raise ValueError('還有改稿意見尚未套用，請先執行 spw revise。')
+    if not any(d and not s['example'] for s,d,_ in lib.rows()):
+        raise ValueError('還沒有可發布的筆記，請先執行 spw sync。')
+    if fingerprint(lib)!=p.get('fingerprint'):
+        raise ValueError('分類在草稿產生後有變動，請先執行 spw revise 更新草稿。')
     topics=groups(lib,examples=False)
-    files={clean_name(t)+'.md':render(p.get('titles',{}).get(t,t),es,p['sections'],p.get('abstracts',{}).get(t),lib.get('language','zh-TW')) for t,es in topics.items()}
+    ready,waiting=publishable(lib,topics,p['grades'])
+    if not ready:
+        raise ValueError('目前沒有可發布的筆記：\n'+'\n'.join(f'- {t}：{why}' for t,why in waiting.items()))
+    names={t:clean_name(t)+'.md' for t in topics}
+    files={names[t]:render(p.get('titles',{}).get(t,t),topics[t],p['sections'],p.get('abstracts',{}).get(t),lib.get('language','zh-TW')) for t in ready}
 
     dest=Path(vault).resolve()/'收藏知識庫'
     saved=lib.get('published:'+str(dest),{})
@@ -176,25 +194,29 @@ def approve(lib,vault):
             atomic(lib.path/'conflicts'/name,value)
             conflicts.append(name)
     if conflicts: raise ValueError('人工編輯衝突，新稿已放入 conflicts：'+', '.join(conflicts))
+    # A topic that still exists but is not ready keeps its published version.
     for name,prior_hash in saved.items():
         path=dest/name
-        if name not in files and path.is_file() and digest(path.read_text())==prior_hash:
+        if name not in names.values() and path.is_file() and digest(path.read_text())==prior_hash:
             archived=lib.path/'publication-history'/prior_hash/name
             archived.parent.mkdir(parents=True,exist_ok=True)
             archived.write_text(path.read_text())
             path.unlink()
     for name,value in files.items(): atomic(dest/name,value)
+    kept={n:h for n,h in saved.items() if n in names.values() and n not in files}
     with lib.db:
-        lib.put('published:'+str(dest),{k:digest(v) for k,v in files.items()})
+        lib.put('published:'+str(dest),dict(kept,**{k:digest(v) for k,v in files.items()}))
         lib.put('vault',str(vault))
-        lib.put('one_time_feedback',{})
-        lib.put('preview',dict(p,applied_feedback={}))
-        for topic in topics:
+        lib.put('one_time_feedback',{t:v for t,v in lib.get('one_time_feedback',{}).items() if t not in ready})
+        lib.put('preview',dict(p,applied_feedback={t:v for t,v in p.get('applied_feedback',{}).items() if t not in ready}))
+        for topic in ready:
             version = p.get('versions', {}).get(topic)
-            if version and files[clean_name(topic)+'.md'] == p.get('drafts', {}).get(topic):
+            if version and files[names[topic]] == p.get('drafts', {}).get(topic):
                 lib.audit('draft_accepted', {'version': version, 'utc': utc()})
-        lib.audit('approved',{'fingerprint':p['fingerprint'],'rules':lib.get('rules',[]),'destination':str(dest)})
-    print('核准完成：',dest)
+        lib.audit('approved',{'fingerprint':p['fingerprint'],'rules':lib.get('rules',[]),'destination':str(dest),'topics':ready})
+    print(f'已發布 {len(ready)} 篇筆記到：{dest}')
+    for topic,why in waiting.items():
+        print(f'未發布：{topic}（{why}）')
 
 def metrics(lib):
     records={d['id']:d for (data,) in lib.db.execute("select data from audit where kind='baseline' order by seq") for d in json.loads(data)}

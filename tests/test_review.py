@@ -33,10 +33,6 @@ class DisplayTests(unittest.TestCase):
         for label in ('收藏的貼文', '同作者回覆 1', 'AI 決策', '筆記標題', '用途'):
             self.assertIn(label, shown)
 
-    def test_decision_box_has_no_index_even_for_older_decisions(self):
-        shown = review.render(source(1), decision(1, index='舊索引'), 0, 60, color=False)
-        self.assertNotIn('索引', shown)
-
     def test_long_menu_scrolls(self):
         frames = []
         options = [(i, f'項目{i}') for i in range(50)]

@@ -66,7 +66,7 @@ To change a note, leave feedback using the post's number from the dashboard, the
 
     spw approve
 
-Writes the confirmed notes that passed grading to the `收藏知識庫` folder in your vault. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
+Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` folder in your vault, then lists the notes still waiting and what to run for each (`spw revise` for a failed grade, `spw review` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
 
 ## Everyday commands
 
