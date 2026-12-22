@@ -29,18 +29,18 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 | 完整指令 | 使用時機 |
 |---|---|
 | `python3 cli.py models` | 用選單選擇階段、工具、模型和 effort：↑↓（或 j/k）移動，Enter 確認，q 或 Esc 返回（在階段選單則離開）。模型選單也可以自行輸入 ID。選完後按「檢查變更」，再選「驗證並儲存」、「重選」或「取消」。輸入或輸出不是終端機，或 `TERM=dumb` 時，改用文字輸入。 |
-| `python3 cli.py models preset claude` | 所有階段改用下方的組合（`claude`、`codex` 或 `beta`）。會發出五次實際請求，全部通過才儲存。 |
+| `python3 cli.py models preset claude` | 所有階段改用下方的組合（`claude`、`codex` 或 `beta`）。會發出四次實際請求，全部通過才儲存。 |
 | `python3 cli.py models set grade codex gpt-6.2-astra medium` | 只改一個階段：依序填階段、CLI、完整模型 ID 和 effort，驗證通過才儲存。`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
-| `python3 cli.py models test` | 換帳號或更新 CLI 後，重新驗證目前五個階段，不會儲存任何變更。後面加階段名稱只測那幾個，例如 `models test grade`。加 `--verbose` 可看 input digest、時間戳與完整 usage。 |
+| `python3 cli.py models test` | 換帳號或更新 CLI 後，重新驗證目前四個階段，不會儲存任何變更。後面加階段名稱只測那幾個，例如 `models test grade`。加 `--verbose` 可看 input digest、時間戳與完整 usage。 |
 | `python3 cli.py --workspace ~/test-workspace models test` | 僅本次查驗另一個工作區。 |
 
 舊的 `setup --models`、`setup --route … --verify`、`setup --verify` 仍可使用，執行時會提示新指令。
 
-可選階段為 `classify`、`learn`、`inspire`、`synthesize`、`grade`。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
+可選階段為 `classify`、`write`、`synthesize`、`grade`。以舊版 `learn`、`inspire` 階段儲存的工作區，`write` 會沿用原 `learn` 的設定。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
 
-新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出五次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可用 `models preset 名稱` 直接套用，或在 `models` 選單選「套用預設組合」，套用後仍可調整個別階段。
+新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出四次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可用 `models preset 名稱` 直接套用，或在 `models` 選單選「套用預設組合」，套用後仍可調整個別階段。
 
-| 組合 | classify | learn、inspire | synthesize | grade | 需要 |
+| 組合 | classify | write | synthesize | grade | 需要 |
 |---|---|---|---|---|---|
 | Claude | claude-haiku-5-5 · default | claude-sonnet-5-6 · medium | claude-sonnet-5-6 · medium | claude-opus-5-6 · medium | `claude` |
 | Codex | gpt-6-luna · medium | gpt-6.2-sol · medium | gpt-6.2-sol · medium | gpt-6.2-astra · medium | `codex`，且 Codex 方案包含這些模型 |
@@ -80,7 +80,7 @@ X 的 `USER_ID` 是數字識別碼。線上擷取時會出現在 API 路徑，�
 
 不想用個人資料試跑時，可在暫時的工作區使用合成檔 [evals/calibrate-threads-posts.csv](evals/calibrate-threads-posts.csv)。`--workspace` 要放在子指令前面，才不會改到已儲存的預設工作區：`python3 cli.py --workspace /tmp/spw-test calibrate --csv evals/calibrate-threads-posts.csv`。若改用 `setup --workspace`，該路徑會被存成預設工作區。
 
-在終端機審閱時（`calibrate`、`review`）會顯示收藏目錄：↑↓ 移動、Enter 展開全文，收藏的貼文與每則同作者回覆分開顯示，AI 決策以框線標示。可選「確認」或「修改」；修改時用選單選擇筆記標題、用途、索引和段落，也能自行輸入標題與索引。用途有四種：**學習**（做法與觀點）、**靈感**（創作參考與經歷）、**工具**（想試用）、**資源**（清單與課程）。靈感由靈感寫作階段處理，其餘三種由學習寫作階段處理。AI 只核對草稿是否忠於原文，不會上網查證。**索引**是比筆記標題更大的分類，發布時產生列出各筆記的 `索引-名稱.md`。**段落**決定這則是自成一段，或併入同標題、同用途的另一則。已確認的項目可重新開啟修改；修改後，同標題的其他項目需重新確認。全部確認後要再修改校準樣本，執行 `python3 cli.py calibrate --review`，不抓取也不呼叫模型。非終端機時改用文字問答。
+在終端機審閱時（`calibrate`、`review`）會顯示收藏目錄：↑↓ 移動、Enter 展開全文，收藏的貼文與每則同作者回覆分開顯示，AI 決策以框線標示。可選「確認」或「修改」；修改時用選單選擇筆記標題、用途、索引和段落，也能自行輸入標題與索引。用途有四種：**學習**（做法與觀點）、**靈感**（創作參考與經歷）、**工具**（想試用）、**資源**（清單與課程）。四種用途由同一個寫作階段處理，並依主題內出現的用途附上對應的寫作指引。AI 只核對草稿是否忠於原文，不會上網查證。**索引**是比筆記標題更大的分類，發布時產生列出各筆記的 `索引-名稱.md`。**段落**決定這則是自成一段，或併入同標題、同用途的另一則。已確認的項目可重新開啟修改；修改後，同標題的其他項目需重新確認。全部確認後要再修改校準樣本，執行 `python3 cli.py calibrate --review`，不抓取也不呼叫模型。非終端機時改用文字問答。
 
 ### 3. 同步收藏並產生草稿
 
@@ -134,7 +134,7 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 |---|---|
 | `python3 -m scripts.evaluation.compare report evals/usage/grader.json` | 離線查看已保存的合成評分實驗。 |
 | `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | 兩種 effort 各評同一份原稿與刻意寫錯的草稿，共四次呼叫。 |
-| `python3 -m scripts.evaluation.compare run learn --baseline codex gpt-6.2-sol low --candidate codex gpt-6.2-sol medium --output writer-test.json` | 用同一來源及評分器比較寫作，通常共四次呼叫。 |
+| `python3 -m scripts.evaluation.compare run write --baseline codex gpt-6.2-sol low --candidate codex gpt-6.2-sol medium --output writer-test.json` | 用同一來源及評分器比較寫作，通常共四次呼叫。 |
 
 請在 repo 根目錄執行。實測會消耗 tokens，輸出須使用新檔名。比較 skill 修改時，指定相同模型與 effort，另加 `--candidate-rules PATH`。寫作預設只試一次，若允許未通過評分後再修稿，可用 `--max-rewrites` 設為 0 至 3 次。實驗會略過本機推論快取。收據保留合成草稿供人工驗收。可用 `report writer-test.json --accepted PATH` 讀取「草稿 digest 對應是否核准」的 JSON；評分器則用 `report grade-test.json --labels PATH` 讀取 `original` 和 `changed-badge` 是否含錯的布林值。這兩種報表皆可離線重算。
 
@@ -181,8 +181,7 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | 角色 | 指令檔 | CLI、模型、推理強度 | Python 採用的輸出 |
 |---|---|---|---|
 | classify | [分類 skill](skills/classify-saved-post/SKILL.md) | codex · gpt-6.2-sol · default | 每筆來源所屬的主題與段落 |
-| learn | [寫作 skill](skills/write-topic-note/SKILL.md) | codex · gpt-6.2-sol · default | 學習重點、技術細節與 AI 反饋 |
-| inspire | [寫作 skill](skills/write-topic-note/SKILL.md) | agy · gemini-4-hydrogen-medium · medium | 值得保留的創意細節與 AI 反饋 |
+| write | [寫作 skill](skills/write-topic-note/SKILL.md) 加上[各 intent 的指引](skills/write-topic-note/intents) | codex · gpt-6.2-sol · default | 段落重點、技術或創意細節與 AI 反饋 |
 | synthesize | [摘要指令](skills/write-topic-note/synthesis.md) | codex · gpt-6.2-sol · default | 整合整篇主題的建議 |
 | grade | [寫作評分規準](evals/rubric.md) | codex · gpt-6.2-astra · medium | 五項分數、重大錯誤旗標、評分依據與問題說明 |
 

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.notes.writing import draft_role
+from scripts.notes.writing import draft_sections
 from scripts.storage.library import Library
 
 TEXT = '今天記錄活動。\n沒想到一年後\xa0能站上舞台 AI agent'
@@ -63,5 +63,5 @@ class ReplyCheckTests(unittest.TestCase):
         self.model.return_value = ([{'anchor': 'a'}], {'usage': {}})
         entry = {'source': {'id': 'a'}, 'classification': {'anchor': 'a', 'intent': '學習'}}
         with self.assertRaises(ValueError):
-            draft_role(self.lib, 'learn', {'T': [entry]})
+            draft_sections(self.lib, {'T': [entry]})
         self.assertEqual(self.cached(), 0)

@@ -7,7 +7,7 @@ from scripts.models import providers, setup
 from scripts.models.telemetry import parse_receipt
 from scripts.models.usage import counters
 
-ROUTES = {'learn': ['claude', 'claude-sonnet-5-5', 'low']}
+ROUTES = {'write': ['claude', 'claude-sonnet-5-5', 'low']}
 
 
 def reply(**changes):
@@ -22,7 +22,7 @@ class ClaudeProviderTests(unittest.TestCase):
     def call(self, stdout, code=0, routes=ROUTES):
         done = subprocess.CompletedProcess([], code, stdout, '')
         with patch.object(providers.subprocess, 'run', return_value=done) as run:
-            return providers.generate('learn', {}, routes, 'rules'), run
+            return providers.generate('write', {}, routes, 'rules'), run
 
     def test_command_is_isolated_and_prompt_uses_stdin(self):
         (items, receipt), run = self.call(reply())
@@ -37,7 +37,7 @@ class ClaudeProviderTests(unittest.TestCase):
         self.assertEqual((receipt['request_id'], receipt['reported_model']), ('s1', 'claude-sonnet-5-5'))
 
     def test_default_effort_is_omitted(self):
-        _, run = self.call(reply(), routes={'learn': ['claude', 'claude-sonnet-5-5', 'default']})
+        _, run = self.call(reply(), routes={'write': ['claude', 'claude-sonnet-5-5', 'default']})
         self.assertNotIn('--effort', run.call_args.args[0])
 
     def test_error_reply_fails_with_hint_and_keeps_receipt(self):
@@ -57,6 +57,6 @@ class ClaudeProviderTests(unittest.TestCase):
         self.assertEqual(counters('claude', {}), {})
 
     def test_effort_validation(self):
-        setup.validate_route('learn', ['claude', 'claude-sonnet-5-5', 'max'])
+        setup.validate_route('write', ['claude', 'claude-sonnet-5-5', 'max'])
         with self.assertRaises(ValueError):
-            setup.validate_route('learn', ['claude', 'claude-sonnet-5-5', 'none'])
+            setup.validate_route('write', ['claude', 'claude-sonnet-5-5', 'none'])

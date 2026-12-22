@@ -47,13 +47,13 @@ class ModelsCommandTests(unittest.TestCase):
         self.assertIn('不會變更設定', out)
         self.assertIsNone(self.saved())
 
-    def test_test_without_stages_checks_all_five(self):
+    def test_test_without_stages_checks_every_stage(self):
         self.run_cli('models', 'test')
         self.assertEqual(self.stages_verified(), list(setup.STAGES))
 
     def test_unknown_stage_is_rejected_before_any_request(self):
         with self.assertRaises(ValueError):
-            self.run_cli('models', 'test', 'write')
+            self.run_cli('models', 'test', 'learn')
         self.verify.assert_not_called()
 
     def test_set_saves_one_stage_after_it_passes(self):

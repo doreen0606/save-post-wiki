@@ -7,8 +7,7 @@ import json
 import sqlite3
 from unicodedata import east_asian_width
 
-STAGES = {'classify': '分類', 'learn': '學習筆記', 'inspire': '靈感筆記',
-          'synthesize': '主題整合', 'grade': '評分'}
+STAGES = {'classify': '分類', 'write': '寫筆記', 'synthesize': '主題整合', 'grade': '評分'}
 SUBSETS = {'codex': ('cached_input_tokens', 'reasoning_output_tokens'),
            'agy': ('cache_read_tokens', 'thinking_tokens'),
            'claude': ('cache_read_input_tokens', 'thinking_tokens')}

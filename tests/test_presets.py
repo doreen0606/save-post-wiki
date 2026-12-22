@@ -54,7 +54,7 @@ class PresetTests(unittest.TestCase):
     def test_first_setup_offers_presets_once(self):
         self.run_setup(['claude', 'v'], '--language', 'en')
         self.assertEqual(self.saved(), setup.load_presets()['claude']['routes'])
-        self.assertEqual(self.verify.call_count, 5)
+        self.assertEqual(self.verify.call_count, len(setup.STAGES))
         self.run_setup([], '--language', 'zh-TW').assert_not_called()
 
     def test_keep_and_cancel_do_not_verify_or_save(self):
@@ -84,7 +84,7 @@ class PresetTests(unittest.TestCase):
                         setup.DONE, 'v'], '--models')
         expected = dict(setup.load_presets()['beta']['routes'], grade=['claude', 'claude-sonnet-5-5', 'low'])
         self.assertEqual(self.saved(), expected)
-        self.assertEqual(self.verify.call_count, 5)
+        self.assertEqual(self.verify.call_count, len(setup.STAGES))
 
     def test_cursor_starts_on_the_preset_of_the_only_installed_cli(self):
         cases = [({'claude'}, 'claude'), ({'codex'}, 'codex'), ({'agy'}, setup.KEEP),

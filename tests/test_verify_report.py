@@ -8,7 +8,7 @@ CLAUDE_USAGE = {'input_tokens': 2, 'cache_creation_input_tokens': 2477,
                 'cache_read_input_tokens': 649, 'output_tokens': 643}
 
 
-def entry(stage='learn', route=('claude', 'claude-sonnet-5-5', 'medium'), **extra):
+def entry(stage='write', route=('claude', 'claude-sonnet-5-5', 'medium'), **extra):
     return dict(dict(stage=stage, route=list(route), status='passed', seconds=9.6,
                      reported_model=route[1]), **extra)
 
@@ -41,7 +41,7 @@ class VerifyReportTests(unittest.TestCase):
         reason, fix = report.failure(entry(status='failed', error='Install the agy CLI and retry.',
                                            route=('agy', 'gemini-helium-medium', 'default')))
         self.assertEqual(reason, '找不到 agy CLI')
-        self.assertIn('spw models test learn', fix)
+        self.assertIn('spw models test write', fix)
 
     def test_columns_align_across_stages(self):
         routes = {'classify': ['codex', 'gpt-6-luna', 'medium'],

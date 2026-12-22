@@ -1,7 +1,6 @@
 {
   "classify": ["codex", "gpt-6.2-sol", "default"],
-  "learn": ["codex", "gpt-6.2-sol", "default"],
-  "inspire": ["agy", "gemini-4-hydrogen-medium", "medium"],
+  "write": ["codex", "gpt-6.2-sol", "default"],
   "synthesize": ["codex", "gpt-6.2-sol", "default"],
   "grade": ["codex", "gpt-6.2-astra", "medium"]
 }

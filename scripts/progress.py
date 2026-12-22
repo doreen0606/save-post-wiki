@@ -17,8 +17,7 @@ def enable_progress():
 def model_activity(role, model, payload):
     labels = {
         "classify": "分類收藏用途與主題",
-        "learn": "撰寫學習類段落",
-        "inspire": "撰寫靈感類段落",
+        "write": "撰寫筆記段落",
         "synthesize": "統整主題摘要",
         "grade": "評估草稿品質",
     }

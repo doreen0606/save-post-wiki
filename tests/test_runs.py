@@ -11,7 +11,7 @@ from cli import approve
 
 
 def provider(role, payload, routes, instructions):
-    if role == 'learn':
+    if role == 'write':
         items = [dict(anchor=s['anchor'], heading='Title', summary='Summary', feedback='OK',
                       points=['Point'], tools=[], tags=['one']) for s in payload['sections']]
     elif role == 'synthesize':

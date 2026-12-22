@@ -57,7 +57,7 @@ class SetupRoutesTests(unittest.TestCase):
         self.model.side_effect = [self.model.return_value, ProviderFailure('Access denied', {})]
         with self.assertRaises(ValueError):
             self.run_setup('--route','grade','codex','available','high',
-                           '--route','learn','codex','private','medium','--verify')
+                           '--route','write','codex','private','medium','--verify')
         self.assertEqual(self.path.read_bytes(), old)
 
     def test_cancel_and_interactive_save(self):

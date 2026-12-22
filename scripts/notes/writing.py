@@ -7,7 +7,8 @@ from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys
-from scripts.storage.library import ROOT, RULES, Library, atomic, clean_name, digest, encode, passed
+from scripts.models.providers import stage_instructions
+from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, passed
 
 
 def groups(lib, examples=True):
@@ -18,18 +19,16 @@ def groups(lib, examples=True):
     return by_topic
 
 
-def draft_role(lib, role, topics, feedback=None):
+def draft_sections(lib, topics, feedback=None):
+    """Write every section of the given topics in one request; each section carries its intent."""
     inputs=[]
     for topic, entries in topics.items():
         by_anchor=defaultdict(list)
         for entry in entries: by_anchor[entry['classification']['anchor']].append(entry)
-        for anchor,parts in by_anchor.items():
-            expected='inspire' if parts[0]['classification']['intent']=='靈感' else 'learn'
-            if role==expected:
-                inputs.append({'topic':topic,'anchor':anchor,'materials':parts})
+        inputs.extend({'topic':topic,'anchor':anchor,'materials':parts} for anchor,parts in by_anchor.items())
     if not inputs: return {}
     check=lambda items: validate_sections(items, {i['anchor'] for i in inputs})
-    return check(lib.infer(role,{'sections':inputs,'feedback':feedback or {}},check))
+    return check(lib.infer('write',{'sections':inputs,'feedback':feedback or {}},check))
 
 
 def validate_sections(items, expected):
@@ -115,7 +114,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
     if not topics: raise ValueError('No classified material.')
     prior=lib.get('preview',{})
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
-    versions={r:[lib.routes[r],(ROOT/RULES[r]).read_text()] for r in ('learn','inspire','synthesize','grade')}
+    versions={r:[lib.routes[r],stage_instructions(r)] for r in ('write','synthesize','grade')}
     user_feedback=lib.get('writing_feedback',{})
     temporary=lib.get('one_time_feedback',{})
     language=lib.get('language','zh-TW')
@@ -156,8 +155,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
         try:
             written={}
             note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
-            for role in ['learn','inspire']:
-                written.update(draft_role(child,role,{topic:materials},note_feedback))
+            written=draft_sections(child,{topic:materials},note_feedback)
             item,=child.infer('synthesize',{'topic':topic,'sections':written})
             overview=item['overview']
             title=item.get('display_title') or topic

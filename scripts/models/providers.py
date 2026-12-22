@@ -3,13 +3,27 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+from scripts.notes.intents import INTENTS, TEMPLATES
 from scripts.progress import model_wait
 from scripts.models.telemetry import parse_receipt
 
 ROOT = Path(__file__).resolve().parents[2]
-RULES = {"classify": "skills/classify-saved-post/SKILL.md",
-         "learn": "skills/write-topic-note/SKILL.md",
-         "inspire": "skills/write-topic-note/SKILL.md", "grade": "evals/rubric.md", "synthesize": "skills/write-topic-note/synthesis.md"}
+RULES = {"classify": "skills/classify-saved-post/SKILL.md", "write": "skills/write-topic-note/SKILL.md",
+         "synthesize": "skills/write-topic-note/synthesis.md", "grade": "evals/rubric.md"}
+
+
+def section_intents(payload):
+    return {material['classification']['intent']
+            for section in payload.get('sections', []) for material in section.get('materials', [])}
+
+
+def stage_instructions(role, payload=None, base=None):
+    """Stage instructions; the writer also gets the guidance for each intent in its sections (all without a payload)."""
+    text = (ROOT / RULES[role]).read_text() if base is None else base
+    if role != 'write':
+        return text
+    wanted = INTENTS if payload is None else [i for i in INTENTS if i in section_intents(payload)]
+    return '\n\n'.join([text, *((ROOT / TEMPLATES[i]).read_text() for i in wanted)])
 
 
 class ProviderFailure(RuntimeError):
@@ -29,7 +43,7 @@ def claude_reply(stdout):
 def generate(role, payload, routes, instructions=None):
     provider, model, effort = routes[role]
     if instructions is None:
-        instructions = (ROOT / RULES[role]).read_text()
+        instructions = stage_instructions(role, payload)
     prompt = instructions + '\nNo tools. Return only a JSON object with a single items array.\n' + json.dumps(payload, ensure_ascii=False)
     with tempfile.TemporaryDirectory() as tmp:
         output = Path(tmp) / 'response.json'

@@ -10,10 +10,10 @@ import time
 
 from scripts.models import menu, verify_report
 from scripts.notes.intents import INTENTS
-from scripts.models.providers import ProviderFailure, ROOT, RULES, generate
+from scripts.models.providers import ProviderFailure, ROOT, generate, stage_instructions
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
-from scripts.storage.library import atomic, digest
+from scripts.storage.library import atomic, digest, migrate_routes
 
 FIXTURE = ROOT / 'evals/setup-v1.json'
 EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
@@ -28,11 +28,11 @@ def payload_for(stage, fixture):
     source, topic = fixture['source'], fixture['topic']
     anchor = source['id']
     decision = dict(id=anchor, anchor=anchor, topic=topic, index='Systems', reason='Worker handoffs',
-                    intent='靈感' if stage == 'inspire' else '學習', evidence='shared log')
+                    intent='學習', evidence='shared log')
     materials = [dict(source=source, classification=decision)]
     if stage == 'classify':
         payload = dict(sources=[source], existing={anchor: []}, preferences=[], confirmed_examples=[])
-    elif stage in ('learn', 'inspire'):
+    elif stage == 'write':
         payload = dict(sections=[dict(topic=topic, anchor=anchor, materials=materials)],
                        feedback=dict(reader=[], grader=None))
     elif stage == 'synthesize':
@@ -47,7 +47,7 @@ def check_result(stage, items, fixture):
         raise ValueError('Expected exactly one result.')
     item = items[0]
     anchor = fixture['source']['id']
-    if stage in ('learn', 'inspire'):
+    if stage == 'write':
         validate_sections(items, {anchor})
         return
     if stage == 'classify':
@@ -104,7 +104,7 @@ def verify(lib, stage, routes, fixture, line=None, position=1, verbose=False):
     prefix = line.prefix(position, stage, routes[stage])
     payload = payload_for(stage, fixture)
     entry = dict(stage=stage, route=routes[stage], fixture=FIXTURE.stem,
-                 input_digest=digest([payload, (ROOT / RULES[stage]).read_text()]),
+                 input_digest=digest([payload, stage_instructions(stage, payload)]),
                  utc=datetime.now(timezone.utc).isoformat(), status='failed')
     start = time.monotonic()
     try:
@@ -280,7 +280,7 @@ def configure(lib, args):
     # Read the active file under the workspace lock.
     path = lib.path / 'routes.json'
     routes = json.loads((path if path.exists() else ROOT / 'routes.json').read_text())
-    routes.setdefault('synthesize', routes['learn'])
+    routes = migrate_routes(routes)
     original = routes.copy()
     if args.models:
         while True:

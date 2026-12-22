@@ -8,7 +8,7 @@ Return one item per anchor with anchor, heading, summary, points, feedback, tool
 
 ## Field boundaries
 
-- Points record learning mechanisms or observable creative details. For intent 工具 record what the tool does, how to get it and stated limits; for 資源 record what the collection contains and whom it suits. Preserve disagreement, attribution and trade-offs; omit repeated reactions.
+- Points follow the guidance below for the section's intent (read it from each material's classification). Preserve disagreement, attribution and trade-offs; omit repeated reactions.
 - Feedback contains only checks, contradictions, uncertainty or evidence gaps. Keep it brief when no independent evidence is supplied. All proposed architecture and actions belong in the topic synthesis, even when an earlier review asked for a design inside an individual section.
 - Tools lists named products or protocols used by the source. Tags lists a few reusable subject concepts. The renderer derives intent and platform from classified source data.
 - For the topic-level recommendation, apply [the synthesis contract](synthesis.md).

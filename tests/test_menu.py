@@ -52,17 +52,17 @@ class MenuRoutesTests(unittest.TestCase):
             return setup.pick_routes(routes), routes
 
     def test_change_one_stage(self):
-        selected, routes = self.edit('learn', 'claude', 'claude-opus-5-5', 'high', setup.DONE)
-        self.assertEqual(selected, ['learn'])
-        self.assertEqual(routes['learn'], ['claude', 'claude-opus-5-5', 'high'])
+        selected, routes = self.edit('write', 'claude', 'claude-opus-5-5', 'high', setup.DONE)
+        self.assertEqual(selected, ['write'])
+        self.assertEqual(routes['write'], ['claude', 'claude-opus-5-5', 'high'])
 
     def test_custom_model_id(self):
-        _, routes = self.edit('learn', 'claude', setup.CUSTOM, 'default', setup.DONE, typed=['my-model'])
-        self.assertEqual(routes['learn'], ['claude', 'my-model', 'default'])
+        _, routes = self.edit('write', 'claude', setup.CUSTOM, 'default', setup.DONE, typed=['my-model'])
+        self.assertEqual(routes['write'], ['claude', 'my-model', 'default'])
 
     def test_cancel(self):
         self.assertEqual(self.edit(None)[0], [])
-        selected, routes = self.edit('learn', None, None)
+        selected, routes = self.edit('write', None, None)
         self.assertEqual((selected, routes), ([], self.ROUTES))
 
     def test_agy_listing(self):

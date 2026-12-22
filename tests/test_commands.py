@@ -34,7 +34,7 @@ class CommandFlowTests(unittest.TestCase):
                 s, = payload['sources']
                 item = dict(id=s['id'], anchor=s['id'], topic='Panel', index='UI', intent='學習',
                             reason='mechanism', evidence='ntfy')
-            elif role == 'learn':
+            elif role == 'write':
                 section, = payload['sections']
                 item = dict(anchor=section['anchor'], heading='Panel', summary='Mechanism', points=['ntfy'],
                             feedback='Check the source', tools=['ntfy'], tags=['UI'])
@@ -67,7 +67,7 @@ class CommandFlowTests(unittest.TestCase):
             with self.lib.db:
                 self.lib.put('preview', preview)
             self.run_cli('revise','--failed')
-            writer = next(c for c in provider.call_args_list if c.args[0]=='learn')
+            writer = next(c for c in provider.call_args_list if c.args[0]=='write')
             self.assertEqual(writer.args[1]['feedback']['grader']['issue'], 'Missing attribution')
             self.assertCountEqual(writer.args[1]['feedback']['reader'], ['fix link','cite author'])
             self.run_cli('decide','1')

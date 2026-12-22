@@ -59,7 +59,7 @@ class UsageTests(unittest.TestCase):
         start = NOW - timedelta(days=7)
         stamps = [start-timedelta(microseconds=1), start, NOW-timedelta(microseconds=1), NOW]
         with sqlite3.connect(':memory:') as db:
-            seed(db, [record(utc=t.isoformat()) for t in stamps] + [record(role='learn')])
+            seed(db, [record(utc=t.isoformat()) for t in stamps] + [record(role='write')])
             selected = list(events(db, 'grade', start, NOW))
             self.assertEqual([r['utc'] for r in selected], [t.isoformat() for t in stamps[1:3]])
 
@@ -72,15 +72,15 @@ class UsageTests(unittest.TestCase):
                          dict(input=0, cached=0, reasoning=5))
         self.assertEqual(counters('unknown', raw), {})
         report = render([record(usage={'input_tokens': 100}), record(usage={'output_tokens': 0}),
-                         record(role='learn', cache_hit=True, route=[]),
+                         record(role='write', cache_hit=True, route=[]),
                          record('default', usage={'custom': 8})],
                         routes=True, details=True, markdown=True)
         self.assertIn('2/3 (67%)', report)
         self.assertIn('| 2 | 100 | 0 | 100.0 | 0.0 |', report)
-        self.assertIn('learn / unknown / unknown / unknown', report)
+        self.assertIn('write / unknown / unknown / unknown', report)
         self.assertIn('fixture-model / default', report)
         self.assertIn('"custom": 8', report)
-        self.assertIn('| learn (學習筆記) | — | — | 0 | — | 1 |', report)
+        self.assertIn('| write (寫筆記) | — | — | 0 | — | 1 |', report)
         zero = render([record(usage={'input_tokens': 0})], markdown=True)
         self.assertIn('| grade (評分) | 0 | — |', zero)
 
