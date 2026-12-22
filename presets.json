@@ -1,22 +1,32 @@
 {
   "claude": {
-    "label": "全 Claude",
+    "label": "Claude",
     "routes": {
       "classify": ["claude", "claude-haiku-5-5", "default"],
-      "learn": ["claude", "claude-sonnet-5-5", "medium"],
-      "inspire": ["claude", "claude-sonnet-5-5", "medium"],
-      "synthesize": ["claude", "claude-sonnet-5-5", "medium"],
-      "grade": ["claude", "claude-opus-5-5", "medium"]
+      "learn": ["claude", "claude-sonnet-5-6", "medium"],
+      "inspire": ["claude", "claude-sonnet-5-6", "medium"],
+      "synthesize": ["claude", "claude-sonnet-5-6", "medium"],
+      "grade": ["claude", "claude-opus-5-6", "medium"]
     }
   },
-  "mixed": {
-    "label": "混合（Claude + Codex + agy）",
+  "codex": {
+    "label": "Codex",
     "routes": {
-      "classify": ["codex", "gpt-6-luna", "high"],
-      "learn": ["claude", "claude-sonnet-5-5", "medium"],
-      "inspire": ["agy", "gemini-4-hydrogen-medium", "medium"],
-      "synthesize": ["claude", "claude-sonnet-5-5", "medium"],
-      "grade": ["claude", "claude-opus-5-5", "medium"]
+      "classify": ["codex", "gpt-6-luna", "medium"],
+      "learn": ["codex", "gpt-6.2-sol", "medium"],
+      "inspire": ["codex", "gpt-6.2-sol", "medium"],
+      "synthesize": ["codex", "gpt-6.2-sol", "medium"],
+      "grade": ["codex", "gpt-6.2-astra", "medium"]
+    }
+  },
+  "beta": {
+    "label": "Free Beta",
+    "routes": {
+      "classify": ["codex", "gpt-6-luna", "medium"],
+      "learn": ["agy", "gemini-helium-medium", "default"],
+      "inspire": ["agy", "gemini-helium-medium", "default"],
+      "synthesize": ["agy", "gemini-helium-high", "default"],
+      "grade": ["claude", "claude-sonnet-5-5", "medium"]
     }
   }
 }

@@ -19,7 +19,7 @@ EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
            'agy': ('default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'),
            'claude': ('default', 'low', 'medium', 'high', 'xhigh', 'max')}
 # Full IDs: an alias would not match the model Claude reports back.
-CLAUDE_MODELS = ('claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5')
+CLAUDE_MODELS = ('claude-sonnet-5-6', 'claude-opus-5-6', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5')
 DONE, CUSTOM, PRESET, KEEP = ':done', ':custom', ':preset', ':keep'
 
 
@@ -325,11 +325,19 @@ def save_routes(lib, routes):
     atomic(lib.path / 'routes.json', json.dumps(routes, indent=2, ensure_ascii=False) + '\n')
 
 
+def suggested_preset(presets, installed):
+    """With a single model CLI installed, start on the preset that uses only that CLI."""
+    if len(installed) == 1:
+        for key, preset in presets.items():
+            if {route[0] for route in preset['routes'].values()} == installed:
+                return key
+    return KEEP
+
+
 def offer_preset(lib):
     """Ask a new workspace which model combination to use."""
     presets = load_presets()
-    installed = {name for name in EFFORTS if shutil.which(name)}
-    cursor = 'claude' if installed == {'claude'} else KEEP
+    cursor = suggested_preset(presets, {name for name in EFFORTS if shutil.which(name)})
     while True:
         choice = menu.select('選擇模型組合', preset_options(presets) + [(KEEP, '沿用目前設定')], cursor)
         if choice in (None, KEEP):

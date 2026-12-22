@@ -38,12 +38,13 @@ The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `de
 
 The first interactive `setup` of a new workspace also asks for a model combination. Pick one, then choose **驗證並儲存** (verify and save): this makes five live requests using your plan quota and writes the routes only if all pass. **沿用目前設定** (keep current), q or Esc changes nothing and costs nothing; vault and language are already saved. Scripts and pipes are never asked. Later, `setup --models` offers the same combinations under **套用預設組合** (apply a preset), after which you can still adjust single stages.
 
-| Combination | classify | learn, inspire, synthesize | grade | Needs |
-|---|---|---|---|---|
-| 全 Claude (all Claude) | claude-haiku-5-5 · default | claude-sonnet-5-5 · medium | claude-opus-5-5 · medium | `claude` |
-| 混合 (mixed) | codex gpt-6-luna · high | claude-sonnet-5-5 · medium; inspire uses agy gemini-4-hydrogen-medium · medium | claude-opus-5-5 · medium | `claude`, `codex`, `agy` |
+| Combination | classify | learn, inspire | synthesize | grade | Needs |
+|---|---|---|---|---|---|
+| Claude | claude-haiku-5-5 · default | claude-sonnet-5-6 · medium | claude-sonnet-5-6 · medium | claude-opus-5-6 · medium | `claude` |
+| Codex | gpt-6-luna · medium | gpt-6.2-sol · medium | gpt-6.2-sol · medium | gpt-6.2-astra · medium | `codex` with a Codex plan that includes these models |
+| Free Beta | codex gpt-6-luna · medium | agy gemini-helium-medium · default | agy gemini-helium-high · default | claude-sonnet-5-5 · medium | `codex`, `agy`, `claude` |
 
-The cursor starts on the all-Claude combination when `claude` is the only one of the three CLIs installed. The combinations live in [presets.json](presets.json). Passing verification shows that a model is reachable and returns the expected shape, not that its notes are better.
+When only one of the three CLIs is installed, the cursor starts on its combination. Free Beta uses lower-cost models and grades with a different provider from the writers. The combinations live in [presets.json](presets.json). Passing verification shows that a model is reachable and returns the expected shape, not that its notes are better.
 
 Each selected stage makes one live request using your signed-in CLI and the same [versioned synthetic fixture](evals/setup-v1.json). Grading always receives the same English draft. Compare results with the same input digest, which includes the stage instructions. Check the reported scores and token counts when available. Responses can vary between calls. Diagnostics are stored separately from production usage in the workspace audit. Only after every selected stage passes does setup save the routes to the workspace. If a model is inaccessible, select a model your account can use and rerun verification. Plain workspace, vault and language setup works offline.
 

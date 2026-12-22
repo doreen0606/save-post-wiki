@@ -38,12 +38,13 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出五次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可在 `setup --models` 選「套用預設組合」，套用後仍可調整個別階段。
 
-| 組合 | classify | learn、inspire、synthesize | grade | 需要 |
-|---|---|---|---|---|
-| 全 Claude | claude-haiku-5-5 · default | claude-sonnet-5-5 · medium | claude-opus-5-5 · medium | `claude` |
-| 混合 | codex gpt-6-luna · high | claude-sonnet-5-5 · medium；inspire 用 agy gemini-4-hydrogen-medium · medium | claude-opus-5-5 · medium | `claude`、`codex`、`agy` |
+| 組合 | classify | learn、inspire | synthesize | grade | 需要 |
+|---|---|---|---|---|---|
+| Claude | claude-haiku-5-5 · default | claude-sonnet-5-6 · medium | claude-sonnet-5-6 · medium | claude-opus-5-6 · medium | `claude` |
+| Codex | gpt-6-luna · medium | gpt-6.2-sol · medium | gpt-6.2-sol · medium | gpt-6.2-astra · medium | `codex`，且 Codex 方案包含這些模型 |
+| Free Beta | codex gpt-6-luna · medium | agy gemini-helium-medium · default | agy gemini-helium-high · default | claude-sonnet-5-5 · medium | `codex`、`agy`、`claude` |
 
-三個 CLI 之中只安裝 `claude` 時，游標預設停在「全 Claude」。組合內容在 [presets.json](presets.json)。驗證通過只代表模型能呼叫、輸出格式正確，不代表筆記品質較好。
+三個 CLI 只安裝其中一個時，游標預設停在對應的組合。Free Beta 使用較低成本的模型，並由不同服務商的模型評分。組合內容在 [presets.json](presets.json)。驗證通過只代表模型能呼叫、輸出格式正確，不代表筆記品質較好。
 
 每個選定階段會用已登入的 CLI 實際呼叫一次模型，可能消耗 tokens。每次都讀取同一份[固定合成樣本](evals/setup-v1.json)，評分階段固定收到同一篇英文草稿。比較時請核對包含階段指令的 `input_digest`，並查看分項評分及可取得的 token 用量。同一份草稿仍可能得到不同評分。診斷紀錄存於工作區 audit，與正式用量分開。全部通過後才會儲存工作區路線；若帳號無權使用某模型，原設定會保留，可改選模型後再驗證。單純設定工作區、筆記庫或語言可以離線進行。
 
