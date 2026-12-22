@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from scripts.cli_help import EXAMPLES
 from scripts.models.providers import PIPELINE_NOTE, RULES, stage_instructions
 from scripts.notes.intents import TEMPLATES
 
@@ -49,7 +50,7 @@ def parse(command):
         except Parsed:
             return None
         except SystemExit:
-            return err.getvalue().strip().splitlines()[-1]
+            return err.getvalue().strip().splitlines()[0]
     return None
 
 
@@ -60,11 +61,16 @@ class DocumentedCommandTests(unittest.TestCase):
         for name, command in commands:
             error = parse(command)
             # A bare mention in prose, such as `spw feedback`, may omit required arguments.
-            if error and 'arguments are required' not in error:
+            if error and '缺少參數' not in error:
                 self.fail(f'{name}: `{command}` → {error}')
 
     def test_parser_rejects_an_unknown_option(self):
-        self.assertIn('unrecognized arguments', parse('spw sync --yes-please'))
+        self.assertIn('不認得的參數：--yes-please', parse('spw sync --yes-please'))
+
+    def test_every_help_example_parses(self):
+        for command in (c for examples in EXAMPLES.values() for c in examples):
+            with self.subTest(command=command):
+                self.assertIsNone(parse(command))
 
     def test_relative_links_point_to_files(self):
         for name in DOCS:

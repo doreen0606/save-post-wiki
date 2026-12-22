@@ -13,7 +13,10 @@ import sys
 
 from scripts.models.usage import STAGES, workspace_report
 from scripts.notes.intents import INTENTS
-from scripts.progress import enable_progress, progress
+from scripts.cli_help import Parser, describe_commands
+from scripts.progress import done, enable_progress, heading, progress, warn
+from scripts.screens import WHY, home, run_summary
+from scripts.ui import ask, box, clip, live, pad, paint, short_path, next_step as show_next
 from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.models.presets import require_clis, requirement
 from scripts.models.errors import StageFailure
@@ -56,6 +59,7 @@ def calibrate(lib, args):
         return guided_review(lib, training=True)
     pending = [s for s,d,c in lib.rows(training=True) if not c]
     if not pending or args.csv:
+        heading('收集校準樣本 · ' + ('CSV 匯入' if args.csv else PLATFORMS[args.platform]))
         samples = {}
         with closing(pages(lib, args, full=True)) as batches:
             for batch, end in batches:
@@ -68,7 +72,7 @@ def calibrate(lib, args):
                 if len(samples) == 10 or end:
                     break
         lib.add(samples.values())
-        print(f'校準樣本：{len(samples)} 則。樣本只用來學習你的分類偏好，不會發布。')
+        done(f'取得 {len(samples)} 則校準樣本，只用來學習你的分類偏好，不會發布')
     with resumable('calibrate'):
         lib.classify(training=True)
     guided_review(lib, training=True)
@@ -81,10 +85,9 @@ def guided_review(lib, training=False):
         browse(lib, training=training)
     else:
         typed_review(lib, training)
-    if training:
-        print('校準審閱結束。下一步：spw sync 收集收藏。')
-    else:
-        print('審閱結束。若有修改分類請執行 spw revise 更新草稿，之後執行 spw approve 發布。')
+    done('審閱結束，進度已保存')
+    step = 'sync' if training else next_step(lib.path)
+    show_next(f'spw {step}', WHY.get(step, ''))
 
 
 def typed_review(lib, training=False):
@@ -133,7 +136,7 @@ def pages(lib,args,full=False):
 def sync(lib,args):
     if not lib.has_preferences() and not args.skip_calibrate:
         while True:
-            choice = input('尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
+            choice = input(paint('? ','cyan')+'尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
             if choice in ('yes', 'y'):
                 break
             if choice in ('c', 'calibrate'):
@@ -146,8 +149,12 @@ def sync(lib,args):
     partial={s['id'] for s,_,_ in lib.rows() if s.get('retry_detail') and s['id'].startswith(f'{args.platform}:{args.account}:')}
     encountered=[]; seen=set(); old_count=0; state=None; added=0
     limit=getattr(args,'limit',None); taken=0
-    progress.info("→ 同步 %s 收藏", args.platform)
+    heading('收集收藏 · ' + ('CSV 匯入' if args.csv else PLATFORMS[args.platform]))
     iterator=pages(lib,args)
+    def keep(s):
+        new=lib.add([s])
+        if new: show_post(added+1, s)
+        return len(new)
     try:
         for batch,end in iterator:
             for s in batch:
@@ -157,33 +164,33 @@ def sync(lib,args):
                 fresh=s['id'] not in known or s['id'] in partial
                 if limit:
                     if fresh:
-                        added+=len(lib.add([s])); taken+=1
+                        added+=keep(s); taken+=1
                         if taken>=limit: end='limit'; break
                 elif fresh or not previous or args.full or args.csv:
-                    added+=len(lib.add([s]))
+                    added+=keep(s)
             if batch:
-                progress.info("→ 已掃描 %d 則，新增或更新 %d 則", len(seen), added)
+                live.start('scan', f'掃描收藏 · 已看過 {len(seen)} 則')
             if end: state=end; break
             if not args.full and previous and set(previous)<=seen and partial<=seen and old_count>=len(previous):
                 state='checkpoint'; break
     finally:
+        live.stop('scan')
         if hasattr(iterator,'close'): iterator.close()
     if not state: raise ValueError('收藏沒有讀完就停止了。已讀到的貼文都已保存，再執行一次 spw sync 會補上其餘的。')
     with lib.db:
         # A limited run leaves older posts unread, so it must not move the stop point.
         if state!='limit': lib.put(key,encountered[:10])
         lib.audit('sync',{'source':key,'seen':len(seen),'changed':added,'state':state})
-    print(f'掃描 {len(seen)} 則貼文，新增或更新 {added} 則（{state}）')
-    missing=[s['id'] for s,_,_ in lib.rows() if not s['text']]
-    if missing: print('待補原文：',', '.join(missing))
+    done(f'看過 {len(seen)} 則收藏，新增或更新 {added} 則' + (f'（{STOPS[state]}）' if state in STOPS else ''))
+    missing=[s for s,_,_ in lib.rows() if not s['text']]
+    if missing: warn(f'{len(missing)} 則貼文讀不到內文，先不分類：' + '、'.join(s['url'] for s in missing))
     with resumable('sync'):
         lib.classify()
         if not groups(lib):
             print('目前沒有可產生草稿的貼文。')
             return
         make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
-    print('驗收頁：',export_preview(lib))
-    draft_summary(lib)
+    draft_summary(lib, '同步完成', [('新增收藏', f'{added} 則')])
 
 def publishable(lib, topics, grades):
     """Split topics into those ready to publish and the reason each other one waits."""
@@ -197,16 +204,40 @@ def publishable(lib, topics, grades):
         else: ready.append(topic)
     return ready,waiting
 
-def draft_summary(lib):
-    """After drafting: how many topics passed grading, and what to run next."""
+def draft_summary(lib, title, rows=()):
+    """After drafting: how many topics passed grading, where to read them, and what to run next."""
     grades=lib.get('preview',{}).get('grades',{})
     topics=groups(lib,examples=False)
     failed=[t for t in topics if t in grades and not passed(grades[t])]
-    line=f'草稿：{sum(1 for t in topics if t in grades)-len(failed)} 篇通過評分'
-    if failed: line+=f"、{len(failed)} 篇未通過（{'、'.join(failed)}；執行 spw revise 重寫）"
-    print(line+'。')
-    unconfirmed=any(d and not s['example'] and s['text'] and not c for s,d,c in lib.rows())
-    print('下一步：spw review 確認分類，完成後執行 spw approve 發布。' if unconfirmed else '下一步：spw approve 發布。')
+    line=f'{sum(1 for t in topics if t in grades)-len(failed)} 篇通過評分'
+    if failed: line+=f"，{len(failed)} 篇未通過（{'、'.join(failed)}，可用 spw revise 重寫）"
+    unconfirmed=sum(1 for s,d,c in lib.rows() if d and not s['example'] and s['text'] and not c)
+    rows=[*rows, ('草稿', line), ('待確認', f'{unconfirmed} 則貼文'), ('驗收頁', short_path(export_preview(lib)))]
+    run_summary(title, rows, unconfirmed)
+
+LANGUAGES={'zh-TW':'繁體中文（zh-TW）','en':'English（en）'}
+
+def choose_language(current):
+    """Pick the note language with arrow keys, or by typing when there is no full terminal."""
+    from scripts.models import menu
+    if menu.interactive():
+        return menu.select('筆記語言', list(LANGUAGES.items()), current) or current
+    answer = ask('筆記語言：zh-TW 或 en', current)
+    if answer not in LANGUAGES: raise ValueError('筆記語言只接受 zh-TW 或 en，請重新執行 spw setup。')
+    return answer
+
+PLATFORMS={'threads':'Threads','x':'X','linkedin':'LinkedIn'}
+# Why collection stopped, in the reader's words.
+STOPS={'complete':'已讀到最後一則','visible-bottom':'已捲到收藏頁底部','limit':'達到 --limit 上限','checkpoint':'已接上次同步的位置'}
+EXCERPT_COLUMNS=24
+AUTHOR_COLUMNS=14
+
+def show_post(number, source):
+    """One line per collected post, so the reader can follow which post is being read."""
+    from scripts.notes.review import excerpt
+    author=source.get('author') or ''
+    text=clip(excerpt(source, 80) or source.get('url',''), EXCERPT_COLUMNS)
+    progress.info('  %s  %s  %s', paint(f'{number:>3}', 'dim', live.stream), paint(pad('@'+author if author else '', AUTHOR_COLUMNS), 'cyan', live.stream), text)
 
 def next_step(workspace):
     """The command a returning user most likely needs, read without changing the workspace."""
@@ -270,9 +301,11 @@ def approve(lib,vault):
             if version and files[names[topic]] == p.get('drafts', {}).get(topic):
                 lib.audit('draft_accepted', {'version': version, 'utc': utc()})
         lib.audit('approved',{'fingerprint':p['fingerprint'],'rules':lib.get('rules',[]),'destination':str(dest),'topics':ready})
-    print(f'已發布 {len(ready)} 篇筆記到：{dest}')
+    print('\n'+box('發布完成',[('已發布',f'{len(ready)} 篇筆記'),('位置',short_path(dest))]))
     for topic,why in waiting.items():
-        print(f'未發布：{topic}（{why}）')
+        print(paint('!','yellow')+f' 未發布：{topic}（{why}）')
+    step=next_step(lib.path)
+    show_next(f'spw {step}', WHY.get(step, ''))
 
 def metrics(lib, switch=None):
     """Compare the classifier with and without personal preferences against what the reader confirmed."""
@@ -300,49 +333,53 @@ def metrics(lib, switch=None):
         print(f"{field}吻合：預設 {totals['預設'+field]}/{compared} → 個人化 {totals['個人化'+field]}/{compared}")
 
 def main():
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--workspace',type=Path,help='僅本次使用的工作區路徑')
-    commands=parser.add_subparsers(dest='command')
+    parser=Parser(prog='spw',description='把收藏的貼文整理成 Obsidian 主題筆記')
+    parser.add_argument('--workspace',type=Path,metavar='路徑',help='這次改用另一個工作區；要放在指令名稱前面')
+    commands=parser.add_subparsers(dest='command',metavar='指令')
     setup=commands.add_parser('setup',help='設定預設工作區及發布目的地')
-    setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar='PATH',help='設為後續指令的預設工作區')
-    setup.add_argument('--vault',type=Path)
+    setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar='路徑',help='設為之後指令的預設工作區')
+    setup.add_argument('--vault',type=Path,metavar='路徑',help='發布筆記的 Obsidian 筆記庫')
     setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
     add_models_parser(commands)
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='用幾則收藏教它你的分類偏好' if cmd=='calibrate' else '收集收藏並產生草稿')
-        p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
-        p.add_argument('--platform',choices=['threads','x','linkedin'],default='threads')
-        p.add_argument('--account',default='local')
+        p.add_argument('--csv',type=Path,metavar='檔案',help='從 CSV 匯入；省略時從平台讀取收藏')
+        p.add_argument('--platform',choices=['threads','x','linkedin'],default='threads',metavar='平台',help='收藏來自哪個平台：threads、x 或 linkedin')
+        p.add_argument('--account',default='local',metavar='帳號',help='帳號標籤，每個帳號有自己的瀏覽器登入；讀 X 時填 X 使用者 ID')
         p.set_defaults(full=False, limit=None, review=False)
         if cmd=='calibrate':
             p.add_argument('--review',action='store_true',help='重新開啟已分類的校準樣本，不抓取也不呼叫模型')
         if cmd=='sync':
-            p.add_argument('--full',action='store_true')
+            p.add_argument('--full',action='store_true',help='重新掃描全部收藏，不在上次同步的位置停下')
             p.add_argument('--skip-calibrate',dest='skip_calibrate',action='store_true',help='尚未校準也直接同步，使用預設分類')
             p.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
             p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 則新貼文')
-    p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
-    p=commands.add_parser('decide',help='確認或修改單則貼文的分類'); p.add_argument('number',type=int); p.add_argument('--topic')
-    p.add_argument('--intent',choices=INTENTS); p.add_argument('--anchor'); p.add_argument('--rule')
+    p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int,metavar='編號',help='驗收頁上主題的編號'); p.add_argument('comment',metavar='意見',help='希望下次重寫怎麼改')
+    p.add_argument('--persistent',action='store_true',help='之後每次重寫都套用；省略時只用在下一次')
+    p=commands.add_parser('decide',help='確認或修改單則貼文的分類'); p.add_argument('number',type=int,metavar='編號',help='驗收頁上貼文的編號；不加選項就是確認目前的分類')
+    p.add_argument('--topic',metavar='標題',help='改成這個筆記標題')
+    p.add_argument('--intent',choices=INTENTS,metavar='用途',help='改成這個用途：'+'、'.join(INTENTS))
+    p.add_argument('--anchor',metavar='貼文 ID',help='併入這則貼文所在的段落')
+    p.add_argument('--rule',metavar='規則',help='同時記下一條分類偏好，之後分類都會參考')
     # Hidden from help: a measurement for calibration research, not an everyday command.
-    commands.add_parser('metrics').add_argument('switch',nargs='?',choices=['on','off'])
+    commands.add_parser('metrics',description='比較有無個人偏好時的分類結果').add_argument('switch',nargs='?',choices=['on','off'],help='開啟或關閉量測；省略時顯示結果')
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
     window = usage.add_mutually_exclusive_group()
     window.add_argument('--last-run', action='store_true', help='最近一次校準、同步或修稿的用量及草稿結果')
-    window.add_argument('--days', type=int, default=7, help='最近幾天（預設 7）')
+    window.add_argument('--days', type=int, default=7, metavar='天數', help='最近幾天（預設 7）')
     usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
     usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
     commands.add_parser('review',help='審閱每則貼文的分類，不呼叫模型').add_argument('--restart',action='store_true',help='把所有貼文改回未確認，重新審閱')
     revise=commands.add_parser('revise',help='重寫有變動或未通過評分的主題並重新評分')
     revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
-    commands.add_parser('approve',help='發布已確認且評分通過的筆記').add_argument('--vault',type=Path)
-    commands.metavar='{'+','.join(c for c in commands.choices if c!='metrics')+'}'
+    commands.add_parser('approve',help='發布已確認且評分通過的筆記').add_argument('--vault',type=Path,metavar='路徑',help='發布到這個筆記庫並記住它；省略時用 setup 設定的筆記庫')
+    describe_commands(commands)
     args=parser.parse_args()
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
-        parser.print_help()
-        step = next_step(Path(config.read_text().strip())) if config.is_file() else 'setup'
-        print(f'\n下一步：spw {step}')
+        workspace = Path(config.read_text().strip()) if config.is_file() else None
+        helps = {action.dest: action.help for action in commands._choices_actions}
+        home(helps, workspace, next_step(workspace) if workspace else 'setup')
         return
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
     default_workspace = getattr(args, 'default_workspace', None)
@@ -354,10 +391,12 @@ def main():
         return
     interactive_setup = args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
     if interactive_setup:
-        workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
+        print(paint('SavePostWiki 設定','title')+paint('  三個問題，之後可以再執行 spw setup 修改','dim')+'\n')
+        workspace = Path(ask('工作區：收藏、分類和草稿存放的資料夾', short_path(default))).expanduser()
     enable_progress()
     lib=Library(workspace.expanduser())
-    print(f'工作區：{lib.path}',file=sys.stderr)
+    if args.workspace and args.command!='setup':
+        print(paint(f'工作區：{short_path(lib.path)}','dim',sys.stderr),file=sys.stderr)
     with (lib.path/'workspace.lock').open('a') as lock, ExitStack() as scope:
         try:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -370,13 +409,14 @@ def main():
                 and lib.get('vault') is None and lib.get('language') is None
             vault = args.vault
             if interactive_setup:
-                answer = input('Obsidian 筆記庫路徑（Enter 沿用或略過）：').strip()
-                vault = Path(answer) if answer else None
+                current = lib.get('vault')
+                answer = ask('Obsidian 筆記庫：發布筆記的資料夾', short_path(current) if current else None,
+                             None if current else '先略過，發布時再用 spw approve --vault <路徑> 指定')
+                # Enter returns the current vault as shown, which needs no change.
+                vault = Path(answer).expanduser() if answer and answer != short_path(current or '') else None
             language = args.language or lib.get('language','zh-TW')
             if interactive_setup:
-                language = input(f'筆記語言 zh-TW / en [{language}]：').strip() or language
-                if language not in ('zh-TW','en'):
-                    raise ValueError('筆記語言只接受 zh-TW 或 en。')
+                language = choose_language(language)
             with lib.db:
                 if vault:
                     lib.put('vault',str(vault.expanduser().resolve()))
@@ -385,7 +425,8 @@ def main():
             with NamedTemporaryFile(mode='w',dir=config.parent,delete=False) as handle:
                 handle.write(str(lib.path))
             Path(handle.name).replace(config)
-            print(f'預設工作區已儲存。筆記語言：{language}。')
+            print('\n'+box('設定完成', [('工作區', short_path(lib.path)),
+                ('筆記庫', short_path(lib.get('vault')) if lib.get('vault') else '尚未設定'), ('筆記語言', LANGUAGES[language])]))
             if new_workspace:
                 from scripts.models import menu
                 from scripts.models.setup import offer_preset
@@ -425,11 +466,11 @@ def main():
                 return
             preview = lib.get('preview',{})
             if preview and preview.get('fingerprint')==fingerprint(lib):
-                print('驗收頁：',export_preview(lib))
+                print(paint(f'驗收頁：{short_path(export_preview(lib))}','dim'))
             else:
-                print('分類在草稿產生後有變動：審閱完請執行 spw revise 更新草稿。')
+                warn('分類在草稿產生後有變動：審閱完請執行 spw revise 更新草稿。')
             if lib.get('draft_pending'):
-                print('還有改稿意見尚未套用，審閱完請執行 spw revise。')
+                warn('還有改稿意見尚未套用，審閱完請執行 spw revise。')
             if sys.stdin.isatty():
                 guided_review(lib)
                 if preview and preview.get('fingerprint')==fingerprint(lib):
@@ -439,8 +480,7 @@ def main():
             with resumable('revise'):
                 lib.classify()
                 make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
-            print('驗收頁：',export_preview(lib))
-            draft_summary(lib)
+            draft_summary(lib, '修稿完成')
         elif args.command=='feedback':
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
@@ -453,7 +493,8 @@ def main():
                 lib.put(key,feedback)
                 lib.put('draft_pending',True)
                 lib.audit('writing_feedback',{'topic':topic,'comment':args.comment,'persistent':args.persistent})
-            print('已記錄改稿意見。下一步：spw revise 重寫。')
+            done('已記錄改稿意見')
+            show_next('spw revise', '依意見重寫草稿')
         elif args.command=='metrics': metrics(lib,args.switch)
         elif args.command=='approve':
             vault=args.vault or lib.get('vault')

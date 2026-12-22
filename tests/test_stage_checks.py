@@ -53,5 +53,18 @@ class CacheTests(unittest.TestCase):
             lib.db.close()
 
 
+class FailedCheckTests(unittest.TestCase):
+    def test_each_missed_rule_is_named(self):
+        from scripts.storage.library import failed_checks
+        grade = dict(scores=[30, 19, 18, 12, 4], fatal=True)
+        self.assertEqual(failed_checks(grade), [
+            '有嚴重錯誤：捏造證據、作者歸屬錯誤，或把提案寫成已驗證的做法',
+            '總分 83，需要 85', '忠實度 30/35，需要 32', '技術涵蓋 19/25，需要 20'])
+
+    def test_a_passing_grade_misses_nothing(self):
+        from scripts.storage.library import failed_checks
+        self.assertEqual(failed_checks(dict(scores=[33, 22, 18, 13, 4], fatal=False)), [])
+
+
 if __name__ == '__main__':
     unittest.main()

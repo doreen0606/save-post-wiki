@@ -2,26 +2,14 @@
 from contextlib import contextmanager
 import json
 import logging
-import sys
-import time
-from threading import Event, Thread
-from unicodedata import east_asian_width
 
 from scripts.models.errors import explain
 from scripts.models.usage import STAGES, counters
 from scripts.progress import progress
+from scripts.ui import live, pad, width
 
-SPINNER = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 SCORE_CEILINGS = (35, 25, 20, 15, 5)
 COMMAND = 'spw'
-
-
-def width(text):
-    return sum(2 if east_asian_width(ch) in 'WF' else 1 for ch in text)
-
-
-def pad(text, size):
-    return text + ' ' * max(0, size - width(text))
 
 
 def route_text(route):
@@ -64,31 +52,14 @@ def quiet_progress():
 
 @contextmanager
 def waiting(prefix):
-    """Animate one stderr line while a request runs; print nothing extra without a terminal."""
-    if not sys.stderr.isatty():
-        with quiet_progress():
-            yield
-        return
-    start, done = time.monotonic(), Event()
-
-    def spin():
-        frame = 0
-        while not done.wait(0.1):
-            elapsed = int(time.monotonic() - start)
-            sys.stderr.write(f'\r{prefix}{SPINNER[frame % len(SPINNER)]} 等待回應… {elapsed}s')
-            sys.stderr.flush()
-            frame += 1
-
-    timer = Thread(target=spin, daemon=True)
-    timer.start()
+    """Show one live row while a request runs; print nothing extra without a terminal."""
+    key = ('verify', prefix)
+    live.start(key, prefix + '等待回應…')
     try:
         with quiet_progress():
             yield
     finally:
-        done.set()
-        timer.join()
-        sys.stderr.write('\r\033[K')
-        sys.stderr.flush()
+        live.stop(key)
 
 
 def outcome(entry):

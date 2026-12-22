@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from scripts.progress import progress
+from scripts.ui import live
 
 
 def read_csv(path, platform='threads', account='local'):
@@ -126,7 +127,7 @@ def threads_pages(profile, account, known=(), limit=None):
                     if sid not in known:
                         if limit and fetched>=limit: break
                         fetched+=1
-                        progress.info("→ 已發現 %d 則收藏，正在讀取貼文與作者回覆", len(seen))
+                        live.start('scan', f'讀取第 {fetched} 則新收藏的原文與作者回覆')
                         detail=ctx.new_page()
                         try:
                             from scripts.collection.thread_detail import read_detail, numbered_coverage

@@ -1,14 +1,16 @@
-from scripts.progress import progress
+from scripts.progress import done, heading, progress, warn
+from scripts.ui import live, pad, paint, width, wrap
 from scripts.notes.evidence import attach
 from scripts.notes.note_tags import normalize_tag
-from scripts.models.usage import evidence_report
+from scripts.models.usage import STAGES, evidence_report
 from collections import defaultdict
 from uuid import uuid4
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import shutil
 import sys
 from scripts.models.providers import stage_instructions
-from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, passed, topic_key
+from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, failed_checks, passed, topic_key
 
 
 def groups(lib, examples=True):
@@ -128,6 +130,10 @@ def render(topic,entries,sections,overview=None,language='zh-TW'):
     return '\n'.join(out)
 
 
+# Topics drafted at the same time; each runs writer, synthesis and grading in order.
+DRAFT_WORKERS = 2
+# Failed-grade reasons sit under the topic name.
+REASON_INDENT = ' ' * 6
 # Rewriting more existing drafts than this asks first: a model or instruction change redrafts every topic.
 REDRAFT_CONFIRM_THRESHOLD = 5
 # Each topic needs at least one writer, one synthesis and one grading request.
@@ -166,55 +172,85 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
     if not selected and prior.get('fingerprint')==fingerprint(lib):
         progress.info("✓ 草稿已是最新版本")
         return prior
-    progress.info("→ 更新草稿：%d 個主題需要寫筆記與評分", len(selected))
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
     titles=dict(prior.get('titles',{}))
     abstracts=dict(prior.get('abstracts',{}))
     drafts={t:v for t,v in prior.get('drafts',{}).items() if t in topics}
     draft_versions = {t:v for t,v in prior.get('versions',{}).items() if t in topics}
-    def produce(entry):
-        topic,materials=entry
-        child=Library(lib.path)
-        version = uuid4().hex
+    def trigger(topic):
         if topic not in prior.get('drafts', {}):
-            trigger = 'initial draft'
-        elif topic in feedback:
-            trigger = 'failed-grade revision'
-        elif (temporary.get(topic, []) != prior.get('applied_feedback', {}).get(topic, [])
-              or digest(user_feedback.get(topic, [])) != prior.get('feedback_digests', {}).get(topic, digest([]))):
-            trigger = 'reader feedback'
-        else:
-            trigger = 'material or configuration change'
-        child.trace = dict(lib.trace, topic=topic, version=version, trigger=trigger)
+            return 'initial draft'
+        if topic in feedback:
+            return 'failed-grade revision'
+        if (temporary.get(topic, []) != prior.get('applied_feedback', {}).get(topic, [])
+                or digest(user_feedback.get(topic, [])) != prior.get('feedback_digests', {}).get(topic, digest([]))):
+            return 'reader feedback'
+        return 'material or configuration change'
+    traces={t:dict(lib.trace, topic=t, version=uuid4().hex, trigger=trigger(t)) for t in selected}
+    with lib.db:
+        for topic in selected: lib.audit('draft_start', traces[topic])
+    topic_width = max(map(width, selected))
+
+    def stage(role, work, report, note=''):
+        """Run one stage for every selected topic, DRAFT_WORKERS at a time, reporting each as it finishes."""
+        heading(f'{STAGES[role]} · {len(selected)} 個主題{note}')
+        def task(topic):
+            child=Library(lib.path)
+            child.trace=traces[topic]
+            try: return work(child, topic)
+            finally: child.db.close()
+        results={}
+        with ThreadPoolExecutor(max_workers=DRAFT_WORKERS) as pool:
+            running={pool.submit(task, topic): topic for topic in selected}
+            for number, future in enumerate(as_completed(running), 1):
+                topic=running[future]
+                results[topic]=future.result()
+                counter=f'[{number:>{len(str(len(selected)))}}/{len(selected)}]'
+                report(f'{counter} {pad(topic, topic_width)}', topic, results[topic])
+        return results
+
+    def write(child, topic):
+        note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
+        return draft_sections(child,{topic:selected[topic]},note_feedback)
+    def synthesize(child, topic):
+        item,=child.infer('synthesize',{'topic':topic,'sections':written[topic]},check_synthesis)
+        return item
+    def grade(child, topic):
+        result,=child.infer('grade',{'topics':[{'topic':topic,'materials':selected[topic],'draft':new_drafts[topic]}]},
+                            lambda items: check_grade(items, topic))
         with child.db:
-            child.audit('draft_start', child.trace)
-        try:
-            written={}
-            note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
-            written=draft_sections(child,{topic:materials},note_feedback)
-            item,=child.infer('synthesize',{'topic':topic,'sections':written},check_synthesis)
-            overview=item['overview']
-            title=item.get('display_title') or topic
-            draft=render(title,materials,written,overview,language)
-            grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]},
-                               lambda items: check_grade(items, topic))
-            with child.db:
-                child.audit('draft_grade', dict(child.trace, draft_digest=digest(draft),
-                            scores=grade['scores'], passed=passed(grade)))
-            return topic,title,written,overview,draft,grade,version
-        finally: child.db.close()
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        completed = 0
-        for topic,title,written,overview,draft,grade,version in pool.map(produce,selected.items()):
-            draft_versions[topic] = version
-            sections.update(written)
-            titles[topic]=title
-            abstracts[topic]=overview
-            drafts[topic]=draft
-            grades[topic]=grade
-            completed += 1
-            progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
+            child.audit('draft_grade', dict(child.trace, draft_digest=digest(new_drafts[topic]),
+                        scores=result['scores'], passed=passed(result)))
+        return result
+
+    def report_grade(line, topic, result):
+        score=f'{line}  {sum(result["scores"])} 分'
+        if passed(result):
+            return done(score)
+        warn(score + '，未通過')
+        for reason in failed_checks(result):
+            progress.info('%s%s', REASON_INDENT, reason)
+        if result.get('issue'):
+            columns = shutil.get_terminal_size().columns - len(REASON_INDENT) - 1
+            for part in wrap('模型說明：' + result['issue'], max(20, columns)):
+                progress.info('%s%s', REASON_INDENT, paint(part, 'dim', live.stream))
+
+    written=stage('write', write, lambda line, t, w: done(f'{line}  {len(w)} 段'), f'，一次處理 {DRAFT_WORKERS} 個')
+    overviews=stage('synthesize', synthesize, lambda line, t, item: done(
+        (line + (f'  標題：{item["display_title"]}' if item.get('display_title') not in (None, '', t) else '')).rstrip()))
+    new_drafts={}
+    for topic, materials in selected.items():
+        item=overviews[topic]
+        titles[topic]=item.get('display_title') or topic
+        abstracts[topic]=item['overview']
+        new_drafts[topic]=render(titles[topic],materials,written[topic],item['overview'],language)
+    graded=stage('grade', grade, report_grade)
+    for topic in selected:
+        draft_versions[topic]=traces[topic]['version']
+        sections.update(written[topic])
+        drafts[topic]=new_drafts[topic]
+        grades[topic]=graded[topic]
     if set(grades)!=set(topics): raise ValueError('評分結果和主題對不上，請再執行一次 spw revise。')
     preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:

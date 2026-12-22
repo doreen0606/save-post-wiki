@@ -8,6 +8,7 @@ import cli
 from scripts.models import menu
 from scripts.notes import review
 from scripts.storage.library import Library
+from scripts.ui import width
 
 RAW = 'ann\n2d\n主文第一行\n1\n/\n2\nTranslate\n105K\n476\n\nann\n續文內容\nReply to ann...\nhttps://www.threads.com/@ann/post/p2'
 
@@ -29,7 +30,7 @@ class DisplayTests(unittest.TestCase):
     def test_decision_box_lines_have_equal_display_width(self):
         shown = review.render(source(1, text=RAW), decision(1, reason='很長的理由' * 30), 0, 50, color=False)
         box = shown[shown.index('┌'):].splitlines()
-        self.assertEqual({review.width_of(line) for line in box}, {50})
+        self.assertEqual({width(line) for line in box}, {50})
         for label in ('收藏的貼文', '同作者回覆 1', 'AI 判定', '筆記標題', '用途'):
             self.assertIn(label, shown)
 

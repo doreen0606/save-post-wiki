@@ -8,19 +8,21 @@ VERBOSE_HELP = '另外顯示 input digest、時間戳與完整 usage'
 
 def add_parser(commands):
     models = commands.add_parser('models', help='選擇或測試各階段使用的模型（不帶動作時開啟選單）')
-    actions = models.add_subparsers(dest='models_action', metavar='{preset,set,test}')
+    actions = models.add_subparsers(dest='models_action', metavar='動作')
     preset = actions.add_parser('preset', help='套用預設組合，驗證通過才儲存')
-    preset.add_argument('name', help='claude、codex 或 beta')
+    preset.add_argument('name', metavar='組合', help='claude、codex 或 beta')
     single = actions.add_parser('set', help='指定一個階段的模型，驗證通過才儲存')
-    single.add_argument('stage', choices=STAGES)
-    single.add_argument('provider', metavar='CLI', choices=('claude', 'codex', 'agy'))
-    single.add_argument('model', metavar='MODEL')
-    single.add_argument('effort', metavar='EFFORT')
+    single.add_argument('stage', metavar='階段', choices=STAGES, help='要更換模型的階段')
+    single.add_argument('provider', metavar='命令列工具', choices=('claude', 'codex', 'agy'), help='送出請求的命令列工具')
+    single.add_argument('model', metavar='模型', help='完整的模型 ID')
+    single.add_argument('effort', metavar='推理強度', help='例如 default、low、medium、high')
     test = actions.add_parser('test', help='用內建範例測試模型能否正常回應，不變更設定')
     # Validated in route_args: argparse rejects an empty list when nargs='*' has choices.
-    test.add_argument('stages', nargs='*', metavar='STAGE', help='只測這些階段：' + '、'.join(STAGES))
+    test.add_argument('stages', nargs='*', metavar='階段', help='只測這些階段：' + '、'.join(STAGES) + '；省略時全部測試')
     for parser in (preset, single, test):
         parser.add_argument('--verbose', action='store_true', help=VERBOSE_HELP)
+    from scripts.cli_help import describe_commands
+    describe_commands(actions)
     return models
 
 

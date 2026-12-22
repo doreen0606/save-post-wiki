@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from pathlib import Path
 
-from scripts.progress import progress
+from scripts.progress import done, heading
 from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
@@ -202,7 +202,7 @@ class Library:
             self.classify(example_filter=True, training=training)
             return
         if not pending: return
-        progress.info("→ 正在分類 %d 則貼文", len(pending))
+        heading(f'分類 · {len(pending)} 則貼文')
         existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
         def grams(text):
             t=re.sub(r'\s+','',text.lower())
@@ -229,6 +229,7 @@ class Library:
             if baseline: self.audit('baseline',baseline)
             for item in items:
                 self.db.execute('update source set decision=?,initial=coalesce(initial,?) where id=?',(encode(item),encode(item),item['id']))
+        done(f"{len(items)} 則貼文分進 {len({i['topic'] for i in items})} 個主題")
 
     def decide(self,id,topic=None,intent=None,anchor=None,rule=None,training=False):
         rows=self.rows(training=training)
@@ -253,7 +254,19 @@ class Library:
             if rule: self.put('rules',self.get('rules',[])+[rule])
             self.audit('decision',{'before':old,'after':d,'rule':rule})
 
+# Pass thresholds from evals/rubric.md: total, fidelity (score 1) and technical coverage (score 2).
+PASS_TOTAL, PASS_FIDELITY, PASS_COVERAGE = 85, 32, 20
+
 def passed(g):
     scores=g['scores']
     return (len(scores)==5 and all(type(x) is int and 0<=x<=m for x,m in zip(scores,[35,25,20,15,5]))
-            and scores[0]>=32 and scores[1]>=20 and sum(scores)>=85 and g.get('fatal') is False)
+            and scores[0]>=PASS_FIDELITY and scores[1]>=PASS_COVERAGE and sum(scores)>=PASS_TOTAL and g.get('fatal') is False)
+
+def failed_checks(g):
+    """The pass rules a grade misses, in the reader's words."""
+    scores=g['scores']; reasons=[]
+    if g.get('fatal'): reasons.append('有嚴重錯誤：捏造證據、作者歸屬錯誤，或把提案寫成已驗證的做法')
+    if sum(scores)<PASS_TOTAL: reasons.append(f'總分 {sum(scores)}，需要 {PASS_TOTAL}')
+    if scores[0]<PASS_FIDELITY: reasons.append(f'忠實度 {scores[0]}/35，需要 {PASS_FIDELITY}')
+    if scores[1]<PASS_COVERAGE: reasons.append(f'技術涵蓋 {scores[1]}/25，需要 {PASS_COVERAGE}')
+    return reasons

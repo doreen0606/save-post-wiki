@@ -33,11 +33,11 @@ class EntryPointTests(unittest.TestCase):
         self.assertIs(getattr(cli, target), cli.entry)
 
     def test_bare_command_suggests_setup_then_sync(self):
-        self.assertIn('下一步：spw setup', self.run_bare())
+        self.assertIn('下一步  spw setup', self.run_bare())
         config = self.root / 'config' / 'savepostwiki' / 'workspace'
         config.parent.mkdir(parents=True)
         config.write_text(str(self.root / 'workspace'))
-        self.assertIn('下一步：spw sync', self.run_bare())
+        self.assertIn('下一步  spw sync', self.run_bare())
 
     def test_entry_reports_errors_without_traceback(self):
         with patch.object(cli, 'main', side_effect=ValueError('請先執行 setup。')):

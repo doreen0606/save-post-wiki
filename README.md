@@ -32,11 +32,55 @@ Everything runs on your computer. Your posts stay in a local workspace. Only the
 
 The last line downloads the browser used to read Threads; run it again after reinstalling or upgrading `spw`, because each Playwright version needs its own browser build. Keep the folder after installing: `spw` reads its instructions from it. Without uv, install Playwright with `python3 -m pip install playwright`, then type `python3 cli.py` instead of `spw` from this folder.
 
+Run `spw` on its own at any time to see where your workspace stands, the next command and every command:
+
+```text
+SavePostWiki  把收藏的貼文整理成 Obsidian 主題筆記
+
+┌─ 目前狀態 ──────────────────────────────────┐
+│ 工作區  ~/.save-post-wiki                   │
+│ 收藏    15 則，12 則待確認                  │
+│ 草稿    12 篇，10 篇通過評分                │
+│ 筆記庫  ~/Documents/MyVault                 │
+└─────────────────────────────────────────────┘
+
+下一步  spw review  確認每則貼文的分類
+
+指令
+  開始  setup      設定預設工作區及發布目的地
+        models     選擇或測試各階段使用的模型（不帶動作時開啟選單）
+        calibrate  用幾則收藏教它你的分類偏好
+  日常  sync       收集收藏並產生草稿
+        …
+```
+
 ### 2. Set up
 
     spw setup
 
-Answer three questions: where to keep the workspace (press Enter for `~/.save-post-wiki`), the vault folder and the note language (`zh-TW` or `en`). A new workspace then offers a [model combination](#choose-models). **驗證並儲存** (verify and save) sends one short test request per stage and saves the combination only if every stage answers. **沿用目前設定** (keep current) skips the check and keeps the default, Free Beta.
+Answer three questions: where to keep the workspace, the vault folder and the note language. Each question says what pressing Enter does: use `~/.save-post-wiki`, keep the vault you set before (or skip it for now), and the language is chosen with ↑↓. A box then shows what was saved. A new workspace then offers a [model combination](#choose-models). **驗證並儲存** (verify and save) sends one short test request per stage and saves the combination only if every stage answers. **沿用目前設定** (keep current) skips the check and keeps the default, Free Beta.
+
+```text
+SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
+
+? 工作區：收藏、分類和草稿存放的資料夾
+  直接按 Enter 使用：~/.save-post-wiki
+  ›
+? Obsidian 筆記庫：發布筆記的資料夾
+  直接按 Enter 先略過，發布時再用 spw approve --vault <路徑> 指定
+  › ~/Documents/MyVault
+? 筆記語言：繁體中文（zh-TW）
+
+┌─ 設定完成 ──────────────────────────────────┐
+│ 工作區    ~/.save-post-wiki                 │
+│ 筆記庫    ~/Documents/MyVault               │
+│ 筆記語言  繁體中文（zh-TW）                 │
+└─────────────────────────────────────────────┘
+? 選擇模型組合（↑↓ 移動，Enter 確認，q 返回）
+  Claude
+  Codex
+❯ Free Beta（預設）
+```
 
 To set up without questions, give the answers as options: `spw setup --workspace ~/spw --vault ~/Documents/MyVault --language en`. A new workspace then uses Free Beta, and setup prints the CLIs it needs, marking any that are missing.
 
@@ -44,13 +88,73 @@ To set up without questions, give the answers as options: `spw setup --workspace
 
     spw calibrate
 
-Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **確認** (confirm) or **修改** (edit). Your answers guide later sorting and are never published. Run it again any time to add examples.
+Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **確認** (confirm) or **修改** (edit). Your answers guide later sorting and are never published. Run it again any time to add examples. `spw review` uses the same screen:
+
+```text
+━━ 收藏的貼文 ━━ https://www.threads.com/@dev/post/…
+我把團隊的 code review 流程改成：PR 控制在 300 行以內，作者
+先寫三句話說明風險。
+
+┌─ AI 判定 ───────────────────────────────────┐
+│ 筆記標題  程式碼審查流程                    │
+│ 用途      學習                              │
+│ 歸類理由  作者分享具體的 code review 做法與 │
+│           前後成效，可參考採用。            │
+│ 引用原文  PR 控制在 300 行以內              │
+│ 狀態      待確認                            │
+└─────────────────────────────────────────────┘
+? 下一步（↑↓ 移動，Enter 確認，q 返回）
+❯ 確認
+  修改
+```
 
 ### 4. Collect and draft
 
     spw sync
 
-A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`. It ends with how many drafts passed grading and what to run next.
+A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`.
+
+Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: 寫筆記 (write), 主題整合 (synthesize) and 評分 (grade). Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command:
+
+```text
+━━ 收集收藏 · Threads ━━
+    1  @dev            我把團隊的 code review …
+    2  @cafe           今天在咖啡店看到菜單用…
+    3  @term           推薦一個終端機工具：可…
+✓ 看過 3 則收藏，新增或更新 3 則（達到 --limit 上限）
+
+━━ 分類 · 3 則貼文 ━━
+✓ 3 則貼文分進 3 個主題
+
+━━ 寫筆記 · 3 個主題，一次處理 2 個 ━━
+✓ [1/3] 程式碼審查流程  2 段
+✓ [2/3] 品牌手寫風設計  1 段
+✓ [3/3] 終端機工具      1 段
+
+━━ 主題整合 · 3 個主題 ━━
+✓ [1/3] 程式碼審查流程
+✓ [2/3] 終端機工具
+✓ [3/3] 品牌手寫風設計
+
+━━ 評分 · 3 個主題 ━━
+✓ [1/3] 程式碼審查流程  90 分
+! [2/3] 品牌手寫風設計  84 分，未通過
+      總分 84，需要 85
+      忠實度 30/35，需要 32
+      模型說明：第二段把「延伸到品牌視覺」寫成已採用的做法，原文只是作者的想法。
+⠼ 評分  〈終端機工具〉  claude-opus-5-5  12s
+
+┌─ 同步完成 ──────────────────────────────────┐
+│ 新增收藏  3 則                              │
+│ 草稿      2 篇通過評分，1 篇未通過（品牌手寫│
+│           風設計，可用 spw revise 重寫）    │
+│ 待確認    3 則貼文                          │
+│ 驗收頁    ~/.save-post-wiki/review/Evidence/│
+│           開始驗收.md                       │
+└─────────────────────────────────────────────┘
+
+下一步  spw review  確認分類，完成後執行 spw approve 發布
+```
 
 ### 5. Review
 
@@ -68,6 +172,16 @@ To change a note, leave feedback using the post's number from the dashboard, the
     spw approve
 
 Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` folder in your vault, then lists the notes still waiting and what to run for each (`spw revise` for a failed grade, `spw review` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
+
+```text
+┌─ 發布完成 ──────────────────────────────────┐
+│ 已發布  2 篇筆記                            │
+│ 位置    ~/Documents/MyVault/收藏知識庫      │
+└─────────────────────────────────────────────┘
+! 未發布：終端機工具（還有 1 則貼文未確認，執行 spw review）
+
+下一步  spw review  確認每則貼文的分類
+```
 
 ## Everyday commands
 

@@ -2,34 +2,16 @@
 import os
 import re
 import shutil
-from unicodedata import east_asian_width
 
 from scripts.models import menu
 from scripts.notes.intents import HINTS, INTENTS
+from scripts.ui import box as frame, wrap
 
 DONE, CUSTOM = ':done', ':custom'
 NOISE = ('translate', 'view activity', 'no replies yet', '翻譯', '查看動態')
 URL_LINE = re.compile(r'https?://\S+')
 AGE_LINE = re.compile(r'\d+[smhdw]')
 COUNT_LINE = re.compile(r'[\d.,]+[KM]?')
-
-
-def width_of(text):
-    return sum(2 if east_asian_width(c) in 'WF' else 1 for c in text)
-
-
-def wrap(text, width):
-    """Wrap by terminal columns so Chinese text stays inside the box."""
-    lines = []
-    for line in text.split('\n'):
-        current = ''
-        for char in line.replace('\t', ' '):
-            if width_of(current + char) > width:
-                lines.append(current)
-                current = ''
-            current += char
-        lines.append(current)
-    return lines
 
 
 def split_parts(source):
@@ -52,15 +34,6 @@ def split_parts(source):
     return parts
 
 
-def box(title, text, width, color):
-    inner = width - 4
-    top = '┌─ ' + title + ' '
-    rows = [top + '─' * max(0, width - width_of(top) - 1) + '┐']
-    rows += ['│ ' + line + ' ' * (inner - width_of(line)) + ' │' for line in wrap(text, inner)]
-    rows.append('└' + '─' * (width - 2) + '┘')
-    return '\n'.join(f'\033[1;36m{row}\033[0m' if color else row for row in rows)
-
-
 def render(source, decision, confirmed, width, color):
     blocks = []
     for number, (url, body) in enumerate(split_parts(source)):
@@ -71,7 +44,7 @@ def render(source, decision, confirmed, width, color):
     fields = [('筆記標題', decision['topic']), ('用途', decision['intent']),
               ('歸類理由', decision['reason']), ('引用原文', decision['evidence']),
               ('狀態', '已確認' if confirmed else '待確認')]
-    blocks.append(box('AI 判定', '\n'.join(f'{name}：{value}' for name, value in fields), width, color))
+    blocks.append(frame('AI 判定', fields, width, color))
     return '\n\n'.join(blocks)
 
 
