@@ -29,7 +29,7 @@ SavePostWiki 把你在 Threads、X 或 LinkedIn 收藏的貼文，整理成少�
     uv tool install -e . --with-executables-from playwright
     playwright install chromium
 
-最後一行會下載讀取 Threads 用的瀏覽器。安裝後請保留這個資料夾，`spw` 會從這裡讀取說明檔。沒有 uv 時，先執行 `python3 -m pip install playwright`，之後在這個資料夾裡把 `spw` 換成 `python3 cli.py`。
+最後一行會下載讀取 Threads 用的瀏覽器；重新安裝或升級 `spw` 後要再執行一次，因為每個 Playwright 版本需要對應的瀏覽器版本。安裝後請保留這個資料夾，`spw` 會從這裡讀取說明檔。沒有 uv 時，先執行 `python3 -m pip install playwright`，之後在這個資料夾裡把 `spw` 換成 `python3 cli.py`。
 
 ### 2. 設定
 
@@ -150,6 +150,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 | `N 個已有草稿的主題需要重新產生與評分` | 更換模型或修改寫作規則後，既有草稿需要重寫，會消耗請求額度。輸入 `y` 繼續。排程或 AI agent 執行時，請在 `sync` 或 `revise` 加上 `--allow-redraft`。 |
 | `目前的 … 需要 agy（…），但尚未安裝` | `calibrate`、`sync` 和 `revise` 送出任何請求前，會先確認要用到的命令列工具都已安裝。安裝並登入提到的命令列工具，或執行 `spw models` 改用你有權限的模型。 |
 | `這個工作區正在被另一個 spw 指令使用` | 另一個 `spw` 指令（可能在其他終端機或排程中）正在使用這個工作區。等它結束後再執行一次。 |
+| `找不到這個版本 Playwright 需要的 Chromium` | 目前安裝的 Playwright 缺少對應的瀏覽器，通常發生在剛安裝或升級 `spw` 之後。執行 `playwright install chromium`，再執行一次 `spw sync`。 |
 | sync 詢問 `y`、`c` 或 `q` | 還沒有個人偏好。`y` 用預設方式分類，`c` 先開始校準，`q` 離開。不想被詢問時用 `spw sync --skip-calibrate`。 |
 | `人工編輯衝突，新稿已放入 conflicts` | 已發布的筆記被手動修改過，所以沒有被覆蓋，新版放在工作區的 `conflicts` 資料夾。要發布新版，把它複製到筆記庫覆蓋原檔，再執行一次 `spw approve`；想保留的修改，請改用 `spw feedback` 在下次重寫時提出。 |
 

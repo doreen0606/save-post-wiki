@@ -30,7 +30,7 @@ Everything runs on your computer. Your posts stay in a local workspace. Only the
     uv tool install -e . --with-executables-from playwright
     playwright install chromium
 
-The last line downloads the browser used to read Threads. Keep the folder after installing: `spw` reads its instructions from it. Without uv, install Playwright with `python3 -m pip install playwright`, then type `python3 cli.py` instead of `spw` from this folder.
+The last line downloads the browser used to read Threads; run it again after reinstalling or upgrading `spw`, because each Playwright version needs its own browser build. Keep the folder after installing: `spw` reads its instructions from it. Without uv, install Playwright with `python3 -m pip install playwright`, then type `python3 cli.py` instead of `spw` from this folder.
 
 ### 2. Set up
 
@@ -151,6 +151,7 @@ A pass means the model is reachable and answers in the expected format, not that
 | `N 個已有草稿的主題需要重新產生與評分` | Changing a model or the writing instructions rewrites existing drafts, which costs requests. Type `y` to continue. Scheduled runs and AI agents must add `--allow-redraft` to `sync` or `revise`. |
 | `目前的 … 需要 agy（…），但尚未安裝` | `calibrate`, `sync` and `revise` check that every model CLI they use is installed before sending anything. Install and sign in to the named CLI, or run `spw models` to switch to models you can use. |
 | `這個工作區正在被另一個 spw 指令使用` | Another `spw` command, perhaps in another terminal or a scheduled run, is using this workspace. Wait for it to finish and run the command again. |
+| `找不到這個版本 Playwright 需要的 Chromium` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
 | sync asks `y`, `c` or `q` | No preferences yet. `y` sorts with the defaults, `c` starts calibration, `q` quits. To skip the question, use `spw sync --skip-calibrate`. |
 | `人工編輯衝突，新稿已放入 conflicts` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and approve again; turn any edits you want to keep into `spw feedback` for the next rewrite. |
 

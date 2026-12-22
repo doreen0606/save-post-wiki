@@ -57,12 +57,27 @@ SCROLL_JS="""() => {let el=document.querySelector('[data-pressable-container]')?
 while(el && !(el.scrollHeight>el.clientHeight+10 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el=el.parentElement;
 el=el||document.scrollingElement; el.scrollBy(0,Math.max(300,el.clientHeight*.85)); return el.scrollTop+el.clientHeight>=el.scrollHeight-3;}"""
 
+def open_browser(pw, profile):
+    """Open the persistent Chromium profile, turning the common launch failures into instructions."""
+    from playwright.sync_api import Error
+    try:
+        return pw.chromium.launch_persistent_context(str(profile), headless=False)
+    except Error as exc:
+        message = str(exc)
+        if "Executable doesn't exist" in message:
+            raise RuntimeError('找不到這個版本 Playwright 需要的 Chromium。請執行 playwright install chromium，'
+                               '再重新執行 spw sync。') from None
+        if 'ProcessSingleton' in message or 'already in use' in message:
+            raise RuntimeError('專用瀏覽器已經開著。請關閉 SavePostWiki 開啟的 Chromium 視窗後再試。') from None
+        raise
+
+
 def threads_pages(profile, account, known=(), limit=None):
     import re
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         progress.info("→ 開啟 Threads 收藏頁")
-        ctx=pw.chromium.launch_persistent_context(str(profile),headless=False)
+        ctx=open_browser(pw,profile)
         try:
             page=ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto('https://www.threads.com/saved',wait_until='domcontentloaded')
