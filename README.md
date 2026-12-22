@@ -28,15 +28,17 @@ This saves the workspace as the default for subsequent commands and the vault fo
 
 | Command | When to use it |
 |---|---|
-| `python3 cli.py setup --models` | Choose stage, tool, model and effort from menus: ↑↓ (or j/k) to move, Enter to confirm, q or Esc to go back (quits at the stage menu). The model menu also accepts a typed ID. Then select **檢查變更** (review changes) and **驗證並儲存** (verify and save), **重選** (choose again) or **取消** (cancel). Menu labels are in Traditional Chinese. When input or output is not a terminal, or `TERM=dumb`, typed prompts are used instead. |
-| `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
-| `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | Move all five stages to Claude. Makes five live requests that use your Claude plan or API quota and saves only if all pass. Takes effect for later commands in this workspace. Use full model IDs; aliases such as `sonnet` fail verification. Effort: `default`, `low`, `medium`, `high`, `xhigh`, `max`. |
-| `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. Saves nothing. Add `--verbose` for input digests, timestamps and full usage. |
-| `python3 cli.py --workspace ~/test-workspace setup --verify` | Test another workspace for this invocation. |
+| `python3 cli.py models` | Choose stage, tool, model and effort from menus: ↑↓ (or j/k) to move, Enter to confirm, q or Esc to go back (quits at the stage menu). The model menu also accepts a typed ID. Then select **檢查變更** (review changes) and **驗證並儲存** (verify and save), **重選** (choose again) or **取消** (cancel). Menu labels are in Traditional Chinese. When input or output is not a terminal, or `TERM=dumb`, typed prompts are used instead. |
+| `python3 cli.py models preset claude` | Switch every stage to a combination below (`claude`, `codex` or `beta`). Makes five live requests and saves only if all pass. |
+| `python3 cli.py models set grade codex gpt-6.2-astra medium` | Change one stage: stage, CLI, full model ID and effort. Saves only if the check passes. Aliases such as `sonnet` fail. Effort: `default`, `low`, `medium`, `high`, `xhigh`, `max`. |
+| `python3 cli.py models test` | Retest all five active stages after an account or CLI change. Saves nothing. Name stages to test only those, for example `models test grade`. Add `--verbose` for input digests, timestamps and full usage. |
+| `python3 cli.py --workspace ~/test-workspace models test` | Test another workspace for this invocation. |
+
+The former `setup --models`, `setup --route … --verify` and `setup --verify` still work and point to these commands.
 
 The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `default` for the provider's default effort. Model suggestions depend on the installed CLI and local catalog. You can enter a model ID directly. To change only effort, repeat the current provider and model with the new effort.
 
-The first interactive `setup` of a new workspace also asks for a model combination. Pick one, then choose **驗證並儲存** (verify and save): this makes five live requests using your plan quota and writes the routes only if all pass. **沿用目前設定** (keep current), q or Esc changes nothing and costs nothing; vault and language are already saved. Scripts and pipes are never asked. Later, `setup --models` offers the same combinations under **套用預設組合** (apply a preset), after which you can still adjust single stages.
+The first interactive `setup` of a new workspace also asks for a model combination. Pick one, then choose **驗證並儲存** (verify and save): this makes five live requests using your plan quota and writes the routes only if all pass. **沿用目前設定** (keep current), q or Esc changes nothing and costs nothing; vault and language are already saved. Scripts and pipes are never asked. Later, `models preset NAME` applies a combination directly, and `models` offers them under **套用預設組合** (apply a preset), after which you can still adjust single stages.
 
 | Combination | classify | learn, inspire | synthesize | grade | Needs |
 |---|---|---|---|---|---|

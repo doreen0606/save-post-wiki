@@ -13,6 +13,7 @@ import sys
 from scripts.models.usage import STAGES, workspace_report
 from scripts.notes.intents import INTENTS
 from scripts.progress import enable_progress, progress
+from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
 from scripts.notes.writing import export_preview, fingerprint, groups, indexes, make_preview, render
@@ -217,12 +218,13 @@ def main():
     setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar='PATH',help='設為後續指令的預設工作區')
     setup.add_argument('--vault',type=Path)
     setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
+    # Former model options, kept working with a rename notice; see `models`.
     model_setup = setup.add_mutually_exclusive_group()
-    model_setup.add_argument('--models', action='store_true', help='互動選擇各階段的工具、模型與推理強度')
-    model_setup.add_argument('--route', nargs=4, action='append', metavar=('STAGE','CLI','MODEL','EFFORT'),
-                             help='指定階段路線，可重複使用，須搭配 --verify')
-    setup.add_argument('--verify', action='store_true', help='以固定合成資料呼叫服務驗證選定路線（可能消耗 tokens）')
-    setup.add_argument('--verbose', action='store_true', help='驗證時另外顯示 input digest、時間戳與完整 usage')
+    model_setup.add_argument('--models', action='store_true', help=argparse.SUPPRESS)
+    model_setup.add_argument('--route', nargs=4, action='append', help=argparse.SUPPRESS)
+    setup.add_argument('--verify', action='store_true', help=argparse.SUPPRESS)
+    setup.add_argument('--verbose', action='store_true', help=argparse.SUPPRESS)
+    add_models_parser(commands)
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
@@ -269,6 +271,9 @@ def main():
         print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details, args.last_run))
         return
     route_setup = args.command == 'setup' and (args.models or args.route or args.verify)
+    if route_setup:
+        renamed = 'spw models' if args.models else 'spw models set' if args.route else 'spw models test'
+        print(f'setup 的模型選項已移到 models 指令，請改用：{renamed}', file=sys.stderr)
     if route_setup and args.route and not args.verify:
         parser.error('--route requires --verify')
     if route_setup and args.models and args.verify:
@@ -315,6 +320,9 @@ def main():
                 from scripts.models.setup import offer_preset
                 if menu.interactive():
                     offer_preset(lib)
+        elif args.command=='models':
+            from scripts.models.setup import configure, load_presets
+            configure(lib, route_args(args, load_presets()))
         elif args.command=='calibrate': calibrate(lib,args)
         elif args.command=='sync': sync(lib,args)
         elif args.command=='decide':

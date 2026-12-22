@@ -35,13 +35,13 @@ class VerifyReportTests(unittest.TestCase):
                        error='Edit the model identifier and retry.')
         text, _ = printed(report.stage_result, '[5/5] 評分  ', failed, False)
         self.assertIn('✗ 10s · 帳號無法使用此模型', text)
-        self.assertIn('→ 換一個模型：spw setup --route grade codex <模型 ID> <effort> --verify', text)
+        self.assertIn('→ 換一個模型：spw models set grade codex <模型 ID> <effort>', text)
 
     def test_missing_cli_suggests_install_and_retry(self):
         reason, fix = report.failure(entry(status='failed', error='Install the agy CLI and retry.',
                                            route=('agy', 'gemini-helium-medium', 'default')))
         self.assertEqual(reason, '找不到 agy CLI')
-        self.assertIn('gemini-helium-medium default --verify', fix)
+        self.assertIn('spw models test learn', fix)
 
     def test_columns_align_across_stages(self):
         routes = {'classify': ['codex', 'gpt-6-luna', 'medium'],
@@ -72,8 +72,10 @@ class VerifyReportTests(unittest.TestCase):
 
     def test_waiting_is_silent_without_a_terminal(self):
         err = io.StringIO()
+        report.progress.setLevel(report.logging.INFO)
+        self.addCleanup(report.progress.setLevel, report.logging.NOTSET)
         with contextlib.redirect_stderr(err), report.waiting('[1/1] '):
-            pass
+            self.assertFalse(report.progress.isEnabledFor(report.logging.INFO))
         self.assertEqual(err.getvalue(), '')
 
 

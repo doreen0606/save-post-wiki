@@ -51,10 +51,22 @@ class StageLine:
 
 
 @contextmanager
-def waiting(prefix):
-    """Animate one stderr line while a request runs; silent when stderr is not a terminal."""
-    if not sys.stderr.isatty():
+def quiet_progress():
+    """The stage line replaces the generic model-wait messages."""
+    level = progress.level
+    progress.setLevel(logging.WARNING)
+    try:
         yield
+    finally:
+        progress.setLevel(level)
+
+
+@contextmanager
+def waiting(prefix):
+    """Animate one stderr line while a request runs; print nothing extra without a terminal."""
+    if not sys.stderr.isatty():
+        with quiet_progress():
+            yield
         return
     start, done = time.monotonic(), Event()
 
@@ -66,16 +78,14 @@ def waiting(prefix):
             sys.stderr.flush()
             frame += 1
 
-    level = progress.level
-    progress.setLevel(logging.WARNING)  # The stage line replaces the generic model-wait messages.
     timer = Thread(target=spin, daemon=True)
     timer.start()
     try:
-        yield
+        with quiet_progress():
+            yield
     finally:
         done.set()
         timer.join()
-        progress.setLevel(level)
         sys.stderr.write('\r\033[K')
         sys.stderr.flush()
 
@@ -98,8 +108,8 @@ def failure(entry):
     stage = entry['stage']
     provider, model, effort = entry['route']
     error = entry.get('error', '')
-    change = f'{COMMAND} setup --route {stage} {provider} <模型 ID> <effort> --verify'
-    retry = f'{COMMAND} setup --route {stage} {provider} {model} {effort} --verify'
+    change = f'{COMMAND} models set {stage} {provider} <模型 ID> <effort>'
+    retry = f'{COMMAND} models test {stage}'
     table = [
         ('Install the', f'找不到 {provider} CLI', f'安裝並登入 {provider} CLI，再執行：{retry}'),
         ('Sign in', f'{provider} CLI 尚未登入', f'登入 {provider} CLI，再執行：{retry}'),

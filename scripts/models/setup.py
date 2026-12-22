@@ -303,7 +303,7 @@ def configure(lib, args):
                 raise ValueError(f'Duplicate stage: {stage}')
             routes[stage] = [provider, model, effort]
             selected.append(stage)
-        selected = selected or list(STAGES)
+        selected = selected or getattr(args, 'stages', None) or list(STAGES)
     saving = bool(args.models or args.route)
     verify_routes(lib, routes, selected, saving, getattr(args, 'verbose', False))
     if saving:

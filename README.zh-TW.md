@@ -28,15 +28,17 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 | 完整指令 | 使用時機 |
 |---|---|
-| `python3 cli.py setup --models` | 用選單選擇階段、工具、模型和 effort：↑↓（或 j/k）移動，Enter 確認，q 或 Esc 返回（在階段選單則離開）。模型選單也可以自行輸入 ID。選完後按「檢查變更」，再選「驗證並儲存」、「重選」或「取消」。輸入或輸出不是終端機，或 `TERM=dumb` 時，改用文字輸入。 |
-| `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | 驗證並儲存評分模型與推理強度。同一條指令可以重複使用 `--route`，一次變更多個階段。 |
-| `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | 五個階段全部改用 Claude。會發出五次實際請求，使用你的 Claude 方案或 API 額度，全部通過才儲存，之後此工作區的指令都套用。模型請填完整 ID，`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
-| `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段，不會儲存任何變更。加 `--verbose` 可看 input digest、時間戳與完整 usage。 |
-| `python3 cli.py --workspace ~/test-workspace setup --verify` | 僅本次查驗另一個工作區。 |
+| `python3 cli.py models` | 用選單選擇階段、工具、模型和 effort：↑↓（或 j/k）移動，Enter 確認，q 或 Esc 返回（在階段選單則離開）。模型選單也可以自行輸入 ID。選完後按「檢查變更」，再選「驗證並儲存」、「重選」或「取消」。輸入或輸出不是終端機，或 `TERM=dumb` 時，改用文字輸入。 |
+| `python3 cli.py models preset claude` | 所有階段改用下方的組合（`claude`、`codex` 或 `beta`）。會發出五次實際請求，全部通過才儲存。 |
+| `python3 cli.py models set grade codex gpt-6.2-astra medium` | 只改一個階段：依序填階段、CLI、完整模型 ID 和 effort，驗證通過才儲存。`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
+| `python3 cli.py models test` | 換帳號或更新 CLI 後，重新驗證目前五個階段，不會儲存任何變更。後面加階段名稱只測那幾個，例如 `models test grade`。加 `--verbose` 可看 input digest、時間戳與完整 usage。 |
+| `python3 cli.py --workspace ~/test-workspace models test` | 僅本次查驗另一個工作區。 |
+
+舊的 `setup --models`、`setup --route … --verify`、`setup --verify` 仍可使用，執行時會提示新指令。
 
 可選階段為 `classify`、`learn`、`inspire`、`synthesize`、`grade`。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
 
-新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出五次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可在 `setup --models` 選「套用預設組合」，套用後仍可調整個別階段。
+新工作區第一次在終端機執行 `setup` 時，也會詢問要用哪一組模型。選好後按「驗證並儲存」：會發出五次實際請求、使用你的方案額度，全部通過才寫入。選「沿用目前設定」、按 q 或 Esc 不會變更也不花額度，vault 和語言在詢問前就已儲存。腳本與管線輸入不會詢問。之後可用 `models preset 名稱` 直接套用，或在 `models` 選單選「套用預設組合」，套用後仍可調整個別階段。
 
 | 組合 | classify | learn、inspire | synthesize | grade | 需要 |
 |---|---|---|---|---|---|
