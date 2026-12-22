@@ -14,6 +14,7 @@ from scripts.models.providers import ProviderFailure, ROOT, generate, stage_inst
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
 from scripts.storage.library import atomic, digest, migrate_routes
+from scripts.models.presets import default_routes, describe, load_presets
 
 FIXTURE = ROOT / 'evals/setup-v1.json'
 EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
@@ -140,8 +141,8 @@ def verify(lib, stage, routes, fixture, line=None, position=1, verbose=False):
 
 
 def suggested_models(provider):
-    suggestions = json.loads((ROOT / 'routes.json').read_text())
-    models = sorted({r[1] for r in suggestions.values() if r[0] == provider})
+    routes = [route for preset in load_presets().values() for route in preset['routes'].values()]
+    models = sorted({r[1] for r in routes if r[0] == provider})
     if provider == 'codex':
         models = list(dict.fromkeys([*models, *codex_catalog()]))
     if provider == 'claude':
@@ -181,15 +182,12 @@ def pick_route(stage, route):
     return None if effort is None else [provider, model, effort]
 
 
-def load_presets():
-    return json.loads((ROOT / 'presets.json').read_text())
-
-
 def preset_options(presets):
     options = []
     for key, preset in presets.items():
         missing = sorted({r[0] for r in preset['routes'].values() if not shutil.which(r[0])})
-        note = f'（未安裝：{", ".join(missing)}）' if missing else ''
+        note = '（預設）' if preset.get('default') else ''
+        note += f'（未安裝：{", ".join(missing)}）' if missing else ''
         options.append((key, preset['label'] + note))
     return options
 
@@ -202,7 +200,7 @@ def pick_routes(routes):
         options.append((PRESET, '套用預設組合…'))
         if selected:
             options.append((DONE, f'檢查變更（{len(selected)} 個階段）'))
-        stage = menu.select('選擇要變更的階段', options, stage)
+        stage = menu.select(f'選擇要變更的階段（目前：{describe(routes)}）', options, stage)
         if stage is None:
             return []
         if stage == DONE:
@@ -240,6 +238,7 @@ def edit_routes(routes):
     """Typed prompts for pipes and terminals without cursor control."""
     selected = []
     while True:
+        print(f'目前：{describe(routes)}')
         for stage, label in STAGES.items():
             print(f'{stage} ({label}): ' + ' / '.join(routes[stage]))
         stage = input('輸入階段；Enter 檢查變更，q 取消：').strip()
@@ -279,7 +278,7 @@ def edit_routes(routes):
 def configure(lib, args):
     # Read the active file under the workspace lock.
     path = lib.path / 'routes.json'
-    routes = json.loads((path if path.exists() else ROOT / 'routes.json').read_text())
+    routes = json.loads(path.read_text()) if path.exists() else default_routes()
     routes = migrate_routes(routes)
     original = routes.copy()
     if args.models:
@@ -343,7 +342,8 @@ def offer_preset(lib):
     presets = load_presets()
     cursor = suggested_preset(presets, {name for name in EFFORTS if shutil.which(name)})
     while True:
-        choice = menu.select('選擇模型組合', preset_options(presets) + [(KEEP, '沿用目前設定')], cursor)
+        keep = f'沿用目前設定（{describe(lib.routes, presets)}）'
+        choice = menu.select('選擇模型組合', preset_options(presets) + [(KEEP, keep)], cursor)
         if choice in (None, KEEP):
             return
         routes = presets[choice]['routes']

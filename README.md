@@ -35,7 +35,7 @@ The last line downloads the browser used to read Threads. Keep the folder after 
 
     spw setup
 
-Answer three questions: where to keep the workspace (press Enter for `~/.save-post-wiki`), the vault folder and the note language (`zh-TW` or `en`). A new workspace then offers a [model combination](#choose-models). **驗證並儲存** (verify and save) sends one short test request per stage and saves the combination only if every stage answers. **沿用目前設定** (keep current) skips this.
+Answer three questions: where to keep the workspace (press Enter for `~/.save-post-wiki`), the vault folder and the note language (`zh-TW` or `en`). A new workspace then offers a [model combination](#choose-models). **驗證並儲存** (verify and save) sends one short test request per stage and saves the combination only if every stage answers. **沿用目前設定** (keep current) skips the check and keeps the default, Free Beta.
 
 To set up without questions, give the answers as options: `spw setup --workspace ~/spw --vault ~/Documents/MyVault --language en`.
 
@@ -116,7 +116,7 @@ The work is split into four stages, and each can use its own tool, model and rea
 | `synthesize` | Writes the note's opening recommendation |
 | `grade` | Scores the draft against the original posts; only passing notes can be published |
 
-Pick a ready-made combination:
+Pick a ready-made combination. A workspace uses Free Beta until you choose another; your choice is saved in that workspace.
 
 | Combination | classify | write | synthesize | grade | Needs |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ Pick a ready-made combination:
 
 | Command | What it does |
 |---|---|
-| `spw models` | Choose from menus, stage by stage, or apply a combination. Use ↑↓ and Enter; q or Esc goes back. |
+| `spw models` | Choose from menus, stage by stage, or apply a combination. The title shows the combination in use, or 已自訂 (customized). Use ↑↓ and Enter; q or Esc goes back. |
 | `spw models preset claude` | Switch every stage to a combination: `claude`, `codex` or `beta` |
 | `spw models set grade claude claude-opus-5-6 medium` | Change one stage: stage, tool, full model ID and effort (`default`, `low`, `medium`, `high`, `xhigh` or `max`) |
 | `spw models test` | Check that the current models still answer, for example after signing in again. Name stages to check only those: `spw models test grade`. |

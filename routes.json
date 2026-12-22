@@ -1,6 +1,0 @@
-{
-  "classify": ["codex", "gpt-6.2-sol", "default"],
-  "write": ["codex", "gpt-6.2-sol", "default"],
-  "synthesize": ["codex", "gpt-6.2-sol", "default"],
-  "grade": ["codex", "gpt-6.2-astra", "medium"]
-}

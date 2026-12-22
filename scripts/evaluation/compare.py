@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from scripts.models.providers import generate, ProviderFailure, ROOT, stage_instructions
+from scripts.models.presets import default_routes
 from scripts.models.setup import FIXTURE, check_result, payload_for, validate_route
 from scripts.models.usage import Counts, counters, fraction
 from scripts.notes.writing import render
@@ -39,7 +40,7 @@ def compare(args):
         raise ValueError('For an instruction comparison, keep both routes identical.')
     for route in [args.baseline, args.candidate]:
         validate_route(args.stage, route)
-    grader = json.loads((ROOT/'routes.json').read_text())['grade']
+    grader = default_routes()['grade']
     labels = {'original': False, 'changed-badge': True}
     provenance = 'synthetic fixture expectations'
     results = []

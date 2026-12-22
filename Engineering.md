@@ -22,7 +22,7 @@ How SavePostWiki turns a saved post into a published note, where each decision l
 | [scripts/models](scripts/models) | Provider subprocesses (`providers.py`), receipts and usage (`telemetry.py`, `usage.py`), run attribution (`runs.py`), the `models` command and route verification (`commands.py`, `setup.py`, `verify_report.py`), terminal menus (`menu.py`) |
 | [scripts/notes](scripts/notes) | Group sources into topics, attach reference evidence, write and grade drafts, render notes and review pages, guided review |
 | [skills](skills), [evals/rubric.md](evals/rubric.md) | Instructions for classification, writing (plus one file per intent), synthesis and grading |
-| [routes.json](routes.json), [presets.json](presets.json) | Default model route per stage and the ready-made combinations |
+| [presets.json](presets.json) | The ready-made model combinations; the one marked `default` serves workspaces that chose none |
 | [references.json](references.json) | Dated technical findings that writers and graders may cite |
 | [evals](evals), [scripts/evaluation](scripts/evaluation) | Synthetic fixtures, the route verification example and live comparison experiments |
 | [tests](tests) | Offline regression suite, including a Playwright browser fixture |
@@ -87,12 +87,12 @@ For each topic, with at most two topics in parallel and one SQLite connection pe
 
 ### Stages and contracts
 
-| Stage | Instructions | Default route ([routes.json](routes.json)) | Python accepts |
+| Stage | Instructions | Default route (Free Beta) | Python accepts |
 |---|---|---|---|
-| `classify` | [classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | codex · gpt-6.2-sol · default | One decision per source with valid intent, contiguous evidence and a resolvable anchor |
-| `write` | [write-topic-note/SKILL.md](skills/write-topic-note/SKILL.md) + [intents/](skills/write-topic-note/intents) | codex · gpt-6.2-sol · default | One section per anchor with heading, summary, feedback, points, tools and tags |
-| `synthesize` | [write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | codex · gpt-6.2-sol · default | One overview for the topic |
-| `grade` | [evals/rubric.md](evals/rubric.md) | codex · gpt-6.2-astra · medium | Five integer scores within their maxima, a boolean `fatal`, evidence and issue |
+| `classify` | [classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | codex · gpt-6-luna · medium | One decision per source with valid intent, contiguous evidence and a resolvable anchor |
+| `write` | [write-topic-note/SKILL.md](skills/write-topic-note/SKILL.md) + [intents/](skills/write-topic-note/intents) | agy · gemini-helium-medium · default | One section per anchor with heading, summary, feedback, points, tools and tags |
+| `synthesize` | [write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | agy · gemini-helium-high · default | One overview for the topic |
+| `grade` | [evals/rubric.md](evals/rubric.md) | claude · claude-sonnet-5-5 · medium | Five integer scores within their maxima, a boolean `fatal`, evidence and issue |
 
 `stage_instructions(role, payload)` in `scripts/models/providers.py` is the only place instruction text is assembled. For `write` it appends the intent files for the intents in the payload, or all four when there is no payload (used for draft signatures).
 
@@ -114,7 +114,7 @@ For each topic, with at most two topics in parallel and one SQLite connection pe
 
 ### Routes and verification
 
-A workspace `routes.json` overrides the repository default. Each stage maps to `[cli, model, effort]`. `migrate_routes()` reads workspaces saved with the former `learn` and `inspire` stages: `learn` becomes `write`, and a different `inspire` route is reported once and dropped.
+Routes come from the workspace's `routes.json`, written whenever a choice passes verification, or else from the combination marked `default` in `presets.json` (`default_routes()` in `scripts/models/presets.py`). Each stage maps to `[cli, model, effort]`. A saved choice stores concrete model IDs, so updating a combination does not change workspaces that already chose it. `describe()` labels the current routes as a combination or 已自訂 (customized) in the `models` menu. `migrate_routes()` reads workspaces saved with the former `learn` and `inspire` stages: `learn` becomes `write`, and a different `inspire` route is reported once and dropped.
 
 `spw models …` (`scripts/models/commands.py`) translates into `configure()` in `scripts/models/setup.py`. Every change is verified before saving: `verify()` sends the stage's real instructions with the synthetic [evals/setup-v1.json](evals/setup-v1.json) payload, checks the stage contract and, where reported, the model name, then writes a `route_verification` audit row with the input digest, CLI version, usage and elapsed time. `verify_report.py` prints one line per stage and a fix for each failure. Routes are written only when every selected stage passes.
 
@@ -188,7 +188,7 @@ Saved example receipts are in [evals/usage](evals/usage).
 | What a section records for one intent | the file in [skills/write-topic-note/intents](skills/write-topic-note/intents) | `compare run write --candidate-rules …`; existing drafts are rewritten on the next revise |
 | The opening recommendation | [skills/write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | Review a regenerated note |
 | What passes grading | [evals/rubric.md](evals/rubric.md) and `passed()` | `compare run grade …` |
-| Default models or combinations | [routes.json](routes.json), [presets.json](presets.json) | `spw models test`; update the README tables |
+| Default models or combinations | [presets.json](presets.json) (exactly one `"default": true`) | `spw models test`; update the README tables |
 | Add an intent | `INTENTS`, `HINTS`, `TEMPLATES` in [scripts/notes/intents.py](scripts/notes/intents.py), a new intent file, the classifier's intent list | Unit tests and a representative note |
 | A user-facing command | `cli.py` or `scripts/models/commands.py` | Update the Quick start in both READMEs |
 

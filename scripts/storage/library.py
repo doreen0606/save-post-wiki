@@ -11,6 +11,7 @@ from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate, stage_instructions
+from scripts.models.presets import default_routes
 
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True)
@@ -91,7 +92,8 @@ class Library:
         CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, kind TEXT, data TEXT);
         """)
         self.db.execute("PRAGMA busy_timeout=30000")
-        self.routes = migrate_routes(json.loads((self.path/'routes.json' if (self.path/'routes.json').is_file() else ROOT/'routes.json').read_text()))
+        saved = self.path/'routes.json'
+        self.routes = migrate_routes(json.loads(saved.read_text()) if saved.is_file() else default_routes())
 
     def get(self,k,default=None):
         r=self.db.execute('select value from settings where key=?',(k,)).fetchone()

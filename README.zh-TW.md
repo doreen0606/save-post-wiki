@@ -35,7 +35,7 @@ SavePostWiki 把你在 Threads、X 或 LinkedIn 收藏的貼文，整理成少�
 
     spw setup
 
-依序回答三個問題：工作區放在哪裡（按 Enter 使用 `~/.save-post-wiki`）、筆記庫資料夾，以及筆記語言（`zh-TW` 或 `en`）。新的工作區接著會請你選[模型組合](#選擇模型)。選「驗證並儲存」會對每個階段送出一次簡短的測試請求，全部回應正常才儲存；選「沿用目前設定」則跳過。
+依序回答三個問題：工作區放在哪裡（按 Enter 使用 `~/.save-post-wiki`）、筆記庫資料夾，以及筆記語言（`zh-TW` 或 `en`）。新的工作區接著會請你選[模型組合](#選擇模型)。選「驗證並儲存」會對每個階段送出一次簡短的測試請求，全部回應正常才儲存；選「沿用目前設定」則跳過驗證，使用預設的 Free Beta。
 
 不想逐題回答時，可以直接帶參數：`spw setup --workspace ~/spw --vault ~/Documents/MyVault --language zh-TW`。
 
@@ -116,7 +116,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 | `synthesize` | 撰寫筆記開頭的建議 |
 | `grade` | 對照原文為草稿評分，只有通過的筆記能發布 |
 
-可以直接選用預設組合：
+可以直接選用現成的組合。工作區在你選擇之前使用 Free Beta，選擇後會記在該工作區。
 
 | 組合 | classify | write | synthesize | grade | 需要 |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 
 | 指令 | 用途 |
 |---|---|
-| `spw models` | 用選單逐一選擇各階段，或套用組合。↑↓ 和 Enter 操作，q 或 Esc 返回。 |
+| `spw models` | 用選單逐一選擇各階段，或套用組合。標題會顯示目前使用的組合，或「已自訂」。↑↓ 和 Enter 操作，q 或 Esc 返回。 |
 | `spw models preset claude` | 所有階段改用某個組合：`claude`、`codex` 或 `beta` |
 | `spw models set grade claude claude-opus-5-6 medium` | 只改一個階段：依序填階段、工具、完整模型 ID 和 effort（`default`、`low`、`medium`、`high`、`xhigh` 或 `max`） |
 | `spw models test` | 確認目前的模型還能正常回應，例如重新登入之後。加上階段名稱只測那幾個：`spw models test grade`。 |
