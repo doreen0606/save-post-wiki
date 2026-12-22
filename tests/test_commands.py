@@ -68,7 +68,7 @@ class CommandFlowTests(unittest.TestCase):
             preview['grades']['Panel']['issue'] = 'Missing attribution'
             with self.lib.db:
                 self.lib.put('preview', preview)
-            self.run_cli('revise','--failed')
+            self.run_cli('revise')
             writer = next(c for c in provider.call_args_list if c.args[0]=='write')
             self.assertEqual(writer.args[1]['feedback']['grader']['issue'], 'Missing attribution')
             self.assertCountEqual(writer.args[1]['feedback']['reader'], ['fix link','cite author'])

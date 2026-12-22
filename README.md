@@ -77,7 +77,7 @@ Writes the confirmed notes that passed grading to the `收藏知識庫` folder i
 | `spw review` | Confirm or correct decisions; makes no AI requests |
 | `spw decide 3 --intent 靈感 --rule "Save interface demos as inspiration"` | Correct post 3 and keep a rule for future sorting |
 | `spw feedback 3 "..."` | Ask for a change at the next rewrite; add `--persistent` to keep it for every future rewrite |
-| `spw revise` | Rewrite the topics that changed and grade them; add `--failed` to send failed grades back to the writer |
+| `spw revise` | Rewrite the topics that changed or failed grading, then grade them again; a failed topic's grade goes back to the writer |
 | `spw approve` | Publish confirmed notes that passed grading |
 | `spw usage` | See which stages used the most tokens in the last 7 days |
 | `spw models` | Choose the AI model for each stage |

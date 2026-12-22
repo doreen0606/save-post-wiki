@@ -77,7 +77,7 @@ SavePostWiki 把你在 Threads、X 或 LinkedIn 收藏的貼文，整理成少�
 | `spw review` | 確認或修正分類，不會發出 AI 請求 |
 | `spw decide 3 --intent 靈感 --rule "介面展示歸為靈感"` | 修正第 3 則，並留下之後分類可沿用的規則 |
 | `spw feedback 3 "..."` | 下次重寫時套用的意見；加 `--persistent` 會在之後每次重寫都套用 |
-| `spw revise` | 重寫有變動的主題並評分；加 `--failed` 會把未通過的評分意見交給寫作模型 |
+| `spw revise` | 重寫有變動或未通過評分的主題並重新評分；未通過主題的評分意見會交給寫作模型 |
 | `spw approve` | 發布已確認且評分通過的筆記 |
 | `spw usage` | 查看最近 7 天哪些階段用掉最多 tokens |
 | `spw models` | 選擇各階段使用的 AI 模型 |

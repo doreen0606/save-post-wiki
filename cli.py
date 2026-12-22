@@ -243,8 +243,7 @@ def main():
     usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
     usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
     commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
-    revise=commands.add_parser('revise',help='依變更重寫並評分')
-    revise.add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
+    revise=commands.add_parser('revise',help='重寫有變動或未通過評分的主題並重新評分')
     revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
     args=parser.parse_args()
@@ -338,7 +337,7 @@ def main():
         elif args.command=='revise':
             require_clis(lib.routes, list(STAGES))
             lib.classify()
-            make_preview(lib,args.failed,args.allow_redraft)
+            make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
             print('預覽已就緒：',export_preview(lib))
         elif args.command=='feedback':
             rows=lib.rows()

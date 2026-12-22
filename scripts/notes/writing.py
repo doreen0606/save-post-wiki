@@ -141,6 +141,7 @@ def confirm_redraft(count, allow, command):
 
 
 def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
+    """Draft changed topics; with repair (revise), also rewrite failed topics with their grade as feedback."""
     topics=groups(lib)
     if not topics: raise ValueError('No classified material.')
     prior=lib.get('preview',{})
