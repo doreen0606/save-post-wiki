@@ -230,7 +230,7 @@ def fingerprint(lib):
 
 def export_preview(lib):
     p=lib.get('preview')
-    folder=Path(lib.get('review_dir',str(lib.path/'review')))
+    folder=lib.path/'review'
     out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐則核對原文、用途與筆記標題，確認後執行 spw approve 發布。','',
          '| 編號 | 用途 | 筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
     details=[]
