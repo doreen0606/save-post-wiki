@@ -16,7 +16,7 @@ from scripts.progress import enable_progress, progress
 from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
-from scripts.notes.writing import export_preview, fingerprint, groups, indexes, make_preview, render
+from scripts.notes.writing import export_preview, fingerprint, groups, make_preview, render
 
 def examples(n):
     for i,(_,raw) in enumerate(json.loads((ROOT/'examples.json').read_text())[:n],1):
@@ -79,10 +79,9 @@ def typed_review(lib, training=False):
             target=input('筆記標題（Enter 沿用）：').strip()
             intent=input('用途〔' + '／'.join(INTENTS) + '〕（Enter 沿用）：').strip()
             if intent and intent not in INTENTS: continue
-            ix=input('索引（Enter 沿用）：').strip()
             anchor=input('若要共用段落，輸入目標來源 ID（Enter 略過）：').strip()
             rule=input('只在你希望推廣成個人偏好時輸入規則：').strip()
-            lib.decide(s['id'],target,intent,ix,anchor,rule,training=training)
+            lib.decide(s['id'],target,intent,anchor,rule,training=training)
         elif not answer: lib.decide(s['id'],training=training)
         else:
             print('請按 Enter，或輸入 e / q。')
@@ -240,7 +239,7 @@ def main():
             p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
-    p.add_argument('--intent',choices=INTENTS); p.add_argument('--index'); p.add_argument('--anchor'); p.add_argument('--rule')
+    p.add_argument('--intent',choices=INTENTS); p.add_argument('--index',help=argparse.SUPPRESS); p.add_argument('--anchor'); p.add_argument('--rule')
     commands.add_parser('metrics')
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
     window = usage.add_mutually_exclusive_group()
@@ -329,7 +328,9 @@ def main():
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
                 raise ValueError('請從驗收頁選擇已有分類的來源編號。')
-            lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.index,args.anchor,args.rule)
+            if args.index:
+                print('索引已移除，--index 會被忽略。', file=sys.stderr)
+            lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.anchor,args.rule)
             if lib.get('preview') and lib.get('preview',{}).get('fingerprint')==fingerprint(lib): export_preview(lib)
             else: print('分類已更新。完成修改後使用 revise 重新產生預覽。')
         elif args.command=='review':

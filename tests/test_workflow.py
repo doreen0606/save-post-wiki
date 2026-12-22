@@ -20,8 +20,7 @@ class WorkflowTest(unittest.TestCase):
             lib.add(posts)
             def fake(role,payload,routes,instructions=None):
                 if role=='classify':
-                    items=[dict(id=s['id'],anchor=s['id'],topic='操作方法'+s['id'].split(':')[0],index='流程',
-                                intent='學習',reason='方法',evidence=s['text'][:5]) for s in payload['sources']]
+                    items=[dict(id=s['id'],anchor=s['id'],topic='操作方法'+s['id'].split(':')[0],intent='學習',reason='方法',evidence=s['text'][:5]) for s in payload['sources']]
                 elif role=='write':
                     items=[dict(anchor=s['anchor'],heading='方法'+str(n),summary='來源摘要',points=['原文重點'],
                                 feedback=['缺少量測。'],tags=['工具','Obsidian','學習'],tools=['Obsidian']) for n,s in enumerate(payload['sections'])]

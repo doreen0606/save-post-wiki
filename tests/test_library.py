@@ -9,7 +9,7 @@ from unittest.mock import patch
 from cli import approve, examples, sync
 from scripts.storage.library import Library, digest, passed
 from scripts.collection.sources import numbered_chain, x_pages
-from scripts.notes.writing import export_preview, fingerprint, groups, indexes, render
+from scripts.notes.writing import export_preview, fingerprint, groups, render
 
 class TrainerTests(unittest.TestCase):
     def setUp(self):

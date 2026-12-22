@@ -32,7 +32,7 @@ class CommandFlowTests(unittest.TestCase):
         def model(role, payload, routes, instructions=None):
             if role == 'classify':
                 s, = payload['sources']
-                item = dict(id=s['id'], anchor=s['id'], topic='Panel', index='UI', intent='學習',
+                item = dict(id=s['id'], anchor=s['id'], topic='Panel', intent='學習',
                             reason='mechanism', evidence='ntfy')
             elif role == 'write':
                 section, = payload['sections']

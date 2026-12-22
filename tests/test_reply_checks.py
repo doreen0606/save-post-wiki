@@ -10,7 +10,7 @@ TEXT = '今天記錄活動。\n沒想到一年後\xa0能站上舞台 AI agent'
 
 
 def reply(evidence, **changes):
-    item = dict(id='a', anchor='a', topic='T', intent='靈感', reason='r', index='i', evidence=evidence)
+    item = dict(id='a', anchor='a', topic='T', intent='靈感', reason='r', evidence=evidence)
     return ([dict(item, **changes)], {'usage': {}})
 
 

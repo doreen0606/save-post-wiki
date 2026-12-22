@@ -17,8 +17,7 @@ def source(n, **extra):
 
 
 def decision(n, **extra):
-    return dict(dict(id=f's{n}', anchor=f's{n}', topic='標題A', intent='學習', index='索引A',
-                     reason='理由', evidence=f'貼文{n}'), **extra)
+    return dict(dict(id=f's{n}', anchor=f's{n}', topic='標題A', intent='學習', reason='理由', evidence=f'貼文{n}'), **extra)
 
 
 class DisplayTests(unittest.TestCase):
@@ -31,8 +30,12 @@ class DisplayTests(unittest.TestCase):
         shown = review.render(source(1, text=RAW), decision(1, reason='很長的理由' * 30), 0, 50, color=False)
         box = shown[shown.index('┌'):].splitlines()
         self.assertEqual({review.width_of(line) for line in box}, {50})
-        for label in ('收藏的貼文', '同作者回覆 1', 'AI 決策', '筆記標題', '索引'):
+        for label in ('收藏的貼文', '同作者回覆 1', 'AI 決策', '筆記標題', '用途'):
             self.assertIn(label, shown)
+
+    def test_decision_box_has_no_index_even_for_older_decisions(self):
+        shown = review.render(source(1), decision(1, index='舊索引'), 0, 60, color=False)
+        self.assertNotIn('索引', shown)
 
     def test_long_menu_scrolls(self):
         frames = []
@@ -62,8 +65,8 @@ class ReviewFlowTests(unittest.TestCase):
         rows = self.run_review(['s2', 'ok', review.DONE])
         self.assertEqual((rows['s1'][1], rows['s2'][1]), (0, 1))
 
-    def test_edit_title_index_and_rule(self):
-        rows = self.run_review(['s1', 'edit', 'topic', review.CUSTOM, 'index', '索引A', 'intent', '靈感',
+    def test_edit_title_intent_and_rule(self):
+        rows = self.run_review(['s1', 'edit', 'topic', review.CUSTOM, 'intent', '靈感',
                                 'rule', 'save', review.DONE], typed=['新標題', '我的規則'])
         d, confirmed = rows['s1']
         self.assertEqual((d['topic'], d['intent'], d['anchor'], confirmed), ('新標題', '靈感', 's1', 1))

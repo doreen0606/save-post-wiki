@@ -39,7 +39,7 @@ class RunsTest(unittest.TestCase):
             lib.add([dict(id=topic, text='private-test-string', author='example', url='#',
                           coverage='example', date='', example=False)])
             decisions.append(dict(id=topic, anchor=topic, topic=topic, intent='學習',
-                                  index='Example', reason='classification', evidence='private'))
+                                  reason='classification', evidence='private'))
         lib.classify(incoming=decisions)
         for d in decisions:
             lib.decide(d['id'])

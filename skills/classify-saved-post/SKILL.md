@@ -22,7 +22,7 @@ Pick the one reason the reader will return. An explicit reader preference takes 
 
 ## Output
 
-For every source return id, intent (學習, 靈感, 工具 or 資源), topic, reason, evidence (a verbatim excerpt), index (broader subject), and anchor (the existing section's source ID or the new source's own ID). Use output_language (zh-TW or en) for new topic names, index and reason. Preserve existing topic names when reused, verbatim evidence, IDs, and the four required intent values.
+For every source return id, intent (學習, 靈感, 工具 or 資源), topic, reason, evidence (a verbatim excerpt) and anchor (the existing section's source ID or the new source's own ID). Use output_language (zh-TW or en) for new topic names and reason. Preserve existing topic names when reused, verbatim evidence, IDs, and the four required intent values.
 
 ## Output check
 
@@ -30,5 +30,5 @@ Copy source IDs exactly, including platform and account. Each input ID occurs on
 
 <example>
 Source ID: sample:1. Text: 我只收藏這張圖的配色。
-Result: {"items":[{"id":"sample:1","intent":"靈感","topic":"配色參考","reason":"作者收藏的是可回看的色彩搭配。","evidence":"收藏這張圖的配色","index":"視覺設計","anchor":"sample:1"}]}
+Result: {"items":[{"id":"sample:1","intent":"靈感","topic":"配色參考","reason":"作者收藏的是可回看的色彩搭配。","evidence":"收藏這張圖的配色","anchor":"sample:1"}]}
 </example>

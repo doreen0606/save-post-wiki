@@ -7,7 +7,7 @@ from scripts.storage.library import ROOT, check_classification
 
 
 def reply(intent):
-    return [dict(id='a', anchor='a', topic='T', intent=intent, reason='r', index='i', evidence='text')]
+    return [dict(id='a', anchor='a', topic='T', intent=intent, reason='r', evidence='text')]
 
 
 class IntentTests(unittest.TestCase):

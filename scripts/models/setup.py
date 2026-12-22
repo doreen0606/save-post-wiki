@@ -28,7 +28,7 @@ DONE, CUSTOM, PRESET, KEEP = ':done', ':custom', ':preset', ':keep'
 def payload_for(stage, fixture):
     source, topic = fixture['source'], fixture['topic']
     anchor = source['id']
-    decision = dict(id=anchor, anchor=anchor, topic=topic, index='Systems', reason='Worker handoffs',
+    decision = dict(id=anchor, anchor=anchor, topic=topic, reason='Worker handoffs',
                     intent='學習', evidence='shared log')
     materials = [dict(source=source, classification=decision)]
     if stage == 'classify':
@@ -52,7 +52,7 @@ def check_result(stage, items, fixture):
         validate_sections(items, {anchor})
         return
     if stage == 'classify':
-        fields = ('topic', 'reason', 'index', 'evidence')
+        fields = ('topic', 'reason', 'evidence')
         valid = (item.get('id') == item.get('anchor') == anchor and item.get('intent') in INTENTS
                  and isinstance(item.get('evidence'), str) and item['evidence'] in fixture['source']['text'])
     elif stage == 'synthesize':

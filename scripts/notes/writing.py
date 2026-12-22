@@ -229,8 +229,3 @@ def export_preview(lib):
     with lib.db: lib.put('review_files',{k:digest(v) for k,v in files.items()})
     return folder/'Evidence'/'開始驗收.md'
 
-def indexes(topics):
-    ix=defaultdict(set)
-    for t,entries in topics.items():
-        for e in entries: ix[e['classification']['index']].add(t)
-    return {'索引-'+clean_name(i)+'.md':'# '+i+'\n\n'+'\n'.join('- [['+clean_name(t)+'|'+t+']]' for t in sorted(ts))+'\n' for i,ts in ix.items()}

@@ -69,3 +69,16 @@ class RedraftFlagTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class IndexRemovedTests(unittest.TestCase):
+    def test_decide_index_is_ignored_with_a_notice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            argv = ['cli.py', '--workspace', str(Path(folder) / 'ws'), 'decide', '1', '--index', 'X']
+            err = io.StringIO()
+            with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(err), \
+                    patch('cli.Library.rows', return_value=[({'id': 'a'}, {'topic': 'T'}, 0)]), \
+                    patch('cli.Library.decide') as decide, patch('cli.fingerprint'), patch('cli.export_preview'):
+                cli.main()
+        self.assertIn('索引已移除，--index 會被忽略。', err.getvalue())
+        self.assertEqual(decide.call_args.args, ('a', None, None, None, None))

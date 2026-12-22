@@ -47,9 +47,9 @@ Incremental sync stops early only when it has seen the previous head IDs, all ou
 
 ### 3. Classify
 
-`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic and index. The top five become candidates. The request also carries explicit reusable rules (`decide --rule`) and up to 20 confirmed examples (first 240 characters each).
+`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic. The top five become candidates. The request also carries explicit reusable rules (`decide --rule`) and up to 20 confirmed examples (first 240 characters each).
 
-The classifier returns, per source: intent (學習, 靈感, 工具 or 資源), topic, index, reason, verbatim evidence and a section anchor. Python rejects the batch unless every input ID appears once, the intent is allowed, the evidence is a contiguous substring of the source and the anchor resolves to a self-anchored section in the same topic. Accepted decisions are stored in `source.decision`; the first one is also kept in `source.initial`.
+The classifier returns, per source: intent (學習, 靈感, 工具 or 資源), topic, reason, verbatim evidence and a section anchor. Python rejects the batch unless every input ID appears once, the intent is allowed, the evidence is a contiguous substring of the source and the anchor resolves to a self-anchored section in the same topic. Accepted decisions are stored in `source.decision`; the first one is also kept in `source.initial`.
 
 When personal preferences exist, a second request without rules and examples is stored as a `baseline` audit row, so `spw metrics` can compare default and personalized classification against what the reader confirmed.
 
@@ -198,4 +198,5 @@ Saved example receipts are in [evals/usage](evals/usage).
 - An unnumbered Threads conversation has no provable end, and an incremental sync does not reopen a complete thread to look for later replies.
 - Codex and agy do not report the model that answered, so a silent model substitution cannot be detected.
 - Graders are models too: a passing grade means the draft met the rubric for that grader, not that it is correct. Claims are checked against the supplied sources and `references.json`, not looked up online.
+- There is no browsing layer above topics. An earlier free-form 索引 (index) field was removed: the classifier invented a new name almost every time (9 indexes for 7 topics in a real workspace), the reader never saw it, and it added a review field. Older decisions may still carry an `index` value, which is ignored. To add grouping back once a vault holds many notes, use a fixed vocabulary the reader defines (for example 8 to 15 categories): pass it to the classifier, validate the choice in `check_classification()`, and write it as a front-matter property in `render()` so Obsidian Bases or property search can group notes, rather than generating separate index pages.
 - Calibration uses at most ten personal examples per run; agreement in `spw metrics` describes your own confirmations, not general accuracy.

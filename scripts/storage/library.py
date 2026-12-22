@@ -177,14 +177,14 @@ class Library:
             return
         if not pending: return
         progress.info("→ 正在分類 %d 筆來源", len(pending))
-        existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent'],'index':d['index']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
+        existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
         def grams(text):
             t=re.sub(r'\s+','',text.lower())
             return {t[i:i+2] for i in range(len(t)-1)}
         selected={}
         for s in pending:
             terms=grams(s['text'])
-            ranked=sorted(existing,key=lambda d:len(terms & grams(d['topic']+d['index'])),reverse=True)
+            ranked=sorted(existing,key=lambda d:len(terms & grams(d['topic'])),reverse=True)
             selected[s['id']]=ranked[:5]
         confirmed = self.db.execute('select data,decision from source where confirmed=1 and decision is not null order by rowid desc limit 20').fetchall()
         examples = []
@@ -204,11 +204,11 @@ class Library:
             for item in items:
                 self.db.execute('update source set decision=?,initial=coalesce(initial,?) where id=?',(encode(item),encode(item),item['id']))
 
-    def decide(self,id,topic=None,intent=None,index=None,anchor=None,rule=None,training=False):
+    def decide(self,id,topic=None,intent=None,anchor=None,rule=None,training=False):
         rows=self.rows(training=training)
         src,old,_=next(row for row in rows if row[0]['id']==id)
         d=dict(old)
-        for k,v in [('topic',topic),('intent',intent),('index',index),('anchor',anchor)]:
+        for k,v in [('topic',topic),('intent',intent),('anchor',anchor)]:
             if v: d[k]=v
         if topic and topic!=old['topic'] and not anchor: d['anchor']=id
         if d['anchor']!=id and not any(other and other['id']==other['anchor']==d['anchor'] and other['topic']==d['topic'] and other['intent']==d['intent'] and s['example']==src['example'] for s,other,_ in rows):

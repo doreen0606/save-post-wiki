@@ -68,7 +68,7 @@ def render(source, decision, confirmed, width, color):
         link = url or (source.get('url', '') if not number else '')
         heading = f'━━ {label} ━━ {link}'.rstrip()
         blocks.append('\n'.join([f'\033[1m{heading}\033[0m' if color else heading, *wrap(body, width)]))
-    fields = [('筆記標題', decision['topic']), ('用途', decision['intent']), ('索引', decision['index']),
+    fields = [('筆記標題', decision['topic']), ('用途', decision['intent']),
               ('歸類理由', decision['reason']), ('引用原文', decision['evidence']),
               ('狀態', '已確認' if confirmed else '待確認')]
     blocks.append(box('AI 決策', '\n'.join(f'{name}：{value}' for name, value in fields), width, color))
@@ -128,7 +128,6 @@ def edit(lib, source_id, training):
         sections.update({s['id']: f'併入：{excerpt(s)}' for s, d in others
                          if d['anchor'] == d['id'] and d['topic'] == draft['topic'] and d['intent'] == draft['intent']})
         options = [('topic', f"筆記標題：{draft['topic']}"), ('intent', f"用途：{draft['intent']}"),
-                   ('index', f"索引（分類目錄）：{draft['index']}"),
                    ('anchor', f"段落：{sections.get(draft['anchor'], '併入其他貼文')}"),
                    ('rule', f"推廣成個人規則：{rule or '（不新增）'}"),
                    ('save', '儲存並確認'), ('cancel', '取消修改')]
@@ -137,7 +136,7 @@ def edit(lib, source_id, training):
             return
         if field == 'save':
             try:
-                lib.decide(source_id, draft['topic'], draft['intent'], draft['index'], draft['anchor'],
+                lib.decide(source_id, draft['topic'], draft['intent'], draft['anchor'],
                            rule, training=training)
                 return
             except ValueError as exc:
@@ -148,8 +147,6 @@ def edit(lib, source_id, training):
             draft['topic'] = pick_value('筆記標題', draft['topic'], {d['topic'] for _, d in others})
         elif field == 'intent':
             draft['intent'] = menu.select('用途', [(i, f'{i}：{HINTS[i]}') for i in INTENTS], draft['intent']) or draft['intent']
-        elif field == 'index':
-            draft['index'] = pick_value('索引', draft['index'], {d['index'] for _, d in others})
         elif field == 'anchor':
             draft['anchor'] = menu.select('段落', list(sections.items()), draft['anchor']) or draft['anchor']
         elif field == 'rule':
