@@ -31,7 +31,7 @@ This saves the workspace as the default for subsequent commands and the vault fo
 | `python3 cli.py setup --models` | Choose stage, tool, model and effort from menus: ↑↓ (or j/k) to move, Enter to confirm, q or Esc to go back (quits at the stage menu). The model menu also accepts a typed ID. Then select **檢查變更** (review changes) and **驗證並儲存** (verify and save), **重選** (choose again) or **取消** (cancel). Menu labels are in Traditional Chinese. When input or output is not a terminal, or `TERM=dumb`, typed prompts are used instead. |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
 | `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | Move all five stages to Claude. Makes five live requests that use your Claude plan or API quota and saves only if all pass. Takes effect for later commands in this workspace. Use full model IDs; aliases such as `sonnet` fail verification. Effort: `default`, `low`, `medium`, `high`, `xhigh`, `max`. |
-| `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. |
+| `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. Saves nothing. Add `--verbose` for input digests, timestamps and full usage. |
 | `python3 cli.py --workspace ~/test-workspace setup --verify` | Test another workspace for this invocation. |
 
 The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `default` for the provider's default effort. Model suggestions depend on the installed CLI and local catalog. You can enter a model ID directly. To change only effort, repeat the current provider and model with the new effort.
@@ -46,7 +46,7 @@ The first interactive `setup` of a new workspace also asks for a model combinati
 
 When only one of the three CLIs is installed, the cursor starts on its combination. Free Beta uses lower-cost models and grades with a different provider from the writers. The combinations live in [presets.json](presets.json). Passing verification shows that a model is reachable and returns the expected shape, not that its notes are better.
 
-Each selected stage makes one live request using your signed-in CLI and the same [versioned synthetic fixture](evals/setup-v1.json). Grading always receives the same English draft. Compare results with the same input digest, which includes the stage instructions. Check the reported scores and token counts when available. Responses can vary between calls. Diagnostics are stored separately from production usage in the workspace audit. Only after every selected stage passes does setup save the routes to the workspace. If a model is inaccessible, select a model your account can use and rerun verification. Plain workspace, vault and language setup works offline.
+Each selected stage sends one live request through your signed-in CLI using a built-in [synthetic example](evals/setup-v1.json), not your saved posts. The terminal shows one line per stage with its time, input and output tokens, and for grading the example draft's score out of 100. A failed stage names the reason and a command to fix it, and a final line says how many passed and whether settings changed. Routes are saved only when every selected stage passes. Passing shows that a model is reachable and answers in the expected shape, not that its notes are better. Each check is also recorded in the workspace audit. Plain workspace, vault and language setup works offline.
 
 ### 2. Calibrate preferences (optional)
 
@@ -82,7 +82,7 @@ In a terminal, review (`calibrate`, `review`) lists the collection: ↑↓ to mo
 
 ### 3. Sync bookmarks and generate drafts
 
-Without preferences, sync asks for `y` to proceed, c to start calibration, or q to quit. After calibration, run sync again. For unattended consent use python3 cli.py sync --yes. Each subsequent sync uses the last successful platform/account checkpoint.
+Without preferences, sync asks for `y` to proceed, c to start calibration, or q to quit. After calibration, run sync again. To sync before calibrating without the question, use `python3 cli.py sync --skip-calibrate` (formerly `--yes`). Each subsequent sync uses the last successful platform/account checkpoint.
 
 | Platform | Full command | Prerequisite |
 |---|---|---|
@@ -110,6 +110,7 @@ Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers f
 | `python3 cli.py feedback 3 "量測結果請附條件" --persistent` | Keep this instruction for future rewrites of this topic |
 | `python3 cli.py revise` | Regenerate changed topics and grade them |
 | `python3 cli.py revise --failed` | Also send failed grades back to the writer |
+| `python3 cli.py revise --allow-redraft` | Regenerate many existing drafts without asking. Without this flag, more than five existing drafts to regenerate (for example after a model or instruction change) asks first in a terminal and stops elsewhere. `sync` accepts the same flag. |
 | `python3 cli.py approve` | Publish reviewed, passing notes to the configured vault |
 | `python3 cli.py approve --vault ~/Documents/MyVault` | Choose and remember the publication destination |
 | `python3 cli.py metrics` | Compare reviewed classifications |

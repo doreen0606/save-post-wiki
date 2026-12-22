@@ -11,6 +11,10 @@ from scripts.models import setup
 from scripts.storage.library import Library
 
 
+def passed_entry(lib, stage, routes, *args):
+    return dict(stage=stage, route=routes[stage], status='passed', reported_model=routes[stage][1])
+
+
 class PresetTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -20,7 +24,7 @@ class PresetTests(unittest.TestCase):
         self.path = self.workspace/'routes.json'
         for mock in (patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root/'config')),
                      patch.object(setup.menu, 'interactive', return_value=True),
-                     patch.object(setup, 'verify', return_value=True)):
+                     patch.object(setup, 'verify', side_effect=passed_entry)):
             self.addCleanup(mock.stop)
             mock.start()
         self.verify = setup.verify
@@ -62,7 +66,8 @@ class PresetTests(unittest.TestCase):
         self.verify.assert_not_called()
 
     def test_failed_verification_keeps_saved_language(self):
-        self.verify.return_value = False
+        self.verify.side_effect = lambda lib, stage, routes, *args: dict(
+            passed_entry(lib, stage, routes), status='failed', error='Sign in to the provider CLI and retry.')
         with self.assertRaises(ValueError):
             self.run_setup(['claude', 'v'], '--language', 'en')
         self.assertFalse(self.path.exists())

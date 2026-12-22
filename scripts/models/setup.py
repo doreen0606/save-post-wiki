@@ -6,8 +6,9 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
-from scripts.models import menu
+from scripts.models import menu, verify_report
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ProviderFailure, ROOT, RULES, generate
 from scripts.models.usage import STAGES
@@ -96,19 +97,24 @@ def validate_route(stage, route):
         raise ValueError(f'{provider} effort: ' + ', '.join(EFFORTS[provider]))
 
 
-def verify(lib, stage, routes, fixture):
+def verify(lib, stage, routes, fixture, line=None, position=1, verbose=False):
+    """Send one live request for a stage, record it in the audit and print its result line."""
     provider, model, effort = routes[stage]
+    line = line or verify_report.StageLine(routes, [stage])
+    prefix = line.prefix(position, stage, routes[stage])
     payload = payload_for(stage, fixture)
     entry = dict(stage=stage, route=routes[stage], fixture=FIXTURE.stem,
                  input_digest=digest([payload, (ROOT / RULES[stage]).read_text()]),
                  utc=datetime.now(timezone.utc).isoformat(), status='failed')
+    start = time.monotonic()
     try:
         if not shutil.which(provider):
             raise RuntimeError(f'Install the {provider} CLI and retry.')
         version = subprocess.run([provider, '--version'], capture_output=True, text=True, timeout=10)
         match = re.search(r'\d+\.\d+(?:\.\d+)?', version.stdout)
         entry['cli_version'] = match.group() if match else None
-        items, receipt = generate(stage, payload, routes)
+        with verify_report.waiting(prefix):
+            items, receipt = generate(stage, payload, routes)
         entry.update(receipt)
         check_result(stage, items, fixture)
         if receipt.get('reported_model') and receipt['reported_model'] != model:
@@ -126,18 +132,11 @@ def verify(lib, stage, routes, fixture):
         entry['error'] = 'Could not run the provider CLI. Check installation and permissions.'
     except RuntimeError as exc:
         entry['error'] = str(exc)
+    entry['seconds'] = round(time.monotonic() - start, 1)
     with lib.db:
         lib.audit('route_verification', entry)
-    print(f"{entry['status']} · {stage} · {provider} / {model} / {effort} · {entry['utc']}")
-    print(f"  服務回報模型：{entry.get('reported_model') or '未回報'}")
-    print(f"  {entry['fixture']} · input_digest {entry['input_digest']}")
-    if entry.get('usage'):
-        print('  tokens:', json.dumps(entry['usage']))
-    if 'scores' in entry:
-        print(f"  評分：{entry['scores']} · fatal={entry['fatal']}")
-    if 'error' in entry:
-        print('  ' + entry['error'])
-    return entry['status'] == 'passed'
+    verify_report.stage_result(prefix, entry, verbose)
+    return entry
 
 
 def suggested_models(provider):
@@ -305,20 +304,25 @@ def configure(lib, args):
             routes[stage] = [provider, model, effort]
             selected.append(stage)
         selected = selected or list(STAGES)
-    verify_routes(lib, routes, selected)
-    if args.models or args.route:
+    saving = bool(args.models or args.route)
+    verify_routes(lib, routes, selected, saving, getattr(args, 'verbose', False))
+    if saving:
         save_routes(lib, routes)
     return True
 
 
-def verify_routes(lib, routes, selected):
+def verify_routes(lib, routes, selected, saving=False, verbose=False):
     for stage in STAGES:
         validate_route(stage, routes.get(stage))
-    print(f'{len(selected)} 次固定樣本驗證 · {FIXTURE.stem} · 可能消耗 tokens')
+    verify_report.header(len(selected), saving)
     fixture = json.loads(FIXTURE.read_text())
-    results = [verify(lib, stage, routes, fixture) for stage in selected]
-    if not all(results):
-        raise ValueError('驗證未全部通過。保留原模型設定。')
+    line = verify_report.StageLine(routes, selected)
+    start = time.monotonic()
+    entries = [verify(lib, stage, routes, fixture, line, number, verbose)
+               for number, stage in enumerate(selected, 1)]
+    failed = verify_report.summary(entries, time.monotonic() - start, saving, verbose)
+    if any(entry['status'] != 'passed' for entry in entries):
+        raise ValueError(failed)
 
 
 def save_routes(lib, routes):
@@ -347,7 +351,7 @@ def offer_preset(lib):
             print(f'{stage}: ' + ' / '.join(routes[stage]))
         answer = confirm_changes(len(STAGES))
         if answer == 'v':
-            verify_routes(lib, routes, list(STAGES))
+            verify_routes(lib, routes, list(STAGES), saving=True)
             save_routes(lib, routes)
             return
         if answer != 'e':

@@ -104,7 +104,7 @@ def pages(lib,args,full=False):
     raise ValueError('LinkedIn 需要 --csv，欄位為 url、author、date、text。')
 
 def sync(lib,args):
-    if not lib.has_preferences() and not args.yes:
+    if not lib.has_preferences() and not args.skip_calibrate:
         while True:
             choice = input('尚無個人分類偏好。輸入 y 使用預設分類，或 c 開始校準，q 離開：').strip().lower()
             if choice in ('yes', 'y'):
@@ -153,7 +153,7 @@ def sync(lib,args):
     if not groups(lib):
         print('目前沒有可產生預覽的來源。')
         return
-    make_preview(lib)
+    make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
     print('更新預覽：',export_preview(lib))
 
 def approve(lib,vault):
@@ -222,6 +222,7 @@ def main():
     model_setup.add_argument('--route', nargs=4, action='append', metavar=('STAGE','CLI','MODEL','EFFORT'),
                              help='指定階段路線，可重複使用，須搭配 --verify')
     setup.add_argument('--verify', action='store_true', help='以固定合成資料呼叫服務驗證選定路線（可能消耗 tokens）')
+    setup.add_argument('--verbose', action='store_true', help='驗證時另外顯示 input digest、時間戳與完整 usage')
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
         p.add_argument('--csv',type=Path,help='匯入 CSV，省略時從平台擷取')
@@ -232,7 +233,8 @@ def main():
             p.add_argument('--review',action='store_true',help='重新開啟已分類的校準樣本，不抓取也不呼叫模型')
         if cmd=='sync':
             p.add_argument('--full',action='store_true')
-            p.add_argument('--yes',action='store_true',help='同意在未校準時直接同步')
+            p.add_argument('--skip-calibrate','--yes',dest='skip_calibrate',action='store_true',help='尚未校準也直接同步，使用預設分類')
+            p.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
             p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
@@ -245,9 +247,13 @@ def main():
     usage.add_argument('--stage', choices=STAGES, help='比較指定階段的模型與推理強度')
     usage.add_argument('--details', action='store_true', help='列出篩選後的個別呼叫與快取命中')
     commands.add_parser('review',help='人工審閱，不呼叫模型').add_argument('--restart',action='store_true',help='重開所有正式來源的審閱')
-    commands.add_parser('revise',help='依變更重寫並評分').add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
+    revise=commands.add_parser('revise',help='依變更重寫並評分')
+    revise.add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
+    revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
     args=parser.parse_args()
+    if '--yes' in sys.argv:
+        print('--yes 已改名為 --skip-calibrate。', file=sys.stderr)
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
         parser.print_help()
@@ -336,7 +342,7 @@ def main():
                     export_preview(lib)
         elif args.command=='revise':
             lib.classify()
-            make_preview(lib,args.failed)
+            make_preview(lib,args.failed,args.allow_redraft)
             print('預覽已就緒：',export_preview(lib))
         elif args.command=='feedback':
             rows=lib.rows()
@@ -360,7 +366,7 @@ def main():
 def entry():
     """Console entry point for both `spw` and `python3 cli.py`: report errors without a traceback."""
     try: main()
-    except EOFError: sys.exit('需要互動輸入；無人值守同步可使用 sync --yes。')
+    except EOFError: sys.exit('需要互動輸入；尚未校準也要同步時可使用 sync --skip-calibrate。')
     except (RuntimeError,ValueError,OSError) as exc: sys.exit(str(exc))
 
 if __name__=='__main__':

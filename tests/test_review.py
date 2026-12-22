@@ -86,7 +86,7 @@ class LimitTests(unittest.TestCase):
         self.addCleanup(self.lib.db.close)
 
     def run_sync(self, limit):
-        args = SimpleNamespace(platform='threads', account='p', full=False, yes=True, csv=None, limit=limit)
+        args = SimpleNamespace(platform='threads', account='p', full=False, skip_calibrate=True, allow_redraft=False, csv=None, limit=limit)
         batch = [dict(source(n), id=f'threads:p:{n}', text=f'內容{n}') for n in range(5)]
         with patch.object(cli, 'pages', return_value=iter([(batch, 'visible-bottom')])), \
                 patch.object(self.lib, 'classify'), patch('builtins.print'):

@@ -31,7 +31,7 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 | `python3 cli.py setup --models` | 用選單選擇階段、工具、模型和 effort：↑↓（或 j/k）移動，Enter 確認，q 或 Esc 返回（在階段選單則離開）。模型選單也可以自行輸入 ID。選完後按「檢查變更」，再選「驗證並儲存」、「重選」或「取消」。輸入或輸出不是終端機，或 `TERM=dumb` 時，改用文字輸入。 |
 | `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | 驗證並儲存評分模型與推理強度。同一條指令可以重複使用 `--route`，一次變更多個階段。 |
 | `python3 cli.py setup --route classify claude claude-sonnet-5-5 default --route learn claude claude-sonnet-5-5 medium --route inspire claude claude-sonnet-5-5 medium --route synthesize claude claude-sonnet-5-5 medium --route grade claude claude-sonnet-5-5 medium --verify` | 五個階段全部改用 Claude。會發出五次實際請求，使用你的 Claude 方案或 API 額度，全部通過才儲存，之後此工作區的指令都套用。模型請填完整 ID，`sonnet` 這類別名會驗證失敗。effort 可用 `default`、`low`、`medium`、`high`、`xhigh`、`max`。 |
-| `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段。 |
+| `python3 cli.py setup --verify` | 換帳號或更新 CLI 後，重新驗證目前五個階段，不會儲存任何變更。加 `--verbose` 可看 input digest、時間戳與完整 usage。 |
 | `python3 cli.py --workspace ~/test-workspace setup --verify` | 僅本次查驗另一個工作區。 |
 
 可選階段為 `classify`、`learn`、`inspire`、`synthesize`、`grade`。`default` 使用工具的預設推理強度。互動選單會顯示模型及 effort 建議，也可直接輸入模型 ID。只想改強度時，沿用原本工具與模型即可。
@@ -46,7 +46,7 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 三個 CLI 只安裝其中一個時，游標預設停在對應的組合。Free Beta 使用較低成本的模型，並由不同服務商的模型評分。組合內容在 [presets.json](presets.json)。驗證通過只代表模型能呼叫、輸出格式正確，不代表筆記品質較好。
 
-每個選定階段會用已登入的 CLI 實際呼叫一次模型，可能消耗 tokens。每次都讀取同一份[固定合成樣本](evals/setup-v1.json)，評分階段固定收到同一篇英文草稿。比較時請核對包含階段指令的 `input_digest`，並查看分項評分及可取得的 token 用量。同一份草稿仍可能得到不同評分。診斷紀錄存於工作區 audit，與正式用量分開。全部通過後才會儲存工作區路線；若帳號無權使用某模型，原設定會保留，可改選模型後再驗證。單純設定工作區、筆記庫或語言可以離線進行。
+每個選定階段會用已登入的 CLI 送出一次實際請求，內容是內建的[合成範例](evals/setup-v1.json)，不含你的收藏。畫面每個階段一行，顯示花費秒數、輸入與輸出 tokens，評分階段另外顯示範例草稿的分數（滿分 100）。失敗的階段會說明原因並附上修正指令，最後一行說明幾個通過、設定有沒有變更。全部通過才會儲存路線。通過只代表模型能呼叫、回應格式正確，不代表筆記品質較好。每次驗證也會記錄在工作區 audit。單純設定工作區、筆記庫或語言可以離線進行。
 
 ### 2. 校準分類偏好（可略過）
 
@@ -82,7 +82,7 @@ X 的 `USER_ID` 是數字識別碼。線上擷取時會出現在 API 路徑，�
 
 ### 3. 同步收藏並產生草稿
 
-無個人偏好時，sync 會詢問：`y` 直接同步、c 開始校準、q 離開。選校準後，完成時再執行 sync。無人值守時可用 python3 cli.py sync --yes 明確同意。後續同步沿用平台及帳號上次成功的進度。
+無個人偏好時，sync 會詢問：`y` 直接同步、c 開始校準、q 離開。選校準後，完成時再執行 sync。不想被詢問、尚未校準也要同步時，使用 `python3 cli.py sync --skip-calibrate`（原 `--yes`）。後續同步沿用平台及帳號上次成功的進度。
 
 | 平台 | 完整指令 | 使用條件 |
 |---|---|---|
@@ -110,6 +110,7 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
 | `python3 cli.py feedback 3 "量測結果請附條件" --persistent` | 同主題之後每次重寫都套用 |
 | `python3 cli.py revise` | 依意見或資料變更重寫受影響的主題並評分 |
 | `python3 cli.py revise --failed` | 一併將未通過的評分意見送回寫稿模型 |
+| `python3 cli.py revise --allow-redraft` | 不詢問直接重新產生大量既有草稿。沒加這個旗標時，若超過五篇既有草稿需要重寫（例如換了模型或修改寫作規則），在終端機會先詢問，其他情況則停止並提示。`sync` 也接受這個旗標。 |
 | `python3 cli.py approve` | 將已確認且通過評分的筆記發布到已設定的筆記庫 |
 | `python3 cli.py approve --vault ~/Documents/MyVault` | 指定並保存本次發布的目的地 |
 | `python3 cli.py metrics` | 比較已確認的分類結果 |

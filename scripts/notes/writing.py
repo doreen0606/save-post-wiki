@@ -6,6 +6,7 @@ from collections import defaultdict
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import sys
 from scripts.storage.library import ROOT, RULES, Library, atomic, clean_name, digest, encode, passed
 
 
@@ -92,7 +93,24 @@ def render(topic,entries,sections,overview=None,language='zh-TW'):
     return '\n'.join(out)
 
 
-def make_preview(lib, repair=False):
+# Rewriting more existing drafts than this asks first: a model or instruction change redrafts every topic.
+REDRAFT_CONFIRM_THRESHOLD = 5
+# Each topic needs at least one writer, one synthesis and one grading request.
+REQUESTS_PER_TOPIC = 3
+
+
+def confirm_redraft(count, allow, command):
+    """Ask before regenerating many existing drafts; without a terminal require --allow-redraft."""
+    if count <= REDRAFT_CONFIRM_THRESHOLD or allow:
+        return
+    message = f'{count} 個已有草稿的主題需要重新產生與評分（至少 {count * REQUESTS_PER_TOPIC} 次模型請求）。'
+    if not sys.stdin.isatty():
+        raise ValueError(message + f'確認後請執行：spw {command} --allow-redraft')
+    if input(message + '繼續？[y/N]：').strip().lower() not in ('y', 'yes'):
+        raise ValueError('已取消，草稿未變更。')
+
+
+def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
     topics=groups(lib)
     if not topics: raise ValueError('No classified material.')
     prior=lib.get('preview',{})
@@ -103,6 +121,9 @@ def make_preview(lib, repair=False):
     language=lib.get('language','zh-TW')
     signatures={t:digest([es,versions,language,user_feedback.get(t,[])]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
+    requested = feedback.keys() | {t for t in selected if temporary.get(t, [])}
+    redrafts = [t for t in selected if t in prior.get('drafts', {}) and t not in requested]
+    confirm_redraft(len(redrafts), allow_redraft, command)
     with lib.db:
         for topic in topics.keys() - selected.keys():
             lib.audit('preview_reuse', dict(lib.trace, topic=topic, version=prior.get('versions', {}).get(topic)))

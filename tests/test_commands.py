@@ -93,7 +93,7 @@ class CommandFlowTests(unittest.TestCase):
             self.run_cli('approve')
             self.assertIn('## 摘要與最佳建議',note.read_text())
 
-    def test_sync_yes_bypasses_prompt_and_calibration(self):
+    def test_skip_calibrate_bypasses_prompt_and_calibration(self):
         with patch('builtins.input', side_effect=AssertionError), patch('cli.pages',return_value=iter([([], 'complete')])):
-            self.run_cli('sync','--yes')
+            self.run_cli('sync','--skip-calibrate')
         self.assertFalse(self.lib.has_preferences())
