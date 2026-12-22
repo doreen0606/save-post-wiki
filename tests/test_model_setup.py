@@ -32,13 +32,13 @@ class SetupRoutesTests(unittest.TestCase):
         self.addCleanup(self.generate.stop)
         self.model.return_value = ([self.grade], {'usage': {}, 'reported_model': None})
 
-    def run_setup(self, *args):
-        with patch.object(sys, 'argv', ['cli.py', '--workspace', str(self.workspace), 'setup', *args]):
+    def run_models(self, *args):
+        with patch.object(sys, 'argv', ['cli.py', '--workspace', str(self.workspace), 'models', *args]):
             cli.main()
 
     def test_fixed_inputs_effort_and_reopen(self):
         for effort in ('low', 'high'):
-            self.run_setup('--route', 'grade', 'codex', 'test-model', effort, '--verify')
+            self.run_models('set', 'grade', 'codex', 'test-model', effort)
         first, second = self.model.call_args_list
         self.assertEqual(first.args[1], second.args[1])
         lib = Library(self.workspace)
@@ -52,33 +52,32 @@ class SetupRoutesTests(unittest.TestCase):
         self.assertFalse((self.root/'config').exists())
 
     def test_failure_preserves_batch_and_successful_prior_route(self):
-        self.run_setup('--route', 'grade', 'codex', 'available', 'low', '--verify')
+        self.run_models('set', 'grade', 'codex', 'available', 'low')
         old = self.path.read_bytes()
-        self.model.side_effect = [self.model.return_value, ProviderFailure('Access denied', {})]
+        self.model.side_effect = [ProviderFailure('Access denied', {})]
         with self.assertRaises(ValueError):
-            self.run_setup('--route','grade','codex','available','high',
-                           '--route','write','codex','private','medium','--verify')
+            self.run_models('set', 'write', 'codex', 'private', 'medium')
         self.assertEqual(self.path.read_bytes(), old)
 
     def test_cancel_and_interactive_save(self):
         for choice in ['q', 'v']:
             with patch('builtins.input', side_effect=['grade','codex','test-model','low','',choice]):
-                self.run_setup('--models')
+                self.run_models()
             self.assertEqual(self.path.exists(), choice == 'v')
         self.model.assert_called_once()
 
     def test_errors(self):
-        args = ('--route', 'grade', 'codex', 'test-model', 'medium', '--verify')
+        args = ('set', 'grade', 'codex', 'test-model', 'medium')
         with patch.object(setup.shutil, 'which', return_value=None), self.assertRaises(ValueError):
-            self.run_setup(*args)
+            self.run_models(*args)
         for invalid in [([], {}), ([dict(self.grade, scores=[99]*5)], {}),
                         ([self.grade], {'reported_model':'unexpected'})]:
             self.model.return_value = invalid
             with self.assertRaises(ValueError):
-                self.run_setup(*args)
+                self.run_models(*args)
         self.model.side_effect = subprocess.TimeoutExpired([], 1)
         with self.assertRaises(ValueError):
-            self.run_setup(*args)
+            self.run_models(*args)
         with self.assertRaises(ValueError):
-            self.run_setup('--route', 'grade','agy','gemini','invalid','--verify')
+            self.run_models('set', 'grade', 'agy', 'gemini', 'invalid')
         self.assertFalse(self.path.exists())

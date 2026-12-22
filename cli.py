@@ -218,12 +218,6 @@ def main():
     setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar='PATH',help='設為後續指令的預設工作區')
     setup.add_argument('--vault',type=Path)
     setup.add_argument('--language',choices=['zh-TW','en'],help='筆記輸出語言（預設 zh-TW）')
-    # Former model options, kept working with a rename notice; see `models`.
-    model_setup = setup.add_mutually_exclusive_group()
-    model_setup.add_argument('--models', action='store_true', help=argparse.SUPPRESS)
-    model_setup.add_argument('--route', nargs=4, action='append', help=argparse.SUPPRESS)
-    setup.add_argument('--verify', action='store_true', help=argparse.SUPPRESS)
-    setup.add_argument('--verbose', action='store_true', help=argparse.SUPPRESS)
     add_models_parser(commands)
     for cmd in ['calibrate','sync']:
         p=commands.add_parser(cmd,help='人工校準分類偏好' if cmd=='calibrate' else '擷取正式收藏並更新預覽')
@@ -235,12 +229,12 @@ def main():
             p.add_argument('--review',action='store_true',help='重新開啟已分類的校準樣本，不抓取也不呼叫模型')
         if cmd=='sync':
             p.add_argument('--full',action='store_true')
-            p.add_argument('--skip-calibrate','--yes',dest='skip_calibrate',action='store_true',help='尚未校準也直接同步，使用預設分類')
+            p.add_argument('--skip-calibrate',dest='skip_calibrate',action='store_true',help='尚未校準也直接同步，使用預設分類')
             p.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
             p.add_argument('--limit',type=positive,metavar='N',help='本次最多處理 N 筆新收藏')
     p=commands.add_parser('feedback',help='儲存主題改稿意見'); p.add_argument('number',type=int); p.add_argument('comment'); p.add_argument('--persistent',action='store_true',help='在後續重寫時持續使用')
     p=commands.add_parser('decide',help='確認或修改單筆分類'); p.add_argument('number',type=int); p.add_argument('--topic')
-    p.add_argument('--intent',choices=INTENTS); p.add_argument('--index',help=argparse.SUPPRESS); p.add_argument('--anchor'); p.add_argument('--rule')
+    p.add_argument('--intent',choices=INTENTS); p.add_argument('--anchor'); p.add_argument('--rule')
     commands.add_parser('metrics')
     usage = commands.add_parser('usage', help='查看已記錄的模型用量與快取命中率')
     window = usage.add_mutually_exclusive_group()
@@ -254,8 +248,6 @@ def main():
     revise.add_argument('--allow-redraft',action='store_true',help='允許重新產生大量既有草稿，不再詢問')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
     args=parser.parse_args()
-    if '--yes' in sys.argv:
-        print('--yes 已改名為 --skip-calibrate。', file=sys.stderr)
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
         parser.print_help()
@@ -270,15 +262,7 @@ def main():
             parser.error('--days must be a positive integer')
         print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details, args.last_run))
         return
-    route_setup = args.command == 'setup' and (args.models or args.route or args.verify)
-    if route_setup:
-        renamed = 'spw models' if args.models else 'spw models set' if args.route else 'spw models test'
-        print(f'setup 的模型選項已移到 models 指令，請改用：{renamed}', file=sys.stderr)
-    if route_setup and args.route and not args.verify:
-        parser.error('--route requires --verify')
-    if route_setup and args.models and args.verify:
-        parser.error('--models asks for verification interactively; use --route with --verify for scripts')
-    interactive_setup = not route_setup and args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
+    interactive_setup = args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
     if interactive_setup:
         workspace = Path(input(f'預設工作區 [{default}]：').strip() or default)
     enable_progress()
@@ -291,14 +275,8 @@ def main():
             raise RuntimeError(f'這個工作區正在被另一個 {parser.prog} 指令使用，請等它結束後再試。') from None
         scope.enter_context(workflow(lib, args.command))
         if args.command=='setup':
-            if route_setup:
-                from scripts.models.setup import configure
-                if not configure(lib, args):
-                    return
-                if not (default_workspace or args.vault or args.language):
-                    return
             # Read before saving: only a workspace that has never been set up is asked about models.
-            new_workspace = not route_setup and not (lib.path/'routes.json').exists() \
+            new_workspace = not (lib.path/'routes.json').exists() \
                 and lib.get('vault') is None and lib.get('language') is None
             vault = args.vault
             if interactive_setup:
@@ -338,8 +316,6 @@ def main():
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
                 raise ValueError('請從驗收頁選擇已有分類的來源編號。')
-            if args.index:
-                print('索引已移除，--index 會被忽略。', file=sys.stderr)
             lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.anchor,args.rule)
             if lib.get('preview') and lib.get('preview',{}).get('fingerprint')==fingerprint(lib): export_preview(lib)
             else: print('分類已更新。完成修改後使用 revise 重新產生預覽。')

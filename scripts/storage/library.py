@@ -2,7 +2,6 @@ import hashlib
 import json
 import re
 import sqlite3
-import sys
 import time
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate, stage_instructions
-from scripts.models.presets import default_routes
+from scripts.models.presets import load_routes
 
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True)
@@ -60,24 +59,6 @@ def check_classification(items, pending, decided):
     return checked
 
 
-def migrate_routes(routes):
-    """Return routes with the former learn and inspire stages merged into write; learn's route wins."""
-    if 'write' in routes or 'learn' not in routes:
-        return dict(routes)
-    merged = {stage: route for stage, route in routes.items() if stage not in ('learn', 'inspire')}
-    merged['write'] = routes['learn']
-    merged.setdefault('synthesize', routes['learn'])
-    if routes.get('inspire', routes['learn']) != routes['learn'] and not _warned:
-        _warned.append(True)
-        print('寫筆記已合併為單一階段 write，改用原 learn 的模型：' + ' · '.join(routes['learn']) +
-              '。原 inspire 的 ' + ' · '.join(routes['inspire']) + ' 不再使用；可用 spw models 調整。', file=sys.stderr)
-    return merged
-
-
-# Warn about a dropped inspire route once per process: each topic worker opens its own Library.
-_warned = []
-
-
 class Library:
     def __init__(self, path):
         self.trace = {}
@@ -92,8 +73,7 @@ class Library:
         CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, kind TEXT, data TEXT);
         """)
         self.db.execute("PRAGMA busy_timeout=30000")
-        saved = self.path/'routes.json'
-        self.routes = migrate_routes(json.loads(saved.read_text()) if saved.is_file() else default_routes())
+        self.routes = load_routes(self.path/'routes.json')
 
     def get(self,k,default=None):
         r=self.db.execute('select value from settings where key=?',(k,)).fetchone()

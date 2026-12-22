@@ -1,3 +1,4 @@
+import json
 import contextlib
 import io
 import tempfile
@@ -8,7 +9,8 @@ from unittest.mock import patch
 from scripts.models.providers import stage_instructions
 from scripts.notes.writing import draft_sections
 from scripts.storage import library
-from scripts.storage.library import Library, migrate_routes
+from scripts.storage.library import Library
+from scripts.models.presets import default_routes
 
 
 def material(anchor, intent):
@@ -38,37 +40,19 @@ class WriteInstructionTests(unittest.TestCase):
         self.assertNotIn('## Intent', stage_instructions('grade'))
 
 
-class MigrateRoutesTests(unittest.TestCase):
-    def setUp(self):
-        library._warned.clear()
+class SavedRoutesTests(unittest.TestCase):
+    def test_routes_for_other_stages_are_rejected_with_a_way_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'routes.json').write_text(json.dumps({'classify': ['c', 'm', 'e'], 'learn': ['c', 'm', 'e']}))
+            with self.assertRaises(ValueError) as caught:
+                Library(Path(folder))
+        self.assertIn('刪除這個檔案會改用預設的 Free Beta 組合', str(caught.exception))
 
-    def migrate(self, routes):
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            merged = migrate_routes(routes)
-        return merged, err.getvalue()
-
-    def test_learn_becomes_write_and_inspire_is_dropped(self):
-        old = {'classify': ['c', 'm', 'e'], 'learn': ['codex', 'sol', 'default'],
-               'inspire': ['agy', 'gemini', 'medium'], 'grade': ['g', 'm', 'e']}
-        merged, warning = self.migrate(old)
-        self.assertEqual(merged, {'classify': ['c', 'm', 'e'], 'grade': ['g', 'm', 'e'],
-                                  'write': ['codex', 'sol', 'default'], 'synthesize': ['codex', 'sol', 'default']})
-        self.assertIn('原 inspire 的 agy · gemini · medium 不再使用', warning)
-        self.assertIn('inspire', old)
-
-    def test_same_routes_merge_silently_and_warn_once(self):
-        _, warning = self.migrate({'learn': ['a', 'b', 'c'], 'inspire': ['a', 'b', 'c']})
-        self.assertEqual(warning, '')
-        self.migrate({'learn': ['a', 'b', 'c'], 'inspire': ['x', 'y', 'z']})
-        _, again = self.migrate({'learn': ['a', 'b', 'c'], 'inspire': ['x', 'y', 'z']})
-        self.assertEqual(again, '')
-
-    def test_current_routes_are_returned_as_a_copy(self):
-        current = {'write': ['a', 'b', 'c']}
-        merged, _ = self.migrate(current)
-        self.assertEqual(merged, current)
-        self.assertIsNot(merged, current)
+    def test_a_missing_file_uses_the_default_combination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lib = Library(Path(folder))
+            self.addCleanup(lib.db.close)
+            self.assertEqual(lib.routes, default_routes())
 
 
 class DraftSectionsTests(unittest.TestCase):

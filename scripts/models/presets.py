@@ -63,3 +63,17 @@ def requirement(routes, presets=None):
     missing = [cli for cli in clis if not shutil.which(cli)]
     note = f'；未安裝：{"、".join(missing)}' if missing else ''
     return f'模型：{describe(routes, presets)}（需要 {"、".join(clis)}{note}）。更換請執行 spw models。'
+
+
+def load_routes(path):
+    """The workspace's saved routes, or the default combination; a file for other stages is rejected."""
+    if not path.is_file():
+        return default_routes()
+    from scripts.models.usage import STAGES
+    routes = json.loads(path.read_text())
+    valid = (isinstance(routes, dict) and set(routes) == set(STAGES)
+             and all(isinstance(r, list) and len(r) == 3 and all(isinstance(v, str) for v in r) for r in routes.values()))
+    if not valid:
+        raise ValueError(f'{path} 的階段與目前版本不符（需要 {"、".join(STAGES)}）。'
+                         '刪除這個檔案會改用預設的 Free Beta 組合，之後可用 spw models 重新選擇。')
+    return routes

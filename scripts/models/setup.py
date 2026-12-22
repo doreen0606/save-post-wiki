@@ -13,8 +13,8 @@ from scripts.notes.intents import INTENTS
 from scripts.models.providers import ProviderFailure, ROOT, generate, stage_instructions
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
-from scripts.storage.library import atomic, digest, migrate_routes
-from scripts.models.presets import default_routes, describe, load_presets
+from scripts.storage.library import atomic, digest
+from scripts.models.presets import default_routes, describe, load_presets, load_routes
 
 FIXTURE = ROOT / 'evals/setup-v1.json'
 EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),
@@ -278,8 +278,7 @@ def edit_routes(routes):
 def configure(lib, args):
     # Read the active file under the workspace lock.
     path = lib.path / 'routes.json'
-    routes = json.loads(path.read_text()) if path.exists() else default_routes()
-    routes = migrate_routes(routes)
+    routes = load_routes(path)
     original = routes.copy()
     if args.models:
         while True:

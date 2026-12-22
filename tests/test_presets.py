@@ -29,8 +29,8 @@ class PresetTests(unittest.TestCase):
             mock.start()
         self.verify = setup.verify
 
-    def run_setup(self, answers, *args):
-        argv = ['cli.py', '--workspace', str(self.workspace), 'setup', *args]
+    def run_setup(self, answers, *args, command='setup'):
+        argv = ['cli.py', '--workspace', str(self.workspace), command, *args]
         with patch.object(sys, 'argv', argv), \
                 patch.object(setup.menu, 'select', side_effect=answers) as select:
             cli.main()
@@ -81,7 +81,7 @@ class PresetTests(unittest.TestCase):
 
     def test_apply_preset_from_models_menu_then_adjust(self):
         self.run_setup([setup.PRESET, 'beta', 'grade', 'claude', 'claude-sonnet-5-5', 'low',
-                        setup.DONE, 'v'], '--models')
+                        setup.DONE, 'v'], command='models')
         expected = dict(setup.load_presets()['beta']['routes'], grade=['claude', 'claude-sonnet-5-5', 'low'])
         self.assertEqual(self.saved(), expected)
         self.assertEqual(self.verify.call_count, len(setup.STAGES))

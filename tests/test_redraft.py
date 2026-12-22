@@ -61,26 +61,7 @@ class RedraftFlagTests(unittest.TestCase):
         preview, _ = self.run_cli('revise', '--allow-redraft')
         self.assertEqual(preview.call_args.args[1:], (False, True))
 
-    def test_yes_still_skips_calibration_with_a_rename_notice(self):
-        with patch.object(sys, 'argv', ['cli.py', '--workspace', str(self.workspace), 'sync', '--yes']), \
-                patch('cli.sync') as sync, contextlib.redirect_stderr(io.StringIO()) as err:
-            cli.main()
-        self.assertTrue(sync.call_args.args[1].skip_calibrate)
-        self.assertIn('--yes 已改名為 --skip-calibrate', err.getvalue())
-
 
 if __name__ == '__main__':
     unittest.main()
 
-
-class IndexRemovedTests(unittest.TestCase):
-    def test_decide_index_is_ignored_with_a_notice(self):
-        with tempfile.TemporaryDirectory() as folder:
-            argv = ['cli.py', '--workspace', str(Path(folder) / 'ws'), 'decide', '1', '--index', 'X']
-            err = io.StringIO()
-            with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(err), \
-                    patch('cli.Library.rows', return_value=[({'id': 'a'}, {'topic': 'T'}, 0)]), \
-                    patch('cli.Library.decide') as decide, patch('cli.fingerprint'), patch('cli.export_preview'):
-                cli.main()
-        self.assertIn('索引已移除，--index 會被忽略。', err.getvalue())
-        self.assertEqual(decide.call_args.args, ('a', None, None, None, None))

@@ -249,13 +249,6 @@ def export_preview(lib):
             archive=lib.path/'review-history'/h/name
             archive.parent.mkdir(parents=True,exist_ok=True)
             stale.replace(archive)
-    for legacy_name in ('開始驗收.md','模型用量.md'):
-        legacy=folder/legacy_name
-        if legacy.is_file():
-            # Preserve edited legacy reports without leaving ambiguous Obsidian targets.
-            archive=lib.path/'review-history'/digest(legacy.read_text())/legacy_name
-            archive.parent.mkdir(parents=True,exist_ok=True)
-            legacy.replace(archive)
     for name,data in files.items(): atomic(folder/name,data)
     with lib.db: lib.put('review_files',{k:digest(v) for k,v in files.items()})
     return folder/'Evidence'/'開始驗收.md'

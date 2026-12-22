@@ -77,11 +77,6 @@ class ModelsCommandTests(unittest.TestCase):
             self.run_cli('models')
         pick.assert_called_once()
 
-    def test_former_setup_options_still_work_with_a_notice(self):
-        _, err = self.run_cli('setup', '--verify')
-        self.assertIn('請改用：spw models test', err)
-        self.assertEqual(len(self.stages_verified()), len(setup.STAGES))
-
 
 if __name__ == '__main__':
     unittest.main()
