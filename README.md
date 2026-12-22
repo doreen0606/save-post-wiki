@@ -50,7 +50,7 @@ Shows up to ten of your saved Threads posts with the purpose, note title and rea
 
     spw sync
 
-A Chromium window opens. Sign in to Threads if asked and check that your saved posts are showing. SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`. It ends with how many drafts passed grading and what to run next.
+A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`. It ends with how many drafts passed grading and what to run next.
 
 ### 5. Review
 

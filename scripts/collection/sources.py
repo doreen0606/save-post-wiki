@@ -72,6 +72,35 @@ def open_browser(pw, profile):
         raise
 
 
+SAVED_URL = 'https://www.threads.com/saved'
+CARD_SELECTOR = '[data-pressable-container]'
+CARD_WAIT_MS = 15000
+
+
+def on_saved_page(page):
+    url = urlsplit(page.url)
+    return url.hostname in ('www.threads.com', 'threads.com') and url.path.rstrip('/') == '/saved'
+
+
+def wait_for_saved_page(page, ask=input):
+    """Wait until the reader is signed in and the saved page is open; sign-in usually lands elsewhere."""
+    prompt = '? 請在專用瀏覽器登入 Threads，完成後按 Enter（輸入 q 離開）：'
+    while True:
+        if ask(prompt).strip().lower() == 'q':
+            raise ValueError('已取消同步，沒有讀取任何收藏。')
+        if not on_saved_page(page):
+            progress.info('→ 前往 Threads 收藏頁')
+            page.goto(SAVED_URL, wait_until='domcontentloaded')
+        if not on_saved_page(page):
+            prompt = '? 還沒進到收藏頁，看起來尚未登入。請在瀏覽器登入後按 Enter（輸入 q 離開）：'
+            continue
+        try:
+            page.wait_for_selector(CARD_SELECTOR, timeout=CARD_WAIT_MS)
+        except Exception:
+            pass  # An empty collection has no cards; the reader loop reports it.
+        return
+
+
 def threads_pages(profile, account, known=(), limit=None):
     import re
     from playwright.sync_api import sync_playwright
@@ -80,15 +109,12 @@ def threads_pages(profile, account, known=(), limit=None):
         ctx=open_browser(pw,profile)
         try:
             page=ctx.pages[0] if ctx.pages else ctx.new_page()
-            page.goto('https://www.threads.com/saved',wait_until='domcontentloaded')
-            print('? 等待操作：請在專用瀏覽器確認登入的帳戶及收藏頁，完成後按 Enter。', flush=True)
-            input()
-            if urlsplit(page.url).hostname not in ('www.threads.com','threads.com') or urlsplit(page.url).path.rstrip('/')!='/saved':
-                raise ValueError('Open the saved page first.')
+            page.goto(SAVED_URL,wait_until='domcontentloaded')
+            wait_for_saved_page(page)
             seen=set(); stable=0; fetched=0
             for _ in range(12000):
                 cards=page.evaluate(CARD_JS)
-                if not cards: raise ValueError('No cards detected. Check login, empty collection, or page layout.')
+                if not cards: raise ValueError('收藏頁上找不到任何貼文。請確認登入的帳戶有收藏，或 Threads 的版面是否改變。')
                 rows=[]
                 for c in cards:
                     native=c['native']
