@@ -94,7 +94,7 @@ For each topic, with at most two topics in parallel and one SQLite connection pe
 | `synthesize` | [write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | agy · gemini-helium-high · default | One overview for the topic |
 | `grade` | [evals/rubric.md](evals/rubric.md) | claude · claude-sonnet-5-5 · medium | Five integer scores within their maxima, a boolean `fatal`, evidence and issue |
 
-`stage_instructions(role, payload)` in `scripts/models/providers.py` is the only place instruction text is assembled. For `write` it appends the intent files for the intents in the payload, or all four when there is no payload (used for draft signatures).
+`stage_instructions(role, payload)` in `scripts/models/providers.py` is the only place instruction text is assembled. Each instruction file starts with a `> **Pipeline:**` line naming the stage that reads it and the function that validates its output; that line is removed before sending, so it never changes prompts, cache keys or draft signatures. For `write` it appends the intent files for the intents in the payload, or all four when there is no payload (used for draft signatures).
 
 ### Providers
 
@@ -166,7 +166,7 @@ Token totals sum the input and output counts that providers report; Claude's cac
 
     python3 -m unittest discover -s tests
 
-The suite runs offline with model calls mocked. `tests/test_browser.py` needs Playwright and Chromium and skips otherwise. Coverage includes Threads card parsing and reply ordering, X pagination, source revisions and checkpoints, classification validation, the writing pipeline end to end, approval gates and conflict handling, usage reports, route verification output and the `models` command.
+The suite runs offline with model calls mocked. `tests/test_docs.py` parses every `spw` example in the READMEs and this file with the real CLI parser, checks relative links, and requires a pipeline line in each instruction file. `tests/test_browser.py` needs Playwright and Chromium and skips otherwise. Coverage includes Threads card parsing and reply ordering, X pagination, source revisions and checkpoints, classification validation, the writing pipeline end to end, approval gates and conflict handling, usage reports, route verification output and the `models` command.
 
 Live checks consume provider quota and are kept separate:
 

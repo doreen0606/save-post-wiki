@@ -1,3 +1,5 @@
+> **Pipeline:** read by the `synthesize` stage. `make_preview()` in `scripts/notes/writing.py` reads `overview` and `display_title` from the single returned item.
+
 Write the opening recommendation for a reader deciding how to apply the topic. Return one object inside items with the supplied topic title unchanged and overview as a Markdown string in output_language (zh-TW or en), and display_title as the topic title in that language.
 
 Lead with the decision. Connect complementary mechanisms across the supplied sections, explain the benefit and identify the condition under which a simpler or different approach works. Attribute source observations and label proposed designs as recommendations. For a short inspiration case, one concrete design or retrieval principle may be enough.

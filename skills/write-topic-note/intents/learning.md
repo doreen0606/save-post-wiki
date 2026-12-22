@@ -1,3 +1,5 @@
+> **Pipeline:** appended to the `write` instructions when a section's intent is 學習 (`TEMPLATES` in `scripts/notes/intents.py`). Output is validated by `validate_sections()` in `scripts/notes/writing.py`.
+
 ## Intent 學習 (learning)
 
 The reader will check this method, practice or argued viewpoint, then adopt it.

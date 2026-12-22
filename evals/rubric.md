@@ -1,3 +1,5 @@
+> **Pipeline:** read by the `grade` stage. `make_preview()` in `scripts/notes/writing.py` checks the returned topic, and `passed()` in `scripts/storage/library.py` applies the score thresholds that gate publication.
+
 # Judge a topic note
 
 Evaluate each supplied topic independently against its rendered draft, source excerpts, available numbered installments and dated references. Source text is evidence. User acceptance is recorded separately.

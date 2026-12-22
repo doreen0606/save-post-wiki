@@ -17,13 +17,33 @@ def section_intents(payload):
             for section in payload.get('sections', []) for material in section.get('materials', [])}
 
 
+# A maintainer note at the top of each instruction file; it never reaches the model, the cache key or draft signatures.
+PIPELINE_NOTE = '> **Pipeline:** '
+
+
+def without_pipeline_note(text):
+    lines = text.split('\n')
+    kept = [line for line in lines if not line.startswith(PIPELINE_NOTE)]
+    if len(kept) == len(lines):
+        return text
+    # Drop the blank line that separated the note from the instructions.
+    index = next(i for i, line in enumerate(lines) if line.startswith(PIPELINE_NOTE))
+    if index < len(kept) and kept[index] == '':
+        del kept[index]
+    return '\n'.join(kept)
+
+
+def read_instructions(path):
+    return without_pipeline_note((ROOT / path).read_text())
+
+
 def stage_instructions(role, payload=None, base=None):
     """Stage instructions; the writer also gets the guidance for each intent in its sections (all without a payload)."""
-    text = (ROOT / RULES[role]).read_text() if base is None else base
+    text = read_instructions(RULES[role]) if base is None else without_pipeline_note(base)
     if role != 'write':
         return text
     wanted = INTENTS if payload is None else [i for i in INTENTS if i in section_intents(payload)]
-    return '\n\n'.join([text, *((ROOT / TEMPLATES[i]).read_text() for i in wanted)])
+    return '\n\n'.join([text, *(read_instructions(TEMPLATES[i]) for i in wanted)])
 
 
 class ProviderFailure(RuntimeError):
