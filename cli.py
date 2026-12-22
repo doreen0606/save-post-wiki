@@ -14,6 +14,7 @@ from scripts.models.usage import STAGES, workspace_report
 from scripts.notes.intents import INTENTS
 from scripts.progress import enable_progress, progress
 from scripts.models.commands import add_parser as add_models_parser, route_args
+from scripts.models.presets import require_clis, requirement
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
 from scripts.notes.writing import export_preview, fingerprint, groups, make_preview, render
@@ -319,11 +320,17 @@ def main():
                 from scripts.models.setup import offer_preset
                 if menu.interactive():
                     offer_preset(lib)
+                else:
+                    print(requirement(lib.routes))
         elif args.command=='models':
             from scripts.models.setup import configure, load_presets
             configure(lib, route_args(args, load_presets()))
-        elif args.command=='calibrate': calibrate(lib,args)
-        elif args.command=='sync': sync(lib,args)
+        elif args.command=='calibrate':
+            require_clis(lib.routes, ['classify'])
+            calibrate(lib,args)
+        elif args.command=='sync':
+            require_clis(lib.routes, list(STAGES))
+            sync(lib,args)
         elif args.command=='decide':
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
@@ -350,6 +357,7 @@ def main():
                 if preview and preview.get('fingerprint')==fingerprint(lib):
                     export_preview(lib)
         elif args.command=='revise':
+            require_clis(lib.routes, list(STAGES))
             lib.classify()
             make_preview(lib,args.failed,args.allow_redraft)
             print('預覽已就緒：',export_preview(lib))

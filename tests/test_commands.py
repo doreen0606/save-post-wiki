@@ -9,6 +9,8 @@ import cli
 from scripts.storage.library import Library
 
 
+# Model calls are mocked, so the provider CLIs need not be installed.
+@patch('cli.require_clis', lambda *args, **kwargs: None)
 class CommandFlowTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

@@ -85,9 +85,12 @@ def generate(role, payload, routes, instructions=None):
                 cmd += ['--effort', effort]
         else:
             raise ValueError('Unknown provider: ' + provider)
-        with model_wait(role, model, payload):
-            result = subprocess.run(cmd, cwd=tmp, input=prompt if provider in ('codex', 'claude') else None,
-                                    capture_output=True, text=True, timeout=420)
+        try:
+            with model_wait(role, model, payload):
+                result = subprocess.run(cmd, cwd=tmp, input=prompt if provider in ('codex', 'claude') else None,
+                                        capture_output=True, text=True, timeout=420)
+        except FileNotFoundError as exc:
+            raise ProviderFailure(f'Install the {provider} CLI and retry.', {}) from exc
         try:
             receipt=parse_receipt(provider,result.stdout)
         except ValueError:

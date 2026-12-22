@@ -37,6 +37,8 @@ class ConfirmRedraftTests(unittest.TestCase):
         self.assertEqual(str(stop.exception), '已取消，草稿未變更。')
 
 
+# Model calls are mocked, so the provider CLIs need not be installed.
+@patch('cli.require_clis', lambda *args, **kwargs: None)
 class RedraftFlagTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
