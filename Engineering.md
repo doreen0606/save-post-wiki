@@ -62,9 +62,9 @@ In the example, the panel becomes **靈感 / Agent monitoring**, anchored at its
 For each topic, with at most two topics in parallel and one SQLite connection per worker:
 
 1. **Write.** `draft_sections()` sends every section of the topic in one `write` request. The instructions are `skills/write-topic-note/SKILL.md` plus the guidance file for each intent present (`skills/write-topic-note/intents/*.md`). Reader feedback and, with `revise --failed`, the failed grade travel in the same request. `validate_sections()` requires each anchor exactly once with a heading, summary, feedback, points, tools and tags.
-2. **Synthesize.** One `synthesize` request turns the sections into the topic's opening recommendation and display title.
+2. **Synthesize.** One `synthesize` request turns the sections into the topic's opening recommendation and display title. `check_synthesis()` requires exactly one item with a nonempty overview.
 3. **Render.** `render()` writes the Markdown in Python: front matter, overview, sections, source links, coverage and dates.
-4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md).
+4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md). `check_grade()` requires the same topic, five integer scores within the rubric maxima, a boolean `fatal`, an issue and evidence.
 
 | Rubric dimension | Maximum | Pass requires |
 |---|---|---|

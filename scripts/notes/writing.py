@@ -45,6 +45,37 @@ def validate_sections(items, expected):
     return {i['anchor']:i for i in items}
 
 
+SCORE_MAXIMA = (35, 25, 20, 15, 5)
+
+
+def check_synthesis(items):
+    """One item with a nonempty Markdown overview and, when present, a string display title."""
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        raise ValueError('Synthesis must return exactly one item.')
+    item = items[0]
+    if not isinstance(item.get('overview'), str) or not item['overview'].strip():
+        raise ValueError('Synthesis overview must be nonempty text.')
+    if item.get('display_title') is not None and not isinstance(item['display_title'], str):
+        raise ValueError('Synthesis display_title must be text.')
+    return items
+
+
+def check_grade(items, topic):
+    """One item for this topic with five in-range integer scores, a boolean fatal flag, an issue and evidence."""
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        raise ValueError('Grader must return exactly one item.')
+    grade = items[0]
+    if grade.get('topic') != topic:
+        raise ValueError('Unexpected grade topic')
+    scores = grade.get('scores')
+    if not (isinstance(scores, list) and len(scores) == len(SCORE_MAXIMA)
+            and all(type(x) is int and 0 <= x <= top for x, top in zip(scores, SCORE_MAXIMA))):
+        raise ValueError('Grade scores must be five integers within the rubric maxima.')
+    if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str) or 'evidence' not in grade:
+        raise ValueError('Grade needs fatal, issue and evidence.')
+    return items
+
+
 def render(topic,entries,sections,overview=None,language='zh-TW'):
     en = language == 'en'
     labels = {
@@ -156,12 +187,12 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
             written={}
             note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
             written=draft_sections(child,{topic:materials},note_feedback)
-            item,=child.infer('synthesize',{'topic':topic,'sections':written})
+            item,=child.infer('synthesize',{'topic':topic,'sections':written},check_synthesis)
             overview=item['overview']
             title=item.get('display_title') or topic
             draft=render(title,materials,written,overview,language)
-            grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]})
-            if grade['topic']!=topic: raise ValueError('Unexpected grade topic')
+            grade,=child.infer('grade',{'topics':[{'topic':topic,'materials':materials,'draft':draft}]},
+                               lambda items: check_grade(items, topic))
             with child.db:
                 child.audit('draft_grade', dict(child.trace, draft_digest=digest(draft),
                             scores=grade['scores'], passed=passed(grade)))

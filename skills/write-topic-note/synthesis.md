@@ -1,4 +1,4 @@
-> **Pipeline:** read by the `synthesize` stage. `make_preview()` in `scripts/notes/writing.py` reads `overview` and `display_title` from the single returned item.
+> **Pipeline:** read by the `synthesize` stage. Output is validated by `check_synthesis()` in `scripts/notes/writing.py`; `make_preview()` then reads `overview` and `display_title` from the single returned item.
 
 Write the opening recommendation for a reader deciding how to apply the topic. Return one object inside items with the supplied topic title unchanged and overview as a Markdown string in output_language (zh-TW or en), and display_title as the topic title in that language.
 

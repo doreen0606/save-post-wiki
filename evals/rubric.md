@@ -1,4 +1,4 @@
-> **Pipeline:** read by the `grade` stage. `make_preview()` in `scripts/notes/writing.py` checks the returned topic, and `passed()` in `scripts/storage/library.py` applies the score thresholds that gate publication.
+> **Pipeline:** read by the `grade` stage. Output is validated by `check_grade()` in `scripts/notes/writing.py`, and `passed()` in `scripts/storage/library.py` applies the score thresholds that gate publication.
 
 # Judge a topic note
 
