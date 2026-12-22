@@ -153,7 +153,8 @@ A pass means the model is reachable and answers in the expected format, not that
 | `這個工作區正在被另一個 spw 指令使用` | Another `spw` command, perhaps in another terminal or a scheduled run, is using this workspace. Wait for it to finish and run the command again. |
 | `找不到這個版本 Playwright 需要的 Chromium` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
 | sync asks `y`, `c` or `q` | No preferences yet. `y` sorts with the defaults, `c` starts calibration, `q` quits. To skip the question, use `spw sync --skip-calibrate`. |
-| `人工編輯衝突，新稿已放入 conflicts` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and approve again; turn any edits you want to keep into `spw feedback` for the next rewrite. |
+| `這些筆記在筆記庫裡被手動改過，沒有覆蓋` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and run `spw approve` again; turn any edits you want to keep into `spw feedback` for the next rewrite. |
+| `寫筆記失敗（主題「…」）` or another stage name with `失敗` | A model request failed during `sync`, `revise` or `calibrate`. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). Collected posts and finished topics are kept: after `sync`, run `spw revise` to continue without collecting again; finished requests are reused, not sent again. |
 
 To switch an existing workspace to English notes, run `spw setup --language en`, then `spw revise`, and review the new drafts before approving.
 

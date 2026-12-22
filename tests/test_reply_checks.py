@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.models.errors import StageFailure
 from scripts.notes.writing import draft_sections
 from scripts.storage.library import Library
 
@@ -43,7 +44,7 @@ class ReplyCheckTests(unittest.TestCase):
     def test_changed_wording_is_rejected_and_not_cached(self):
         for bad in ('記錄活動，沒想到', '', '  \n', None):
             self.model.return_value = reply(bad)
-            with self.assertRaisesRegex(ValueError, 'evidence'):
+            with self.assertRaisesRegex(StageFailure, '分類失敗（1 則貼文）：模型的回應內容不符要求'):
                 self.lib.classify()
             self.assertEqual(self.cached(), 0)
         self.model.return_value = reply('站上舞台')
@@ -62,6 +63,8 @@ class ReplyCheckTests(unittest.TestCase):
     def test_invalid_writer_reply_is_not_cached(self):
         self.model.return_value = ([{'anchor': 'a'}], {'usage': {}})
         entry = {'source': {'id': 'a'}, 'classification': {'anchor': 'a', 'intent': '學習'}}
-        with self.assertRaises(ValueError):
+        with self.assertRaises(StageFailure) as caught:
             draft_sections(self.lib, {'T': [entry]})
         self.assertEqual(self.cached(), 0)
+        saved = Path(str(caught.exception).rsplit('：', 1)[1])
+        self.assertTrue(saved.is_file())

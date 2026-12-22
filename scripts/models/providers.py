@@ -47,9 +47,22 @@ def stage_instructions(role, payload=None, base=None):
 
 
 class ProviderFailure(RuntimeError):
-    def __init__(self, message, receipt):
+    def __init__(self, message, receipt, raw=None):
         super().__init__(message)
         self.receipt=receipt
+        # The model's text, kept so a failed reply can be inspected.
+        self.raw=raw
+
+
+def reply_items(raw):
+    """The items array of a reply; a lone array under another key, such as an echoed "sections", also counts."""
+    reply = json.loads(raw)
+    if isinstance(reply, dict) and isinstance(reply.get('items'), list):
+        return reply['items']
+    lists = [v for v in reply.values() if isinstance(v, list)] if isinstance(reply, dict) else []
+    if len(reply) == 1 and len(lists) == 1:
+        return lists[0]
+    raise KeyError('items')
 
 
 def claude_reply(stdout):
@@ -119,10 +132,10 @@ def generate(role, payload, routes, instructions=None):
                 raw = json.loads(result.stdout)['result' if provider == 'claude' else 'response']
             raw = raw.strip()
         except (KeyError, ValueError, TypeError, AttributeError, OSError) as exc:
-            raise ProviderFailure('Provider returned an unreadable response.', receipt) from exc
+            raise ProviderFailure('Provider returned an unreadable response.', receipt, result.stdout) from exc
         if raw.startswith('```'):
             raw = raw.split('\n',1)[1].rsplit('```',1)[0]
         try:
-            return json.loads(raw)['items'], receipt
-        except (KeyError,ValueError) as exc:
-            raise ProviderFailure('Provider returned an invalid items array.',receipt) from exc
+            return reply_items(raw), receipt
+        except (KeyError,ValueError,TypeError,AttributeError) as exc:
+            raise ProviderFailure('Provider returned an invalid items array.',receipt,raw) from exc

@@ -148,7 +148,7 @@ def confirm_redraft(count, allow, command):
 def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
     """Draft changed topics; with repair (revise), also rewrite failed topics with their grade as feedback."""
     topics=groups(lib)
-    if not topics: raise ValueError('No classified material.')
+    if not topics: raise ValueError('還沒有已分類的貼文，請先執行 spw sync。')
     prior=lib.get('preview',{})
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
     versions={r:[lib.routes[r],stage_instructions(r)] for r in ('write','synthesize','grade')}
@@ -215,7 +215,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
             grades[topic]=grade
             completed += 1
             progress.info("✓ 主題草稿與評分已完成 %d/%d：%s", completed, len(selected), topic)
-    if set(grades)!=set(topics): raise ValueError('Missing or unexpected evaluation')
+    if set(grades)!=set(topics): raise ValueError('評分結果和主題對不上，請再執行一次 spw revise。')
     preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)

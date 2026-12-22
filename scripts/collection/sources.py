@@ -9,12 +9,13 @@ from scripts.progress import progress
 
 def read_csv(path, platform='threads', account='local'):
     with Path(path).open(encoding='utf-8-sig', newline='') as f:
-        for row in csv.DictReader(f):
+        # Line 1 is the header, so data rows start at line 2.
+        for line, row in enumerate(csv.DictReader(f), 2):
             url = (row.get('原文連結') or row.get('url') or '').strip()
             raw = row.get('收藏頁可見文字') or row.get('text') or ''
             parts = urlsplit(url)
             if parts.scheme not in ('http','https') or not parts.hostname:
-                raise ValueError('A valid source URL is required.')
+                raise ValueError(f'CSV 第 {line} 列沒有有效的原文連結（需要 http 或 https 網址）：{url or "（空白）"}。修正這一列後再執行一次。')
             native = parts.path.strip('/').split('/')[-1] or hashlib.sha256(url.encode()).hexdigest()
             yield {'id': f'{platform}:{account}:{native}', 'author': row.get('作者') or row.get('author',''),
                    'url': url, 'text': raw, 'date': row.get('發文時間（台北）') or row.get('date',''),
@@ -33,7 +34,7 @@ def x_pages(token, account, fetch=None):
         params={'max_results':100,'tweet.fields':'author_id,created_at,note_tweet','expansions':'author_id'}
         if cursor: params['pagination_token']=cursor
         data=fetch('https://api.x.com/2/users/'+quote(account,safe='')+'/bookmarks?'+urlencode(params))
-        if data.get('errors'): raise ValueError('X returned incomplete results.')
+        if data.get('errors'): raise ValueError('X 回傳的收藏不完整。已讀到的貼文都已保存，稍後再執行一次 spw sync --platform x。')
         authors={a['id']:a['username'] for a in data.get('includes',{}).get('users',[])}
         rows=[]
         for post in data.get('data',[]):
@@ -151,7 +152,7 @@ def threads_pages(profile, account, known=(), limit=None):
                 yield rows,'visible-bottom' if stable>=5 else None
                 if stable>=5: return
                 page.wait_for_timeout(1500 if bottom else 350)
-            raise RuntimeError('Scan budget reached before end of collection.')
+            raise RuntimeError('收藏太多，這次沒有讀到底。已讀到的貼文都已保存，再執行一次 spw sync 會從上次停下的地方之後繼續。')
         finally: ctx.close()
 
 def numbered_chain(root,cards):

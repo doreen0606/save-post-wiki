@@ -7,6 +7,7 @@ import time
 from threading import Event, Thread
 from unicodedata import east_asian_width
 
+from scripts.models.errors import explain
 from scripts.models.usage import STAGES, counters
 from scripts.progress import progress
 
@@ -105,28 +106,7 @@ def outcome(entry):
 
 def failure(entry):
     """Map a recorded error to a short reason and a command that addresses it."""
-    stage = entry['stage']
-    provider, model, effort = entry['route']
-    error = entry.get('error', '')
-    change = f'{COMMAND} models set {stage} {provider} <模型 ID> <effort>'
-    retry = f'{COMMAND} models test {stage}'
-    table = [
-        ('Install the', f'找不到 {provider} CLI', f'安裝並登入 {provider} CLI，再執行：{retry}'),
-        ('Sign in', f'{provider} CLI 尚未登入', f'登入 {provider} CLI，再執行：{retry}'),
-        ('Select a supported effort', f'不支援推理強度 {effort}', f'換一個 effort：{change}'),
-        ('account access', '帳號無法使用此模型', f'換一個模型：{change}'),
-        ('model identifier', '帳號無法使用此模型，或模型 ID 不正確', f'換一個模型：{change}'),
-        ('quota', '額度不足或達到速率限制', f'稍後再執行：{retry}'),
-        ('connection', '網路連線失敗', f'確認連線後再執行：{retry}'),
-        ('timed out', '等候逾時', f'稍後重試，或換較低的 effort：{change}'),
-        ('Invalid stage output', '回應格式不符', f'換一個模型或提高 effort：{change}'),
-        ('different model', '服務回報的模型與設定不同', f'確認模型 ID：{change}'),
-        ('Could not run', f'無法執行 {provider} CLI', f'確認安裝與權限，再執行：{retry}'),
-    ]
-    for key, reason, fix in table:
-        if key in error:
-            return reason, fix
-    return f'{provider} 執行失敗', f'確認 {provider} CLI 可正常使用，再執行：{retry}'
+    return explain(entry['stage'], entry['route'], entry.get('error', ''), f"{COMMAND} models test {entry['stage']}")
 
 
 def stage_result(prefix, entry, verbose):

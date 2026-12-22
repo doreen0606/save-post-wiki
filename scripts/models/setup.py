@@ -88,14 +88,14 @@ def effort_choices(provider, model):
 
 def validate_route(stage, route):
     if stage not in STAGES or not isinstance(route, list) or len(route) != 3:
-        raise ValueError(f'Invalid stage or route: {stage}')
+        raise ValueError(f'階段或模型設定不正確：{stage}。可用的階段：{"、".join(STAGES)}。')
     provider, model, effort = route
     if provider not in EFFORTS or not isinstance(model, str) or not re.fullmatch(r'[\w][\w.:/+@-]*', model):
-        raise ValueError(f'Invalid provider or model for {stage}.')
+        raise ValueError(f'{stage} 的命令列工具或模型 ID 不正確。命令列工具只能是 codex、agy 或 claude，模型 ID 請填完整名稱。')
     if not isinstance(effort, str) or not re.fullmatch('[a-z][a-z0-9_-]*', effort):
-        raise ValueError(f'Invalid effort for {stage}.')
+        raise ValueError(f'{stage} 的 effort 格式不正確，例如 default、low、medium、high。')
     if provider in ('agy', 'claude') and effort not in EFFORTS[provider]:
-        raise ValueError(f'{provider} effort: ' + ', '.join(EFFORTS[provider]))
+        raise ValueError(f'{provider} 支援的 effort：' + '、'.join(EFFORTS[provider]) + '。')
 
 
 def verify(lib, stage, routes, fixture, line=None, position=1, verbose=False):
@@ -298,7 +298,7 @@ def configure(lib, args):
         for stage, provider, model, effort in args.route or []:
             validate_route(stage, [provider, model, effort])
             if stage in selected:
-                raise ValueError(f'Duplicate stage: {stage}')
+                raise ValueError(f'同一個階段只能設定一次：{stage}。')
             routes[stage] = [provider, model, effort]
             selected.append(stage)
         selected = selected or getattr(args, 'stages', None) or list(STAGES)

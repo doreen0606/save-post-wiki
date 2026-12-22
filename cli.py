@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect bookmarks, calibrate preferences, review drafts and publish."""
 import argparse
-from contextlib import closing, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 from scripts.models.runs import workflow, utc
 import fcntl
 from tempfile import NamedTemporaryFile
@@ -16,6 +16,7 @@ from scripts.notes.intents import INTENTS
 from scripts.progress import enable_progress, progress
 from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.models.presets import require_clis, requirement
+from scripts.models.errors import StageFailure
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
 from scripts.notes.writing import export_preview, fingerprint, groups, make_preview, render
@@ -30,6 +31,24 @@ def positive(value):
         raise argparse.ArgumentTypeError('請輸入大於 0 的整數')
     return number
 
+
+# What survives a failed model stage and the command that continues from there.
+RESUME = {
+    'sync': '收集到的貼文都已保存。處理後執行 spw revise，會接續分類與產生草稿，不會重新抓取收藏；已完成的主題會直接重用。',
+    'revise': '處理後再執行 spw revise，已完成的主題會直接重用，不會重新送出。',
+    'calibrate': '校準樣本都已保存。處理後再執行 spw calibrate，會接續分類，不會重新抓取。',
+}
+
+@contextmanager
+def resumable(command):
+    """Add how to continue to a model stage failure, once."""
+    try:
+        yield
+    except StageFailure as exc:
+        if getattr(exc, 'resume', False): raise
+        failure = StageFailure(f'{exc}\n{RESUME[command]}')
+        failure.resume = True
+        raise failure from exc.__cause__
 
 def calibrate(lib, args):
     """Store training sources separately from the collection and its drafts."""
@@ -50,7 +69,8 @@ def calibrate(lib, args):
                     break
         lib.add(samples.values())
         print(f'校準樣本：{len(samples)} 則。樣本只用來學習你的分類偏好，不會發布。')
-    lib.classify(training=True)
+    with resumable('calibrate'):
+        lib.classify(training=True)
     guided_review(lib, training=True)
 
 
@@ -106,9 +126,9 @@ def pages(lib,args,full=False):
         return threads_pages(lib.path/('browser-'+digest(args.account)[:16]),args.account,known,limit)
     if args.platform=='x':
         token=os.environ.get('X_USER_TOKEN')
-        if not token or args.account=='local': raise ValueError('Set X_USER_TOKEN and supply the X user ID via --account.')
+        if not token or args.account=='local': raise ValueError('讀取 X 收藏需要 X API 權杖與使用者 ID：先設定環境變數 X_USER_TOKEN，再執行 spw sync --platform x --account <你的 X 使用者 ID>。')
         return x_pages(token,args.account)
-    raise ValueError('LinkedIn 需要 --csv，欄位為 url、author、date、text。')
+    raise ValueError('LinkedIn 只能用 CSV 匯入：執行 spw sync --platform linkedin --csv <檔案路徑>，欄位為 url、author、date、text。')
 
 def sync(lib,args):
     if not lib.has_preferences() and not args.skip_calibrate:
@@ -148,7 +168,7 @@ def sync(lib,args):
                 state='checkpoint'; break
     finally:
         if hasattr(iterator,'close'): iterator.close()
-    if not state: raise ValueError('Incomplete scan; prior successful checkpoint retained.')
+    if not state: raise ValueError('收藏沒有讀完就停止了。已讀到的貼文都已保存，再執行一次 spw sync 會補上其餘的。')
     with lib.db:
         # A limited run leaves older posts unread, so it must not move the stop point.
         if state!='limit': lib.put(key,encountered[:10])
@@ -156,11 +176,12 @@ def sync(lib,args):
     print(f'掃描 {len(seen)} 則貼文，新增或更新 {added} 則（{state}）')
     missing=[s['id'] for s,_,_ in lib.rows() if not s['text']]
     if missing: print('待補原文：',', '.join(missing))
-    lib.classify()
-    if not groups(lib):
-        print('目前沒有可產生草稿的貼文。')
-        return
-    make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
+    with resumable('sync'):
+        lib.classify()
+        if not groups(lib):
+            print('目前沒有可產生草稿的貼文。')
+            return
+        make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
     print('驗收頁：',export_preview(lib))
     draft_summary(lib)
 
@@ -228,7 +249,7 @@ def approve(lib,vault):
         if path.exists() and path.read_text()!=value and digest(path.read_text())!=saved.get(name):
             atomic(lib.path/'conflicts'/name,value)
             conflicts.append(name)
-    if conflicts: raise ValueError('人工編輯衝突，新稿已放入 conflicts：'+', '.join(conflicts))
+    if conflicts: raise ValueError('這些筆記在筆記庫裡被手動改過，沒有覆蓋：'+'、'.join(conflicts)+f'。新版放在 {lib.path/"conflicts"}。要採用新版，把它複製到筆記庫覆蓋原檔再執行 spw approve；想保留的修改請改用 spw feedback 提出。')
     # A topic that still exists but is not ready keeps its published version.
     for name,prior_hash in saved.items():
         path=dest/name
@@ -328,7 +349,7 @@ def main():
     workspace = default_workspace or args.workspace or default
     if args.command == 'usage':
         if args.days < 1:
-            parser.error('--days must be a positive integer')
+            parser.error('--days 必須是正整數')
         print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details, args.last_run))
         return
     interactive_setup = args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
@@ -415,14 +436,15 @@ def main():
                     export_preview(lib)
         elif args.command=='revise':
             require_clis(lib.routes, list(STAGES))
-            lib.classify()
-            make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
+            with resumable('revise'):
+                lib.classify()
+                make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
             print('驗收頁：',export_preview(lib))
             draft_summary(lib)
         elif args.command=='feedback':
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
-                raise ValueError('請從驗收頁選擇已有分類的來源編號。')
+                raise ValueError('請使用驗收頁上已分類貼文的編號。')
             topic=rows[args.number-1][1]['topic']
             key='writing_feedback' if args.persistent else 'one_time_feedback'
             feedback=lib.get(key,{})
@@ -435,14 +457,19 @@ def main():
         elif args.command=='metrics': metrics(lib,args.switch)
         elif args.command=='approve':
             vault=args.vault or lib.get('vault')
-            if not vault: raise ValueError('請用 --vault 指定 Obsidian 筆記庫，或先執行 setup。')
+            if not vault: raise ValueError('還不知道要發布到哪個筆記庫。執行 spw approve --vault <筆記庫路徑>，或用 spw setup --vault <筆記庫路徑> 記住它。')
             approve(lib,Path(vault).expanduser())
 
 def entry():
     """Console entry point for both `spw` and `python3 cli.py`: report errors without a traceback."""
     try: main()
-    except EOFError: sys.exit('需要互動輸入；尚未校準也要同步時可使用 sync --skip-calibrate。')
+    except EOFError: sys.exit('這個步驟需要在終端機回答問題。尚未校準也要同步時，可以執行 spw sync --skip-calibrate。')
+    except KeyboardInterrupt: sys.exit('\n已中斷。已完成的部分都已保存，再執行一次同一個指令就會接續。')
     except (RuntimeError,ValueError,OSError) as exc: sys.exit(str(exc))
+    except Exception as exc:
+        if os.environ.get('SPW_DEBUG'): raise
+        sys.exit(f'發生未預期的錯誤：{type(exc).__name__}: {exc}\n'
+                 '工作區資料已保存。請把這段訊息回報給開發者；要看完整的錯誤追蹤，執行前加上 SPW_DEBUG=1。')
 
 if __name__=='__main__':
     entry()

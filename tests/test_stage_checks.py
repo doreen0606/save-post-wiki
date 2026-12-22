@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.models.errors import StageFailure
 from scripts.notes.writing import check_grade, check_synthesis
 from scripts.storage import library
 from scripts.storage.library import Library
@@ -44,7 +45,7 @@ class CacheTests(unittest.TestCase):
             lib = Library(Path(folder))
             check = lambda items: check_grade(items, 'T')
             with patch.object(library, 'generate', side_effect=lambda *a, **k: next(replies)) as generate:
-                with self.assertRaises(ValueError):
+                with self.assertRaises(StageFailure):
                     lib.infer('grade', {'topics': [{'topic': 'T'}]}, check)
                 self.assertEqual(lib.db.execute('select count(*) from cache').fetchone()[0], 0)
                 self.assertEqual(lib.infer('grade', {'topics': [{'topic': 'T'}]}, check), [GRADE])

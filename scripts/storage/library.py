@@ -3,6 +3,8 @@ import json
 import re
 import sqlite3
 import time
+from datetime import datetime, timezone
+from uuid import uuid4
 from pathlib import Path
 
 from scripts.progress import progress
@@ -11,6 +13,8 @@ from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate, stage_instructions
 from scripts.models.presets import load_routes
+from scripts.models.errors import stage_failure
+from scripts.models.usage import STAGES
 
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True)
@@ -26,7 +30,7 @@ def clean_name(title):
     """The note's file name without extension: the title with characters Obsidian or the file system reject removed."""
     name = re.sub(r'\s+', ' ', re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', ' ', title)).strip(' .')
     if not name:
-        raise ValueError('Empty topic name')
+        raise ValueError('筆記標題不能是空白，或只有檔名不允許的符號。請換一個標題。')
     return name.encode()[:NAME_BYTES].decode(errors='ignore').rstrip(' .')
 
 
@@ -162,14 +166,33 @@ class Library:
             items,receipt=generate(role,payload,self.routes,instructions)
         except Exception as exc:
             with self.db: register(self,key,role,payload,dict(meta, **getattr(exc, 'receipt', {}), elapsed=time.monotonic()-start, status='failed'),False)
-            raise
+            saved=self.save_reply(role,getattr(exc,'raw',None))
+            raise stage_failure(role,self.routes[role],self.subject(role,payload),str(exc),saved) from exc
         with self.db:
             register(self,key,role,payload,dict(meta, **receipt, elapsed=time.monotonic()-start),False)
         result=encode(items)
-        if check: check(json.loads(result))
+        if check:
+            try: check(json.loads(result))
+            except (ValueError,KeyError,TypeError,AttributeError) as exc:
+                saved=self.save_reply(role,result)
+                raise stage_failure(role,self.routes[role],self.subject(role,payload),f'Invalid stage output: {exc}',saved) from exc
         with self.db:
             self.db.execute('insert or replace into cache values (?,?,?,?,?)',(key,role,encode(self.routes[role]),result,time.monotonic()-start))
         return items
+
+    def subject(self,role,payload):
+        """What a failed request was about, in the reader's terms."""
+        if role=='classify': return f"{len(payload.get('sources',[]))} 則貼文"
+        topic=self.trace.get('topic')
+        return f'主題「{topic}」' if topic else STAGES.get(role,role)
+
+    def save_reply(self,role,raw):
+        """Keep a reply that failed, so the reason can be checked later; return its path."""
+        if not raw: return None
+        stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        path=self.path/'model-errors'/f'{stamp}-{role}-{uuid4().hex[:6]}.txt'
+        atomic(path,raw if isinstance(raw,str) else encode(raw))
+        return path
 
     def classify(self, incoming=None, example_filter=None, training=False):
         rows=self.rows(training=training)
@@ -217,7 +240,7 @@ class Library:
             if v: d[k]=v
         if topic and topic!=old['topic'] and not anchor: d['anchor']=id
         if d['anchor']!=id and not any(other and other['id']==other['anchor']==d['anchor'] and other['topic']==d['topic'] and other['intent']==d['intent'] and s['example']==src['example'] for s,other,_ in rows):
-            raise ValueError('Choose an anchor in the same topic and intent.')
+            raise ValueError('只能併入同一個筆記標題、同一種用途的段落。請改選段落，或先把標題和用途改成一致。')
         with self.db:
             if d!=old:
                 d['reason']='使用者指定歸類；原始判定保留於對照紀錄。'
