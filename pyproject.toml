@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "save-post-wiki"
+version = "0.1.0"
+description = "Turn saved social posts into Obsidian topic notes."
+requires-python = ">=3.10"
+dependencies = ["playwright"]
+
+[project.scripts]
+spw = "cli:entry"
+
+# Instructions and defaults are read from the checkout, so install in editable mode (-e).
+[tool.setuptools]
+py-modules = ["cli"]
+
+[tool.setuptools.packages.find]
+include = ["scripts*"]

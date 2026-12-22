@@ -248,10 +248,12 @@ def main():
     commands.add_parser('revise',help='依變更重寫並評分').add_argument('--failed',action='store_true',help='將失敗評語一併送回寫稿模型')
     commands.add_parser('approve',help='核准並發布筆記').add_argument('--vault',type=Path)
     args=parser.parse_args()
+    config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
         parser.print_help()
+        step = 'sync' if config.is_file() else 'setup'
+        print(f'\n下一步：{parser.prog} {step}')
         return
-    config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
     default_workspace = getattr(args, 'default_workspace', None)
     workspace = default_workspace or args.workspace or default
@@ -355,7 +357,11 @@ def main():
             if not vault: raise ValueError('請用 --vault 指定 Obsidian 筆記庫，或先執行 setup。')
             approve(lib,Path(vault).expanduser())
 
-if __name__=='__main__':
+def entry():
+    """Console entry point for both `spw` and `python3 cli.py`: report errors without a traceback."""
     try: main()
     except EOFError: sys.exit('需要互動輸入；無人值守同步可使用 sync --yes。')
     except (RuntimeError,ValueError,OSError) as exc: sys.exit(str(exc))
+
+if __name__=='__main__':
+    entry()

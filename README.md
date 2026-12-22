@@ -12,6 +12,12 @@ Turn a collection of saved social posts into a smaller set of Obsidian topic not
 
 ### 1. Set the workspace and vault
 
+Install the short `spw` command once from the repository root (requires [uv](https://docs.astral.sh/uv/)):
+
+    uv tool install -e .
+
+Every `python3 cli.py …` command below can then be typed as `spw …` from any directory, for example `spw setup`. Run `spw` alone to see the commands and the suggested next step. Keep the checkout in place: the command reads its instructions and defaults from it.
+
 From the repository root, use Python 3.10+ on macOS or Linux. Install and authenticate the Codex and Antigravity CLIs for the default routes. To use Claude instead, install and sign in to the Claude Code CLI (`claude`) and change the routes as shown under model setup. Model requests send the selected material to the configured provider.
 
     python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW

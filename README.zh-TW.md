@@ -12,6 +12,12 @@ SavePostWiki 把社群收藏整理成繁體中文或英文的 Obsidian 主題筆
 
 ### 1. 設定工作區與筆記庫
 
+先在專案根目錄安裝一次短指令 `spw`（需要 [uv](https://docs.astral.sh/uv/)）：
+
+    uv tool install -e .
+
+之後下方所有 `python3 cli.py …` 指令都可以在任何目錄改打 `spw …`，例如 `spw setup`。只輸入 `spw` 會列出指令與建議的下一步。請保留專案資料夾，指令會從這裡讀取說明檔與預設值。
+
 在 macOS 或 Linux 安裝 Python 3.10 以上版本，從專案根目錄執行。預設模型配置需要安裝並登入 Codex 與 Antigravity CLI。要改用 Claude，請安裝並登入 Claude Code CLI（`claude`），再依下方模型設定變更路線。模型請求會將選定的內容送給服務商。
 
     python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
