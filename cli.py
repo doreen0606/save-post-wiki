@@ -6,6 +6,7 @@ from scripts.models.runs import workflow, utc
 import fcntl
 from tempfile import NamedTemporaryFile
 import json
+import sqlite3
 import os
 from pathlib import Path
 import sys
@@ -160,7 +161,8 @@ def sync(lib,args):
         print('目前沒有可產生預覽的來源。')
         return
     make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
-    print('更新預覽：',export_preview(lib))
+    print('驗收頁：',export_preview(lib))
+    draft_summary(lib)
 
 def publishable(lib, topics, grades):
     """Split topics into those ready to publish and the reason each other one waits."""
@@ -173,6 +175,34 @@ def publishable(lib, topics, grades):
         elif topic in pending: waiting[topic]=f'還有 {pending[topic]} 則貼文未確認，執行 spw review'
         else: ready.append(topic)
     return ready,waiting
+
+def draft_summary(lib):
+    """After drafting: how many topics passed grading, and what to run next."""
+    grades=lib.get('preview',{}).get('grades',{})
+    topics=groups(lib,examples=False)
+    failed=[t for t in topics if t in grades and not passed(grades[t])]
+    line=f'草稿：{sum(1 for t in topics if t in grades)-len(failed)} 篇通過評分'
+    if failed: line+=f"、{len(failed)} 篇未通過（{'、'.join(failed)}；執行 spw revise 重寫）"
+    print(line+'。')
+    unconfirmed=any(d and not s['example'] and s['text'] and not c for s,d,c in lib.rows())
+    print('下一步：spw review 確認分類，完成後執行 spw approve 發布。' if unconfirmed else '下一步：spw approve 發布。')
+
+def next_step(workspace):
+    """The command a returning user most likely needs, read without changing the workspace."""
+    db=workspace.expanduser()/'library.sqlite'
+    if not db.is_file(): return 'sync'
+    with closing(sqlite3.connect(f'file:{db}?mode=ro',uri=True)) as con:
+        rows=con.execute("""select confirmed from source where decision is not null
+            and coalesce(json_extract(data,'$.training'),0)=0 and coalesce(json_extract(data,'$.example'),0)=0""").fetchall()
+        settings=dict(con.execute("select key,value from settings where key in ('preview','draft_pending')").fetchall())
+        approved=con.execute("select data from audit where kind='approved' order by seq desc limit 1").fetchone()
+    if not rows: return 'sync'
+    if not all(c for (c,) in rows): return 'review'
+    preview=json.loads(settings.get('preview','{}'))
+    if json.loads(settings.get('draft_pending','false')) or not all(passed(g) for g in preview.get('grades',{}).values()):
+        return 'revise'
+    if approved and json.loads(approved[0]).get('fingerprint')==preview.get('fingerprint'): return 'sync'
+    return 'approve'
 
 def approve(lib,vault):
     """Publish every topic that passed grading and whose posts are all confirmed; list the rest."""
@@ -290,8 +320,8 @@ def main():
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
     if not args.command:
         parser.print_help()
-        step = 'sync' if config.is_file() else 'setup'
-        print(f'\n下一步：{parser.prog} {step}')
+        step = next_step(Path(config.read_text().strip())) if config.is_file() else 'setup'
+        print(f'\n下一步：spw {step}')
         return
     default = Path(config.read_text().strip()) if config.is_file() else Path.home()/'.save-post-wiki'
     default_workspace = getattr(args, 'default_workspace', None)
@@ -311,7 +341,7 @@ def main():
         try:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
-            raise RuntimeError(f'這個工作區正在被另一個 {parser.prog} 指令使用，請等它結束後再試。') from None
+            raise RuntimeError('這個工作區正在被另一個 spw 指令使用，請等它結束後再試。') from None
         scope.enter_context(workflow(lib, args.command))
         if args.command=='setup':
             # Read before saving: only a workspace that has never been set up is asked about models.
@@ -355,21 +385,30 @@ def main():
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:
                 raise ValueError('請從驗收頁選擇已有分類的來源編號。')
+            before=rows[args.number-1][1]
             lib.decide(rows[args.number-1][0]['id'],args.topic,args.intent,args.anchor,args.rule)
+            after=lib.rows()[args.number-1][1]
+            if after==before:
+                print(f"已確認第 {args.number} 則：{after['intent']}／{after['topic']}。")
+            else:
+                print(f"已修改並確認第 {args.number} 則：{after['intent']}／{after['topic']}。")
             if lib.get('preview') and lib.get('preview',{}).get('fingerprint')==fingerprint(lib): export_preview(lib)
-            else: print('分類已更新。完成修改後使用 revise 重新產生預覽。')
+            else: print('分類已變更，修改完成後執行 spw revise 更新草稿。')
         elif args.command=='review':
             if args.restart:
                 with lib.db:
                     lib.db.execute("update source set confirmed=0 where coalesce(json_extract(data,'$.training'),0)=0")
                 print('已重開所有正式來源的人工審閱。')
+            if not any(d for _,d,_ in lib.rows()):
+                print('還沒有收藏可以審閱，請先執行 spw sync。')
+                return
             preview = lib.get('preview',{})
             if preview and preview.get('fingerprint')==fingerprint(lib):
                 print('驗收頁：',export_preview(lib))
             else:
-                print('預覽尚未生成或分類已變更，請執行 revise。')
+                print('分類在草稿產生後有變動：審閱完請執行 spw revise 更新草稿。')
             if lib.get('draft_pending'):
-                print('舊預覽尚未套用改稿意見，請執行 revise。')
+                print('還有改稿意見尚未套用，審閱完請執行 spw revise。')
             if sys.stdin.isatty():
                 guided_review(lib)
                 if preview and preview.get('fingerprint')==fingerprint(lib):
@@ -378,7 +417,8 @@ def main():
             require_clis(lib.routes, list(STAGES))
             lib.classify()
             make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
-            print('預覽已就緒：',export_preview(lib))
+            print('驗收頁：',export_preview(lib))
+            draft_summary(lib)
         elif args.command=='feedback':
             rows=lib.rows()
             if not 1<=args.number<=len(rows) or not rows[args.number-1][1]:

@@ -49,7 +49,7 @@ Shows up to ten of your saved Threads posts with the topic and reason the AI sug
 
     spw sync
 
-A Chromium window opens. Sign in to Threads if asked and check that your saved posts are showing. SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`.
+A Chromium window opens. Sign in to Threads if asked and check that your saved posts are showing. SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`. It ends with how many drafts passed grading and what to run next.
 
 ### 5. Review
 
@@ -72,7 +72,7 @@ Writes each note that passed grading and whose posts you have all confirmed to t
 
 | Command | What it does |
 |---|---|
-| `spw` | List the commands and the suggested next step |
+| `spw` | List the commands and the next step for your workspace: setup, sync, review, revise or approve |
 | `spw sync` | Collect new saved posts and update the drafts |
 | `spw review` | Confirm or correct decisions; makes no AI requests |
 | `spw decide 3 --intent 靈感 --rule "Save interface demos as inspiration"` | Correct post 3 and keep a rule for future sorting |

@@ -49,7 +49,7 @@ SavePostWiki 把你在 Threads、X 或 LinkedIn 收藏的貼文，整理成少�
 
     spw sync
 
-會開啟一個 Chromium 視窗。若需要就登入 Threads，並確認畫面顯示的是你的收藏。SavePostWiki 會讀取收藏、完成分類，並為每個主題寫一篇草稿。之後執行只會讀取上次之後新增的收藏。想先用少量試試看，執行 `spw sync --limit 5`。
+會開啟一個 Chromium 視窗。若需要就登入 Threads，並確認畫面顯示的是你的收藏。SavePostWiki 會讀取收藏、完成分類，並為每個主題寫一篇草稿。之後執行只會讀取上次之後新增的收藏。想先用少量試試看，執行 `spw sync --limit 5`。結束時會顯示幾篇草稿通過評分，以及下一步該執行的指令。
 
 ### 5. 審閱
 
@@ -72,7 +72,7 @@ SavePostWiki 把你在 Threads、X 或 LinkedIn 收藏的貼文，整理成少�
 
 | 指令 | 用途 |
 |---|---|
-| `spw` | 列出指令與建議的下一步 |
+| `spw` | 列出指令，並依工作區狀態建議下一步：setup、sync、review、revise 或 approve |
 | `spw sync` | 收集新的收藏並更新草稿 |
 | `spw review` | 確認或修正分類，不會發出 AI 請求 |
 | `spw decide 3 --intent 靈感 --rule "介面展示歸為靈感"` | 修正第 3 則，並留下之後分類可沿用的規則 |
