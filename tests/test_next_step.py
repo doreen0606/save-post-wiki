@@ -35,14 +35,14 @@ class NextStepTests(unittest.TestCase):
         self.assertEqual(cli.next_step(self.path), 'sync')
         lib.add([dict(id='a', text='text', example=False)])
         lib.classify([item('a')])
-        self.assertEqual(cli.next_step(self.path), 'review')
+        self.assertEqual(cli.next_step(self.path), 'confirm')
         lib.decide('a')
         with lib.db:
             lib.put('preview', dict(grades={'T': dict(GOOD, fatal=True)}, fingerprint='f'))
-        self.assertEqual(cli.next_step(self.path), 'revise')
+        self.assertEqual(cli.next_step(self.path), 'rewrite')
         with lib.db:
             lib.put('preview', dict(grades={'T': GOOD}, fingerprint='f'))
-        self.assertEqual(cli.next_step(self.path), 'approve')
+        self.assertEqual(cli.next_step(self.path), 'publish')
         with lib.db:
             lib.audit('approved', dict(fingerprint='f'))
         self.assertEqual(cli.next_step(self.path), 'sync')
@@ -56,15 +56,15 @@ class NextStepTests(unittest.TestCase):
         return out.getvalue()
 
     def test_review_on_an_empty_workspace_points_to_sync(self):
-        self.assertIn('還沒有收藏可以審閱，請先執行 spw sync。', self.run_cli('review'))
+        self.assertIn('還沒有收藏可以確認，請先執行 spw sync。', self.run_cli('confirm'))
 
     def test_decide_reports_what_it_confirmed(self):
         lib = self.library()
         lib.add([dict(id='a', text='text', example=False)])
         lib.classify([item('a')])
         lib.db.close()
-        self.assertIn('已確認第 1 則：學習／T。', self.run_cli('decide', '1'))
-        self.assertIn('已修改並確認第 1 則：學習／U。', self.run_cli('decide', '1', '--topic', 'U'))
+        self.assertIn('已確認第 1 則：學習／T', self.run_cli('confirm', '1'))
+        self.assertIn('已修改並確認第 1 則：學習／U', self.run_cli('confirm', '1', '--topic', 'U'))
 
 
 if __name__ == '__main__':

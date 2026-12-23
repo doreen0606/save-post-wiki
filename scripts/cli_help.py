@@ -10,7 +10,7 @@ HELP_COLUMNS = 26
 HELP_WIDTH = 80
 # Runnable examples for each command; tests parse every one of them.
 EXAMPLES = {
-    'spw': ['spw', 'spw sync --limit 5', 'spw --workspace ~/other review'],
+    'spw': ['spw', 'spw sync --limit 5', 'spw --workspace ~/other confirm'],
     'spw setup': ['spw setup', 'spw setup --workspace ~/spw --vault ~/Documents/MyVault --language zh-TW'],
     'spw models': ['spw models', 'spw models preset claude', 'spw models test write grade'],
     'spw models preset': ['spw models preset claude', 'spw models preset beta --verbose'],
@@ -18,12 +18,10 @@ EXAMPLES = {
     'spw models test': ['spw models test', 'spw models test write grade'],
     'spw calibrate': ['spw calibrate', 'spw calibrate --review'],
     'spw sync': ['spw sync', 'spw sync --limit 5', 'spw sync --csv saved.csv --platform linkedin'],
-    'spw feedback': ['spw feedback 3 "請註明測試數據的作者"', 'spw feedback 3 "引用時寫出作者名稱" --persistent'],
-    'spw decide': ['spw decide 3', 'spw decide 3 --intent 靈感 --rule "介面示範都歸為靈感"'],
     'spw usage': ['spw usage', 'spw usage --last-run', 'spw usage --stage write --days 30'],
-    'spw review': ['spw review', 'spw review --restart'],
-    'spw revise': ['spw revise', 'spw revise --allow-redraft'],
-    'spw approve': ['spw approve', 'spw approve --vault ~/Documents/MyVault'],
+    'spw confirm': ['spw confirm', 'spw confirm 3', 'spw confirm 3 --intent 靈感 --rule "介面示範都歸為靈感"'],
+    'spw rewrite': ['spw rewrite', 'spw rewrite 2 "請註明測試數據的作者"', 'spw rewrite 2 "引用時寫出作者名稱" --keep'],
+    'spw publish': ['spw publish', 'spw publish --vault ~/Documents/MyVault'],
     'spw metrics': ['spw metrics', 'spw metrics on'],
 }
 # argparse writes these errors in English; each becomes a sentence and the help to read.

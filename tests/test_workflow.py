@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cli import approve, examples
+from cli import examples, publish
 from scripts.notes.writing import export_preview, make_preview
 from scripts.storage.library import Library, digest
 
@@ -46,7 +46,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertTrue((path.parent/'模型用量.md').exists())
             for s in posts:lib.decide(s['id'])
             vault=Path(folder)/'vault'
-            approve(lib,vault)
+            publish(lib,vault)
             published=list((vault/'收藏知識庫').glob('*.md'))
             self.assertEqual(len(published),1)
             self.assertNotIn('模型用量',published[0].read_text())

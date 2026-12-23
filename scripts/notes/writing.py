@@ -22,7 +22,7 @@ def groups(lib, examples=True):
     for topic in by_topic: names[topic_key(topic)].append(topic)
     clashes=[ts for ts in names.values() if len(ts)>1]
     if clashes:
-        raise ValueError('這些標題會寫進同一個檔案，請用 spw review 改成同一個標題：'+'；'.join('、'.join(ts) for ts in clashes))
+        raise ValueError('這些標題會寫進同一個檔案，請用 spw confirm 改成同一個標題：'+'；'.join('、'.join(ts) for ts in clashes))
     return by_topic
 
 
@@ -151,8 +151,8 @@ def confirm_redraft(count, allow, command):
         raise ValueError('已取消，草稿未變更。')
 
 
-def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
-    """Draft changed topics; with repair (revise), also rewrite failed topics with their grade as feedback."""
+def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
+    """Draft changed topics; with repair (rewrite), also rewrite failed topics with their grade as feedback."""
     topics=groups(lib)
     if not topics: raise ValueError('還沒有已分類的貼文，請先執行 spw sync。')
     prior=lib.get('preview',{})
@@ -251,7 +251,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='revise'):
         sections.update(written[topic])
         drafts[topic]=new_drafts[topic]
         grades[topic]=graded[topic]
-    if set(grades)!=set(topics): raise ValueError('評分結果和主題對不上，請再執行一次 spw revise。')
+    if set(grades)!=set(topics): raise ValueError('評分結果和主題對不上，請再執行一次 spw rewrite。')
     preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
@@ -267,8 +267,13 @@ def fingerprint(lib):
 def export_preview(lib):
     p=lib.get('preview')
     folder=lib.path/'review'
-    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐則核對原文、用途與筆記標題，確認後執行 spw approve 發布。','',
-         '| 編號 | 用途 | 筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
+    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐則核對原文、用途與筆記標題，用 spw confirm 確認分類，用 spw rewrite 修改筆記，最後執行 spw publish 發布。','',
+         '## 筆記','','| 筆記編號 | 筆記 | 評分 | 狀態 |','|---|---|---:|---|']
+    # Numbered like the spw rewrite menu: groups() order, collection posts only.
+    for number,topic in enumerate(groups(lib,examples=False),1):
+        g=p['grades'].get(topic)
+        if g: out.append(f"| {number} | [[{clean_name(topic)}|{topic}]] | {sum(g['scores'])}/100 | {'通過' if passed(g) else '未通過'} |")
+    out+=['','## 貼文','','| 貼文編號 | 用途 | 筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
     details=[]
     for n,(s,d,c) in enumerate(lib.rows(),1):
         if not d: continue

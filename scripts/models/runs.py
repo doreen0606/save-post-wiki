@@ -14,7 +14,7 @@ def utc():
 
 @contextmanager
 def workflow(lib, command):
-    if command not in ('calibrate', 'sync', 'revise'):
+    if command not in ('calibrate', 'sync', 'rewrite'):
         yield
         return
     lib.trace = dict(run_id=uuid4().hex, trigger=command)

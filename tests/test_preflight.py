@@ -61,8 +61,8 @@ class CommandPreflightTests(unittest.TestCase):
     def test_sync_stops_before_any_request(self):
         self.assertIn('agy', self.run_cli('sync', '--skip-calibrate', '--csv', 'evals/calibrate-threads-posts.csv'))
 
-    def test_revise_stops_before_any_request(self):
-        self.assertIn('agy', self.run_cli('revise'))
+    def test_rewrite_stops_before_any_request(self):
+        self.assertIn('agy', self.run_cli('rewrite'))
 
     def test_calibrate_only_needs_the_classifier(self):
         with tempfile.TemporaryDirectory() as folder, \

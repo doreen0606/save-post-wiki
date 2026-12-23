@@ -37,13 +37,13 @@ class StageFailureTests(unittest.TestCase):
     def test_sync_failure_says_how_to_continue_without_collecting_again(self):
         with self.assertRaises(StageFailure) as caught, cli.resumable('sync'):
             raise stage_failure('write', ROUTE, '主題「T」', 'Provider returned an invalid items array.')
-        self.assertIn('執行 spw revise', str(caught.exception))
+        self.assertIn('執行 spw rewrite', str(caught.exception))
         self.assertIn('不會重新抓取收藏', str(caught.exception))
 
     def test_the_hint_is_added_once(self):
         with self.assertRaises(StageFailure) as caught, cli.resumable('sync'), cli.resumable('sync'):
             raise stage_failure('write', ROUTE, 'x', 'timed out')
-        self.assertEqual(str(caught.exception).count('spw revise'), 1)
+        self.assertEqual(str(caught.exception).count('spw rewrite'), 1)
 
 
 if __name__ == '__main__':

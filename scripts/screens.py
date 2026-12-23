@@ -1,4 +1,4 @@
-"""Screens that summarize a workspace: the bare `spw` overview and the end of sync or revise."""
+"""Screens that summarize a workspace: the bare `spw` overview and the end of sync or rewrite."""
 import json
 import sqlite3
 from contextlib import closing
@@ -7,13 +7,13 @@ from scripts.storage.library import passed
 from scripts.ui import box, next_step, pad, paint, short_path, width
 
 GROUPS = [('開始', ['setup', 'models', 'calibrate']),
-          ('日常', ['sync', 'review', 'revise', 'approve']),
-          ('其他', ['feedback', 'decide', 'usage'])]
+          ('日常', ['sync', 'confirm', 'rewrite', 'publish']),
+          ('其他', ['usage'])]
 WHY = {'setup': '設定工作區、筆記庫與語言',
        'sync': '收集收藏並產生草稿',
-       'review': '確認每則貼文的分類',
-       'revise': '更新或重寫草稿',
-       'approve': '發布通過評分的筆記'}
+       'confirm': '確認每則貼文的分類',
+       'rewrite': '依意見或評分重寫草稿',
+       'publish': '發布通過評分的筆記'}
 
 
 def workspace_rows(workspace):
@@ -54,9 +54,9 @@ def home(helps, workspace, step):
 
 
 def run_summary(title, rows, unconfirmed):
-    """Close sync or revise with the numbers that matter and the next command."""
+    """Close sync or rewrite with the numbers that matter and the next command."""
     print('\n' + box(title, rows))
     if unconfirmed:
-        next_step('spw review', '確認分類，完成後執行 spw approve 發布')
+        next_step('spw confirm', '確認分類，完成後執行 spw publish 發布')
     else:
-        next_step('spw approve', '發布通過評分的筆記')
+        next_step('spw publish', '發布通過評分的筆記')

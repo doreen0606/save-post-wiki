@@ -57,8 +57,8 @@ class RedraftFlagTests(unittest.TestCase):
             cli.main()
         return preview, err.getvalue()
 
-    def test_revise_passes_allow_redraft(self):
-        preview, _ = self.run_cli('revise', '--allow-redraft')
+    def test_rewrite_passes_allow_redraft(self):
+        preview, _ = self.run_cli('rewrite', '--allow-redraft')
         self.assertEqual(preview.call_args.kwargs, dict(repair=True, allow_redraft=True))
 
 

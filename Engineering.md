@@ -8,7 +8,7 @@ How SavePostWiki turns a saved post into a published note, where each decision l
 - **SQLite is the source of truth.** Each workspace has one `library.sqlite` holding sources, revisions, decisions, settings, the model cache and an audit log. Markdown in the review folder and the vault is a generated view.
 - **Models are stateless subprocesses.** Each AI stage sends a versioned Markdown instruction file plus a JSON payload to a model CLI (`claude`, `codex` or `agy`) in an empty temporary directory, with tools disabled, and expects `{"items": [...]}` back.
 - **Python owns every decision boundary.** It checks IDs, quoted evidence, section anchors, output shapes and grade thresholds before anything is stored or published. Models propose; Python accepts or rejects.
-- **People gate publication.** Every source with text must be confirmed and every topic must pass grading before `approve` writes to the vault.
+- **People gate publication.** Every source with text must be confirmed and every topic must pass grading before `publish` writes to the vault.
 
 ![SavePostWiki data flow from source capture through SQLite, model-assisted editing, human review and Obsidian publication](docs/architecture.svg)
 
@@ -29,21 +29,21 @@ User-facing text uses one word per concept. Use these in messages, menus, review
 | Generated note before publishing | preview, draft | 草稿 | draft |
 | `review/Evidence/開始驗收.md` | review dashboard | 驗收頁 | review dashboard |
 | Reader checks a decision | `confirmed` | 確認 | confirm |
-| `approve` | publication | 發布 | publish |
+| `publish` | publication | 發布 | publish |
 | Reader request for a rewrite | feedback | 改稿意見 | feedback |
 | `claude`, `codex`, `agy` | provider | 命令列工具 | CLI |
 
-Messages name commands in full, as `spw revise`.
+Messages name commands in full, as `spw rewrite`. The daily commands are `sync`, `confirm`, `rewrite` and `publish`.
 
 ## Repository map
 
 | Path | Responsibility |
 |---|---|
-| [cli.py](cli.py) | Parse commands, resolve and lock the workspace, run calibrate, sync, review, revise and approve |
+| [cli.py](cli.py) | Parse commands, resolve and lock the workspace, run calibrate, sync, confirm, rewrite and publish |
 | [scripts/collection](scripts/collection) | Read CSV rows, scan Threads pages and permalink replies with Playwright, page through the X bookmarks API |
 | [scripts/storage/library.py](scripts/storage/library.py) | SQLite schema, source revisions, classification and its validation, decisions, the inference cache |
 | [scripts/models](scripts/models) | Provider subprocesses (`providers.py`), receipts and usage (`telemetry.py`, `usage.py`), run attribution (`runs.py`), the `models` command and route verification (`commands.py`, `setup.py`, `verify_report.py`), terminal menus (`menu.py`) |
-| [scripts/ui.py](scripts/ui.py), [scripts/progress.py](scripts/progress.py), [scripts/screens.py](scripts/screens.py), [scripts/cli_help.py](scripts/cli_help.py) | Shared terminal presentation: colors (off without a terminal or with `NO_COLOR`), boxes, `?` prompts that say what Enter does, `下一步` lines, and the live area where each running model request keeps one row while finished lines print above it; step headings and result lines; the bare `spw` overview and the summary box that ends sync and revise. Menus, review boxes and route verification use the same helpers. `cli_help.Parser` renders every `-h` with aligned Chinese option descriptions and runnable examples (the tests parse each one), and turns argparse errors into a sentence plus the help to read |
+| [scripts/ui.py](scripts/ui.py), [scripts/progress.py](scripts/progress.py), [scripts/screens.py](scripts/screens.py), [scripts/cli_help.py](scripts/cli_help.py) | Shared terminal presentation: colors (off without a terminal or with `NO_COLOR`), boxes, `?` prompts that say what Enter does, `下一步` lines, and the live area where each running model request keeps one row while finished lines print above it; step headings and result lines; the bare `spw` overview and the summary box that ends sync and rewrite. Menus, review boxes and route verification use the same helpers. `cli_help.Parser` renders every `-h` with aligned Chinese option descriptions and runnable examples (the tests parse each one), and turns argparse errors into a sentence plus the help to read |
 | [scripts/notes](scripts/notes) | Group sources into topics, attach reference evidence, write and grade drafts, render notes and review pages, guided review |
 | [skills](skills), [evals/rubric.md](evals/rubric.md) | Instructions for classification, writing (plus one file per intent), synthesis and grading |
 | [presets.json](presets.json) | The ready-made model combinations; the one marked `default` serves workspaces that chose none |
@@ -83,9 +83,9 @@ In the example, the panel becomes **靈感 / Agent monitoring**, anchored at its
 
 `make_preview()` (`scripts/notes/writing.py`) groups decisions by exact topic string, then by anchor. `groups()` calls `attach()` (`scripts/notes/evidence.py`) to add matching dated findings from `references.json`: "ntfy" adds what the ntfy transport documents, while the reply remains the only evidence about this dashboard.
 
-The selected topics go through four steps one stage at a time: every topic is written before any is synthesized, and every draft is rendered before grading starts, so the terminal shows one heading per stage (`DRAFT_WORKERS` topics run in parallel within a stage, each worker on its own SQLite connection). A failed request stops the run; finished requests stay cached for `spw revise`. A draft that fails grading prints the rules it missed (`failed_checks()` in `scripts/storage/library.py`, from the same thresholds as `passed()`) and the grader's `issue`.
+The selected topics go through four steps one stage at a time: every topic is written before any is synthesized, and every draft is rendered before grading starts, so the terminal shows one heading per stage (`DRAFT_WORKERS` topics run in parallel within a stage, each worker on its own SQLite connection). A failed request stops the run; finished requests stay cached for `spw rewrite`. A draft that fails grading prints the rules it missed (`failed_checks()` in `scripts/storage/library.py`, from the same thresholds as `passed()`) and the grader's `issue`.
 
-1. **Write.** `draft_sections()` sends every section of the topic in one `write` request. The instructions are `skills/write-topic-note/SKILL.md` plus the guidance file for each intent present (`skills/write-topic-note/intents/*.md`). Reader feedback and, in `revise`, the failed grade of a topic that did not pass travel in the same request; `sync` does not rewrite failed topics on its own. `validate_sections()` requires each anchor exactly once with a heading, summary, feedback, points, tools and tags.
+1. **Write.** `draft_sections()` sends every section of the topic in one `write` request. The instructions are `skills/write-topic-note/SKILL.md` plus the guidance file for each intent present (`skills/write-topic-note/intents/*.md`). Reader feedback and, in `rewrite`, the failed grade of a topic that did not pass travel in the same request; `sync` does not rewrite failed topics on its own. `validate_sections()` requires each anchor exactly once with a heading, summary, feedback, points, tools and tags.
 2. **Synthesize.** One `synthesize` request turns the sections into the topic's opening recommendation and display title. `check_synthesis()` requires exactly one item with a nonempty overview.
 3. **Render.** `render()` writes the Markdown in Python: front matter, overview, sections, source links, coverage and dates.
 4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md). `check_grade()` requires the same topic, five integer scores within the rubric maxima, a boolean `fatal`, an issue and evidence.
@@ -101,11 +101,11 @@ The selected topics go through four steps one stage at a time: every topic is wr
 
 `passed()` in `scripts/storage/library.py` enforces these thresholds. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
 
-### 5. Review and publish
+### 5. Confirm, rewrite and publish
 
-`review` shows each source with its decision and never calls a model. `decide` changes a decision, confirms it and optionally saves a rule. `feedback` stores a comment per topic (one-time until the next successful approval, or `--persistent`) and sets `draft_pending`. These change the inputs of later requests; model weights never change.
+`confirm` shows each source with its decision and never calls a model. `confirm N` confirms post N from the dashboard's 貼文 table without the menu; with `--topic`, `--intent`, `--anchor` or `--rule` it calls `Library.decide()` to change the decision, confirm it and optionally save a rule. `rewrite` stores reader comments per note (`scripts/notes/rewrite.py`), either picked from a menu in a terminal or given as `rewrite N "comment"` with the number from the dashboard's 筆記 table, which follows `groups(lib, examples=False)` order. A comment is one-time until the next successful publication, or kept with `--keep`; storing one sets `draft_pending`. The command then runs `make_preview(repair=True)`, which redrafts commented, changed and failed topics. These change the inputs of later requests; model weights never change.
 
-`approve` requires no pending feedback, at least one classified real source and a preview fingerprint matching the current sources and decisions. `publishable()` then publishes each topic that has a passing grade and every source with text confirmed, and prints each other topic with the command that unblocks it. A topic that is not ready keeps its previously published file and hash. Notes are rendered into `<vault>/收藏知識庫/`. If a destination file differs from both the new version and the last published hash, the new version goes to the workspace `conflicts/` folder and approval stops. Published notes that are no longer produced and were not edited move to `publication-history/`. Each file is replaced atomically and SQLite records the published hashes afterwards.
+`publish` requires no pending feedback, at least one classified real source and a preview fingerprint matching the current sources and decisions. `publishable()` then publishes each topic that has a passing grade and every source with text confirmed, and prints each other topic with the command that unblocks it. A topic that is not ready keeps its previously published file and hash. Notes are rendered into `<vault>/收藏知識庫/`. If a destination file differs from both the new version and the last published hash, the new version goes to the workspace `conflicts/` folder and publication stops. Published notes that are no longer produced and were not edited move to `publication-history/`. Each file is replaced atomically and SQLite records the published hashes afterwards.
 
 ## Model layer
 
@@ -140,7 +140,7 @@ The selected topics go through four steps one stage at a time: every topic is wr
 
 Routes come from the workspace's `routes.json`, written whenever a choice passes verification, or else from the combination marked `default` in `presets.json` (`default_routes()` in `scripts/models/presets.py`). Each stage maps to `[cli, model, effort]`. A saved choice stores concrete model IDs, so updating a combination does not change workspaces that already chose it. `describe()` labels the current routes as a combination or 已自訂 (customized) in the `models` menu. `load_routes()` rejects a `routes.json` whose stages differ from the current four and says how to recover.
 
-`spw models …` (`scripts/models/commands.py`) translates into `configure()` in `scripts/models/setup.py`. Every change is verified before saving: `verify()` sends the stage's real instructions with the synthetic [evals/setup-v1.json](evals/setup-v1.json) payload, checks the stage contract and, where reported, the model name, then writes a `route_verification` audit row with the input digest, CLI version, usage and elapsed time. `verify_report.py` prints one line per stage and a fix for each failure. Routes are written only when every selected stage passes. Independently of verification, `calibrate` (classify) and `sync`/`revise` (all stages) call `require_clis()` in `scripts/models/presets.py` before any request, so a missing CLI stops the run with the combination, the CLI and its stages instead of failing after earlier stages have spent requests. A CLI that disappears later still maps to the same install hint in `generate()`. Every failed model request in `Library.infer()` becomes a `StageFailure` (`scripts/models/errors.py`): the stage label, the topic or post count, a reason and fix from the shared `explain()` table (also used by `verify_report.py`), and, when there is a reply, the path of a copy saved under `model-errors/` in the workspace. `cli.resumable()` adds how to continue: after `sync` or `revise`, `spw revise` drafts every remaining topic from the stored posts, reusing cached requests. `reply_items()` reads the `items` array, or a lone array under another key, since models sometimes echo the input key (`sections`) instead. Unexpected exceptions print a one-line message; `SPW_DEBUG=1` shows the traceback.
+`spw models …` (`scripts/models/commands.py`) translates into `configure()` in `scripts/models/setup.py`. Every change is verified before saving: `verify()` sends the stage's real instructions with the synthetic [evals/setup-v1.json](evals/setup-v1.json) payload, checks the stage contract and, where reported, the model name, then writes a `route_verification` audit row with the input digest, CLI version, usage and elapsed time. `verify_report.py` prints one line per stage and a fix for each failure. Routes are written only when every selected stage passes. Independently of verification, `calibrate` (classify) and `sync`/`rewrite` (all stages) call `require_clis()` in `scripts/models/presets.py` before any request, so a missing CLI stops the run with the combination, the CLI and its stages instead of failing after earlier stages have spent requests. A CLI that disappears later still maps to the same install hint in `generate()`. Every failed model request in `Library.infer()` becomes a `StageFailure` (`scripts/models/errors.py`): the stage label, the topic or post count, a reason and fix from the shared `explain()` table (also used by `verify_report.py`), and, when there is a reply, the path of a copy saved under `model-errors/` in the workspace. `cli.resumable()` adds how to continue: after `sync` or `rewrite`, `spw rewrite` drafts every remaining topic from the stored posts, reusing cached requests. `reply_items()` reads the `items` array, or a lone array under another key, since models sometimes echo the input key (`sections`) instead. Unexpected exceptions print a one-line message; `SPW_DEBUG=1` shows the traceback.
 
 ## Change detection and cost control
 
@@ -164,25 +164,25 @@ Routes come from the workspace's `routes.json`, written whenever a choice passes
 | Settings key | Written by | Used for |
 |---|---|---|
 | `checkpoint:<platform>:<account>` | `sync()` | Incremental stop point |
-| `rules` | `decide --rule` | Future classification requests and the approval record |
-| `writing_feedback`, `one_time_feedback` | `feedback` | Writer requests and topic signatures |
-| `draft_pending` | `feedback`; cleared by `make_preview()` | Blocks approval until drafts are refreshed |
+| `rules` | `confirm --rule` | Future classification requests and the approval record |
+| `writing_feedback`, `one_time_feedback` | `rewrite N "…"` | Writer requests and topic signatures |
+| `draft_pending` | `rewrite N "…"`; cleared by `make_preview()` | Blocks approval until drafts are refreshed |
 | `preview` | `make_preview()` | Sections, overviews, drafts, grades, signatures and fingerprint |
 | `review_files` | `export_preview()` | Hashes that detect manual edits to review files |
-| `published:<destination>`, `vault` | `approve()` | Hashes that detect manual edits in the vault; remembered destination |
+| `published:<destination>`, `vault` | `publish()` | Hashes that detect manual edits in the vault; remembered destination |
 | `language` | `setup` | Note language sent as `output_language` |
 
 The default workspace path is stored outside the workspace, in `$XDG_CONFIG_HOME/savepostwiki/workspace` (`~/.config/...` by default).
 
 ## Usage and run attribution
 
-`sync`, `calibrate` and `revise` each open a run (`scripts/models/runs.py`) recorded as `run_start` and `run_end`, and every model call carries its run ID, the reason a topic was rewritten and the size of each prompt part.
+`sync`, `calibrate` and `rewrite` each open a run (`scripts/models/runs.py`) recorded as `run_start` and `run_end`, and every model call carries its run ID, the reason a topic was rewritten and the size of each prompt part.
 
 | Command | Shows |
 |---|---|
 | `spw usage` | Known tokens by stage over the last 7 days (`--days N` to change) |
 | `spw usage --stage grade [--details]` | Requested models and efforts for one stage, averages, cache hits and each call |
-| `spw usage --last-run [--stage S --details]` | The latest sync, calibration or revision, including rewrite reasons and whether the draft was later approved |
+| `spw usage --last-run [--stage S --details]` | The latest sync, calibration or rewrite, including rewrite reasons and whether the draft was later approved |
 
 Token totals sum the input and output counts that providers report; Claude's cached input is added to its input count. Missing counts stay unknown rather than zero. The same report is written to `review/Evidence/模型用量.md` in the workspace.
 
@@ -209,7 +209,7 @@ Saved example receipts are in [evals/usage](evals/usage).
 | To change | Edit | Then |
 |---|---|---|
 | How posts are sorted | [skills/classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | `python3 -m scripts.evaluation.eval_pairs` |
-| What a section records for one intent | the file in [skills/write-topic-note/intents](skills/write-topic-note/intents) | `compare run write --candidate-rules …`; existing drafts are rewritten on the next revise |
+| What a section records for one intent | the file in [skills/write-topic-note/intents](skills/write-topic-note/intents) | `compare run write --candidate-rules …`; existing drafts are rewritten on the next `spw rewrite` |
 | The opening recommendation | [skills/write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | Review a regenerated note |
 | What passes grading | [evals/rubric.md](evals/rubric.md) and `passed()` | `compare run grade …` |
 | Default models or combinations | [presets.json](presets.json) (exactly one `"default": true`) | `spw models test`; update the README tables |

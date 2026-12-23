@@ -208,8 +208,8 @@
 <path d="M938 1392l-10 -6v12z" fill="#255f8b"/>
 <circle cx="665" cy="1392" r="4" fill="#255f8b"/>
 <rect x="18" y="1434" width="956" height="67" rx="7" fill="#f6ebda"/>
-<text x="31" y="1463" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#895019" text-anchor="start">4   Review, revise and publish</text>
-<text x="31" y="1487" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">review inspects saved drafts; review --restart reopens collection confirmations.</text>
+<text x="31" y="1463" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#895019" text-anchor="start">4   Confirm, rewrite and publish</text>
+<text x="31" y="1487" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">confirm inspects saved drafts; confirm --restart reopens collection confirmations.</text>
 <text x="31" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
 <text x="574" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
 <text x="665" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
@@ -218,7 +218,7 @@
 <text x="938" y="1527" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Files</text>
 <rect x="19" y="1538" width="954" height="57" rx="0" fill="#ffffff"/>
 <text x="31" y="1561" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Confirm or move the post; optionally save a rule</text>
-<text x="31" y="1583" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">decide() → decision + confirmed + audit; optional rules</text>
+<text x="31" y="1583" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">confirm N → decide() → decision + confirmed + audit; optional rules</text>
 <path d="M574 1538 L574 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1538 L665 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1538 L756 1595" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -229,7 +229,7 @@
 <circle cx="665" cy="1567" r="4" fill="#895019"/>
 <rect x="19" y="1595" width="954" height="57" rx="0" fill="#f5f5f1"/>
 <text x="31" y="1618" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Keep comments until approval or mark persistent</text>
-<text x="31" y="1640" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">feedback [--persistent] → topic comments + draft_pending</text>
+<text x="31" y="1640" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">rewrite N &quot;comment&quot; [--keep] → topic comments + draft_pending</text>
 <path d="M574 1595 L574 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1595 L665 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1595 L756 1652" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -239,7 +239,7 @@
 <path d="M756 1624l-10 -6v12z" fill="#895019"/>
 <circle cx="665" cy="1624" r="4" fill="#895019"/>
 <rect x="19" y="1652" width="954" height="57" rx="0" fill="#ffffff"/>
-<text x="31" y="1675" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">revise rewrites; revise --failed includes failed grades</text>
+<text x="31" y="1675" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">rewrite redrafts changed, commented and failed topics</text>
 <text x="31" y="1697" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">make_preview() → writer feedback → regenerate topic</text>
 <path d="M574 1652 L574 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1652 L665 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -251,7 +251,7 @@
 <circle cx="756" cy="1681" r="4" fill="#895019"/>
 <rect x="19" y="1709" width="954" height="57" rx="0" fill="#f5f5f1"/>
 <text x="31" y="1732" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Check confirmations, fingerprint, grades and pending flag</text>
-<text x="31" y="1754" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">approve() reads rows, preview and destination manifest</text>
+<text x="31" y="1754" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">publish() reads rows, preview and destination manifest</text>
 <path d="M574 1709 L574 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1709 L665 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1709 L756 1766" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -262,7 +262,7 @@
 <circle cx="756" cy="1738" r="4" fill="#895019"/>
 <rect x="19" y="1766" width="954" height="57" rx="0" fill="#ffffff"/>
 <text x="31" y="1789" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Compare target file hashes; write or divert conflicts</text>
-<text x="31" y="1811" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">approve() → atomic() per Markdown file</text>
+<text x="31" y="1811" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">publish() → atomic() per Markdown file</text>
 <path d="M574 1766 L574 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1766 L665 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1766 L756 1823" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>

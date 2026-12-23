@@ -28,7 +28,7 @@ class CommandFlowTests(unittest.TestCase):
         with patch.object(sys, 'argv', ['cli.py', *args]), patch('sys.stdin.isatty', return_value=False):
             cli.main()
 
-    def test_calibration_sync_review_and_feedback(self):
+    def test_calibration_sync_confirm_and_rewrite(self):
         csv = self.root/'panel.csv'
         csv.write_text('url,author,date,text\nhttps://example.org/post/panel,author,today,Panel uses ntfy\n')
         def model(role, payload, routes, instructions=None):
@@ -55,11 +55,9 @@ class CommandFlowTests(unittest.TestCase):
             self.assertIsNone(self.lib.get('preview'))
             self.run_cli('sync','--csv',str(csv))
             self.assertEqual(sum(c.args[0]=='classify' for c in provider.call_args_list),1)
-            self.run_cli('decide','1')
-            self.run_cli('feedback','1','fix link')
-            self.run_cli('feedback','1','cite author','--persistent')
+            self.run_cli('confirm','1')
             provider.reset_mock()
-            self.run_cli('review','--restart')
+            self.run_cli('confirm','--restart')
             provider.assert_not_called()
             self.assertFalse(self.lib.rows()[0][2])
             self.assertTrue(self.lib.rows(training=True)[0][2])
@@ -68,31 +66,36 @@ class CommandFlowTests(unittest.TestCase):
             preview['grades']['Panel']['issue'] = 'Missing attribution'
             with self.lib.db:
                 self.lib.put('preview', preview)
-            self.run_cli('revise')
+            # Storing a change request rewrites the note right away.
+            self.run_cli('rewrite','1','fix link')
             writer = next(c for c in provider.call_args_list if c.args[0]=='write')
             self.assertEqual(writer.args[1]['feedback']['grader']['issue'], 'Missing attribution')
+            self.assertEqual(writer.args[1]['feedback']['reader'], ['fix link'])
+            provider.reset_mock()
+            self.run_cli('rewrite','1','cite author','--keep')
+            writer = next(c for c in provider.call_args_list if c.args[0]=='write')
             self.assertCountEqual(writer.args[1]['feedback']['reader'], ['fix link','cite author'])
-            self.run_cli('decide','1')
-            self.run_cli('approve')
+            self.run_cli('confirm','1')
+            self.run_cli('publish')
             self.assertTrue(list((self.root/'vault').rglob('*.md')))
             self.assertEqual(self.lib.get('one_time_feedback'),{})
             self.assertEqual(self.lib.get('writing_feedback'),{'Panel':['cite author']})
             provider.reset_mock()
-            self.run_cli('revise')
+            self.run_cli('rewrite')
             provider.assert_not_called()
             self.run_cli('setup','--language','en')
             with self.assertRaises(ValueError):
-                self.run_cli('approve')
-            self.run_cli('revise')
+                self.run_cli('publish')
+            self.run_cli('rewrite')
             self.assertTrue(provider.call_args_list)
             self.assertTrue(all(c.args[1]['output_language']=='en' for c in provider.call_args_list))
-            self.run_cli('approve')
+            self.run_cli('publish')
             note, = (self.root/'vault').rglob('*.md')
             self.assertIn('## Summary and recommendation',note.read_text())
             self.assertIn('intent: ["Learning"]',note.read_text())
             self.run_cli('setup','--language','zh-TW')
-            self.run_cli('revise')
-            self.run_cli('approve')
+            self.run_cli('rewrite')
+            self.run_cli('publish')
             self.assertIn('## 摘要與最佳建議',note.read_text())
 
     def test_skip_calibrate_bypasses_prompt_and_calibration(self):
