@@ -79,7 +79,8 @@ thread, for example:
     修正方式：<how it was fixed, only when that differs from the suggested fix>
 
 then resolves the thread. Open findings that have an inline comment are not posted again;
-findings listed only in the review body can appear again. Threads that people started are never
+findings listed only in the review body, because GitHub accepted no comment on their line, can
+appear again. Threads that people started are never
 touched. Each review lists the earlier findings that are still open, and the run warns while one of
 them is blocking. To keep every thread open for people to close:
 
