@@ -93,10 +93,16 @@ Delete the variables to return to Opus at medium effort. The model accepts an al
 
 From the repository root, with the pull request checked out:
 
-    gh pr diff 1 > pr.diff
-    claude -p "/reviewing-pull-requests Follow .agents/ai-review/prompt.md."
+    gh pr diff > pr.diff
+    claude -p "/reviewing-pull-requests Follow .agents/ai-review/prompt.md." \
+      --permission-mode default --model opus --effort medium --allowedTools \
+      "Edit(/review-output/**)" \
+      "Bash(python3 .agents/skills/reviewing-pull-requests/scripts/find_leftovers.py pr.diff .)" \
+      "Bash(python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md)"
     python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md
 
+`gh pr diff` uses the pull request of the current branch. `--allowedTools` gives Claude the same
+permissions as in CI; without it, Claude cannot write the review.
 `pr.diff` and `review-output/` are local outputs; do not commit them.
 
 ## Update the review
