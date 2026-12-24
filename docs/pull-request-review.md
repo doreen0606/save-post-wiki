@@ -68,7 +68,8 @@ To go back to Claude:
 
     gh variable delete AI_REVIEW_MODEL
 
-The Codex workflow follows OpenAI's `codex-action` documentation.
+The Codex workflow is set up as described in the
+[`openai/codex-action` documentation](https://github.com/openai/codex-action).
 
 ## Run the same review locally
 
@@ -84,9 +85,11 @@ With Codex, replace the second line with
 
 ## Update the review
 
-Change the plugin in agent-scaffolds and run its evals. Then, from this repository's root, with
-`SKILL_DIR` set to the installed `setting-up-ai-code-review` skill folder:
+Change the plugin in agent-scaffolds and run its evals. Then, from this repository's root, take
+the generator from a clone of agent-scaffolds next to this repository:
 
+    git clone https://github.com/doreen0606/agent-scaffolds ../agent-scaffolds
+    SKILL_DIR=../agent-scaffolds/plugins/ai-code-review/skills/setting-up-ai-code-review
     python3 "$SKILL_DIR/scripts/scaffold.py" apply --target .
     python3 "$SKILL_DIR/scripts/scaffold.py" check --target .
 

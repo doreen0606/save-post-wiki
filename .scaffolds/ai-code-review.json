@@ -18,8 +18,8 @@
     ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "63bb20365754ad0634292eaeb3b8d47f121835c0b8eca481a8ed915c69f5bc7c",
     ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "9151c64de76db141689b2ae35776a0df96fbe716ea9a4c61c388ce9022f18ab1",
     ".github/ai-review/post_review.py": "61e7084b7b4256d1600b2d283b61af80b1c4017b31ff57c5757a9dc4c1fbdede",
-    ".github/workflows/ai-review-claude.yml": "1a160252cdb54ea50f1f6fafde7fb3d2451140f72aa213fedd6432097b74e0ee",
-    ".github/workflows/ai-review-codex.yml": "a2d153a218a7828d58b0c51dec13094b8ecee2deeace6e6866c587a13747c733"
+    ".github/workflows/ai-review-claude.yml": "b6c926f9006067c1a73f3975ef5faecccc8d1a39a1827fe104bafa889a9a778f",
+    ".github/workflows/ai-review-codex.yml": "1f07e3412d3e7eb9422b0ed560fc1a01c2be63f7f7022b646987da7d4ea0c656"
   },
   "links": {
     ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
