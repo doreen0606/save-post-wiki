@@ -7,19 +7,22 @@
   },
   "values": {
     "language": "zh-TW",
-    "default_model": "claude"
+    "default_model": "claude",
+    "resolve_fixed": "true"
   },
   "files": {
-    ".agents/ai-review/prompt.md": "15e1508ee8480b284a47341155e70c3e1ab05d798909f7e4b0c0549d4e6866bb",
-    ".agents/skills/reviewing-pull-requests/SKILL.md": "8820c27ce53127c688ce2500746f8f5a781f03a58291e4328ce436107fcc8af4",
-    ".agents/skills/reviewing-pull-requests/assets/review.schema.json": "73d6d36fc1b743285ba31c675924d53d3b6fde48e3367454b8b9b728c28ef05c",
+    ".agents/ai-review/prompt.md": "2d7bb666352eb5b4a17ffc3dee5c42140ef113b520e898506efafe33cd2e2466",
+    ".agents/skills/reviewing-pull-requests/SKILL.md": "b88c8773b5f11041dda87d9f68527be0ba3dc71832d966219e2684aec65e9aeb",
+    ".agents/skills/reviewing-pull-requests/assets/review.schema.json": "52f37eddb773af6a1d425f33d7afdcee119e411733a0320c1b3a29ea76b938ac",
     ".agents/skills/reviewing-pull-requests/references/docs.md": "bc84f24f93d42509c574d40b7ba884921812c49f10c935f37aabae590497cc6a",
     ".agents/skills/reviewing-pull-requests/references/security.md": "b2d7bbabc1e71d8c7e2bf8f16fbb53856b550cce118a8c461429dc0dd08fc676",
     ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "63bb20365754ad0634292eaeb3b8d47f121835c0b8eca481a8ed915c69f5bc7c",
-    ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "9151c64de76db141689b2ae35776a0df96fbe716ea9a4c61c388ce9022f18ab1",
-    ".github/ai-review/post_review.py": "61e7084b7b4256d1600b2d283b61af80b1c4017b31ff57c5757a9dc4c1fbdede",
-    ".github/workflows/ai-review-claude.yml": "b6c926f9006067c1a73f3975ef5faecccc8d1a39a1827fe104bafa889a9a778f",
-    ".github/workflows/ai-review-codex.yml": "1f07e3412d3e7eb9422b0ed560fc1a01c2be63f7f7022b646987da7d4ea0c656"
+    ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "d892af6f1e92d70e8f65d2bb7e846ffc20b2f8ddbef5679eced46b2a86ecca76",
+    ".github/ai-review/collect_earlier.py": "b911784421dd7670def027eee57a427547b8e0d07f248b8902f9480ebddd061d",
+    ".github/ai-review/github_api.py": "46521625b0714f29d8e93beae579a1248afa17ee85d940c4047783470d64d40c",
+    ".github/ai-review/post_review.py": "10a712fd0bcd70c3a91caba8ebf7f29ee46cc6322bc786f58950523aff0d9c7d",
+    ".github/workflows/ai-review-claude.yml": "389d1241fe171b02f830976f21ffa71e45d06fcfc032b4285fd65a3745d46efc",
+    ".github/workflows/ai-review-codex.yml": "57b6d9bf98c32a72180f409924c482610e2c5b12c28cf6611ca83e0c051a0270"
   },
   "links": {
     ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
