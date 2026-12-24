@@ -4,22 +4,21 @@ Every pull request to this repository gets an automated review. The review cover
 the change introduces, leftovers of removed code, and user-facing text: decision history, several
 words for one concept, and docs that do not match the code. Findings are written in zh-TW.
 
-The model is swappable. Claude reviews by default; setting one repository variable switches to
-Codex without editing a file.
+Claude runs the review.
 
 ```text
-pull request ──▶ review job (read-only token, one model) ──▶ review.json ──▶ publish job
+pull request ──▶ review job (read-only token, Claude)    ──▶ review.json ──▶ publish job
                  │ checks out the head commit                validated       (pull-requests: write,
                  │ restores the review rules from base       by a schema      base-branch code)
                  │ writes pr.diff                                              │
-                 └ AI_REVIEW_MODEL: unset or claude ─▶ ai-review-claude.yml    └▶ one review with
-                                    codex ───────────▶ ai-review-codex.yml        inline comments
+                 └ runs the review skill                                       └▶ one review with
+                                                                                  inline comments
 ```
 
 | Part | Path |
 |---|---|
-| Workflows, one per model | `.github/workflows/ai-review-claude.yml`, `.github/workflows/ai-review-codex.yml` |
-| Review rules (skill), read by both models | `.agents/skills/reviewing-pull-requests/` |
+| Workflow | `.github/workflows/ai-review-claude.yml` |
+| Review rules (skill) | `.agents/skills/reviewing-pull-requests/` |
 | Link for Claude | `.claude/skills/reviewing-pull-requests` → `../../.agents/skills/reviewing-pull-requests` |
 | Task given to the model | `.agents/ai-review/prompt.md` |
 | Publisher and earlier-findings collector | `.github/ai-review/` (`post_review.py`, `collect_earlier.py`, `github_api.py`) |
@@ -31,9 +30,8 @@ and re-apply (see below) instead of editing them here.
 
 ## When it runs
 
-The workflows run when a pull request is opened, gets new commits, is reopened or leaves draft.
-Drafts and pull requests from forks are skipped. Only the workflow that `AI_REVIEW_MODEL` selects
-runs its review job; the other one is skipped.
+The workflow runs when a pull request is opened, gets new commits, is reopened or leaves draft.
+Drafts and pull requests from forks are skipped.
 
 The review job has a read-only token. It restores the review rules, `AGENTS.md` and `CLAUDE.md`
 from the base branch, and the Claude action restores `.claude/` itself, so a pull request cannot
@@ -49,7 +47,7 @@ run's `ai-review` artifact (`gh run download <run id> -n ai-review`).
 
 ## Setup
 
-Claude, the default, authenticates with a Claude subscription token stored as the repository
+Claude authenticates with a Claude subscription token stored as the repository
 secret `CLAUDE_CODE_OAUTH_TOKEN`. Reviews use the subscription's usage limits.
 
     claude setup-token
@@ -74,7 +72,7 @@ started are never touched. To keep every thread open for people to close:
 
 Delete the variable to turn resolving back on.
 
-## Switch the model
+## Change the Claude model or effort
 
 Claude reviews with Opus at medium effort, set in `.scaffolds/ai-code-review.json`
 (`claude_model`, `claude_effort`). To try another model or effort without editing files, set a
@@ -86,18 +84,6 @@ repository variable; it takes precedence:
 Delete the variables to return to Opus at medium effort. The model accepts an alias (`opus`,
 `sonnet`) or a full model name; the effort is `low`, `medium`, `high`, `xhigh` or `max`.
 
-To review with Codex, add an OpenAI API key and set the variable:
-
-    gh secret set OPENAI_API_KEY
-    gh variable set AI_REVIEW_MODEL --body codex
-
-To go back to Claude:
-
-    gh variable delete AI_REVIEW_MODEL
-
-The Codex workflow is set up as described in the
-[`openai/codex-action` documentation](https://github.com/openai/codex-action).
-
 ## Run the same review locally
 
 From the repository root, with the pull request checked out:
@@ -106,8 +92,6 @@ From the repository root, with the pull request checked out:
     claude -p "/reviewing-pull-requests Follow .agents/ai-review/prompt.md."
     python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md
 
-With Codex, replace the second line with
-`codex exec '$reviewing-pull-requests Follow .agents/ai-review/prompt.md.'`.
 `pr.diff` and `review-output/` are local outputs; do not commit them.
 
 ## Update the review
@@ -121,6 +105,6 @@ the generator from a clone of agent-scaffolds next to this repository:
     python3 "$SKILL_DIR/scripts/scaffold.py" check --target .
 
 `apply` reuses the choices recorded in `.scaffolds/ai-code-review.json` (model
-`claude-or-codex`, platform `github-actions`, language `zh-TW`, Claude model `opus` at effort
+`claude`, platform `github-actions`, language `zh-TW`, Claude model `opus` at effort
 `medium`, resolving fixed findings on) and refuses to overwrite a generated file that was edited
 by hand. `check` reports files that no longer match the lock.
