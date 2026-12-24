@@ -22,6 +22,10 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".rst", ".toml", ".cfg", ".ini", ".yml", 
 MAX_FILE_BYTES = 1_000_000          # larger files are generated or vendored; skip them
 MAX_HITS_PER_NAME = 20              # enough to act on; more means the name is too generic
 DEF = re.compile(r"^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)")
+TOP_DEF = re.compile(r"^(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)")  # methods are called by frameworks
+PROG = re.compile(r"prog\s*=\s*['\"]([\w.-]+)['\"]")
+SCRIPT_ENTRY = re.compile(r"^\s*['\"]?([\w.-]+)['\"]?\s*=\s*['\"][\w.]+:\w+['\"]", re.M)
+COMMAND_GAP = r"(?:\s+--?[\w-]+(?:[= ](?!-)\S+)?)*\s+"  # global options between program and command
 PARSER_NAME = re.compile(r"add_parser\(\s*['\"]([\w-]+)['\"]")
 OPTION = re.compile(r"(?<![\w-])(--[a-z][\w-]*)")
 ARGUMENT = re.compile(r"add_argument\(([^)]*)")
@@ -74,6 +78,33 @@ def hits(root: Path, files: list[Path], pattern: re.Pattern, skip=lambda path, l
                 yield path.relative_to(root), number, line.strip()
 
 
+def programs(root: Path, files: list[Path]) -> set[str]:
+    """Names users type to run this repo's CLIs: console scripts, prog= values, parser modules."""
+    names = set()
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        text = pyproject.read_text(encoding="utf-8")
+        section = re.search(r"^\[project\.scripts\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S)
+        if section:
+            names |= set(SCRIPT_ENTRY.findall(section.group(1)))
+    for path in files:
+        if path.suffix == ".py" and not is_test(path.relative_to(root)):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if "ArgumentParser(" in text:
+                found = PROG.findall(text)
+                names |= set(found) if found else {path.stem}
+    return names
+
+
+def command_pattern(name: str, progs: set[str]) -> re.Pattern:
+    """A removed command as users type it (`prog [options] name`), or as code compares or registers it."""
+    quoted = rf"['\"]{re.escape(name)}['\"]"
+    forms = [rf"(?:==|!=)\s*{quoted}", rf"{quoted}\s*(?:==|!=)", rf"add_parser\(\s*{quoted}"]
+    if progs:
+        forms.append(rf"\b(?:{'|'.join(map(re.escape, sorted(progs)))}){COMMAND_GAP}{re.escape(name)}(?![\w-])")
+    return re.compile("|".join(forms))
+
+
 def removed_names(diff: dict) -> tuple[set[str], set[str]]:
     """Commands and options that removed lines define and no added line defines again."""
     removed_text = "\n".join(l for f in diff.values() for l in f["removed"])
@@ -95,7 +126,7 @@ def made_unused(root: Path, files: list[Path], diff: dict) -> list[str]:
         if path.suffix != ".py" or not path.is_file() or is_test(path):
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
-            match = DEF.match(line)
+            match = TOP_DEF.match(line)
             if not match or match.group(1) in KEEP_NAMES or match.group(1).startswith("_"):
                 continue
             symbol = match.group(1)
@@ -117,7 +148,8 @@ def unused_imports(root: Path, diff: dict) -> list[str]:
         if path.suffix != ".py" or not path.is_file() or path.name == "__init__.py":
             continue
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            source = path.read_text(encoding="utf-8")
+            tree = ast.parse(source)
         except SyntaxError as error:
             report.append(f"  {name}: cannot parse ({error.msg}, line {error.lineno})")
             continue
@@ -127,8 +159,9 @@ def unused_imports(root: Path, diff: dict) -> list[str]:
         for node in ast.walk(tree):
             if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
                 exported |= {e.value for e in getattr(node.value, "elts", []) if isinstance(e, ast.Constant)}
+        lines = source.splitlines()
         for node in ast.walk(tree):
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and "noqa" not in lines[node.lineno - 1]:
                 for alias in node.names:
                     bound = (alias.asname or alias.name).split(".")[0]
                     if alias.name != "*" and bound not in used and bound not in exported:
@@ -136,8 +169,11 @@ def unused_imports(root: Path, diff: dict) -> list[str]:
     return report
 
 
-def undefined_options(root: Path, files: list[Path], diff: dict) -> list[str]:
-    """Options that added documentation lines mention but no add_argument call defines."""
+def undefined_options(root: Path, files: list[Path], diff: dict, progs: set[str]) -> list[str]:
+    """Options on added documentation lines that run this repo's program, which no add_argument defines."""
+    if not progs:
+        return []
+    runs_program = re.compile(rf"\b(?:{'|'.join(map(re.escape, sorted(progs)))})\b")
     defined = set()
     for path in files:
         if path.suffix == ".py":
@@ -148,7 +184,8 @@ def undefined_options(root: Path, files: list[Path], diff: dict) -> list[str]:
     for name in sorted(diff):
         if Path(name).suffix not in {".md", ".rst", ".txt"}:
             continue
-        for option in sorted({o for l in diff[name]["added"] for o in OPTION.findall(l)} - defined):
+        mentioned = {o for l in diff[name]["added"] if runs_program.search(l) for o in OPTION.findall(l)}
+        for option in sorted(mentioned - defined):
             report.append(f"  {name}: {option}")
     return report
 
@@ -175,9 +212,10 @@ def main(argv: list[str]) -> int:
         print("The diff names no files. Check that it is a unified diff (lines starting with +++ and ---).", file=sys.stderr)
         return 2
     files = repo_files(root)
+    progs = programs(root, files)
     commands, options = removed_names(diff)
     stale = []
-    for label, names, build in (("command", commands, lambda n: re.compile(rf"(?<![\w-]){re.escape(n)}(?![\w-])")),
+    for label, names, build in (("command", commands, lambda n: command_pattern(n, progs)),
                                 ("option", options, lambda n: re.compile(rf"(?<![\w-]){re.escape(n)}(?![\w-])"))):
         for removed in sorted(names):
             found = list(hits(root, files, build(removed)))
@@ -187,7 +225,7 @@ def main(argv: list[str]) -> int:
     print(section("References to removed commands and options (check docs, help text, messages, tests):", stale))
     print(section("\nCode this change left unused:", made_unused(root, files, diff)))
     print(section("\nUnused imports in changed Python files:", unused_imports(root, diff)))
-    print(section("\nOptions documented in changed docs that no add_argument defines:", undefined_options(root, files, diff)))
+    print(section("\nOptions documented in changed docs that no add_argument defines:", undefined_options(root, files, diff, progs)))
     return 0
 
 
