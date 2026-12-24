@@ -35,16 +35,17 @@ The workflows run when a pull request is opened, gets new commits, is reopened o
 Drafts and pull requests from forks are skipped. Only the workflow that `AI_REVIEW_MODEL` selects
 runs its review job; the other one is skipped.
 
-The review job has a read-only token. It restores the review rules, the `.claude/skills` link,
-`AGENTS.md` and `CLAUDE.md` from the base branch, so a pull request cannot change the rules it
-is reviewed by. The model writes `review.json`, which is validated against the skill's schema
-and uploaded as an artifact. The publish job runs code from the base branch and posts one
-review. Its body lists every finding, and each finding on a changed line also gets an inline
-comment. It posts with event `COMMENT`: it never approves, requests changes or pushes commits.
+The review job has a read-only token. It restores the review rules, `AGENTS.md` and `CLAUDE.md`
+from the base branch, and the Claude action restores `.claude/` itself, so a pull request cannot
+change the rules it is reviewed by. The model writes `review.json`, which is validated against
+the skill's schema and uploaded as an artifact. The publish job runs only code from the base
+branch and posts one review. Its body lists every finding, and each finding on a changed line
+also gets an inline comment. It posts with event `COMMENT`: it never approves, requests changes
+or pushes commits.
 
-`claude-code-action` refuses to run when its workflow file differs from the default branch's
-copy, so a change to the Claude workflow takes effect after it is merged. Changes to the review
-rules always take effect after merge, because the review job restores them from the base branch.
+A change to the review rules takes effect after it is merged. While the base branch has no
+publisher, as in the pull request that adds these files, the review is not posted; it is in the
+run's `ai-review` artifact (`gh run download <run id> -n ai-review`).
 
 ## Setup
 
@@ -67,8 +68,7 @@ To go back to Claude:
 
     gh variable delete AI_REVIEW_MODEL
 
-The Codex workflow follows OpenAI's `codex-action` documentation and has not run on this
-repository yet.
+The Codex workflow follows OpenAI's `codex-action` documentation.
 
 ## Run the same review locally
 
