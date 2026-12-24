@@ -8,7 +8,11 @@ from pathlib import Path
 def open_note(post_file):
     """The title comes from the saved web page."""
     post = json.loads(Path(post_file).read_text(encoding="utf-8"))
-    subprocess.run(f"open 'notes/{post['title']}.md'", shell=True, check=True)
+    folder = Path("notes").resolve()
+    path = (folder / f"{post['title']}.md").resolve()
+    if path.parent != folder:
+        raise SystemExit("The note title is not a valid file name.")
+    subprocess.run(["open", str(path)], check=True)
 
 
 if __name__ == "__main__":
