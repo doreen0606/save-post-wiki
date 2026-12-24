@@ -8,9 +8,9 @@ Claude runs the review.
 
 ```text
 pull request ──▶ review job (read-only token, Claude)    ──▶ review.json ──▶ publish job
-                 │ checks out the head commit                validated       (pull-requests: write,
-                 │ restores the review rules from base       by a schema      base-branch code)
-                 │ writes pr.diff                                              │
+                 │ checks out the head commit                validated       (contents: write,
+                 │ restores the review rules from base       by a schema      pull-requests: write,
+                 │ writes pr.diff                                              │ base-branch code)
                  └ runs the review skill                                       └▶ one review with
                                                                                   inline comments
 ```
