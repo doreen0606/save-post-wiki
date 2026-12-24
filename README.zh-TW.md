@@ -163,3 +163,9 @@ Threads 的 --account 預設 local，各代稱分別保存瀏覽器設定檔和�
     python3 -m scripts.evaluation.eval_pairs
 
 第一行執行離線測試；安裝 Playwright 與 Chromium 後，也會測試本機瀏覽器頁面。第二行會實際呼叫模型，使用合成材料進行比較。各元件的測試範圍與待驗證項目見[架構與驗證](Engineering.md)。
+
+## 分享筆記
+
+發布後可以用 `share.open_note()` 開啟筆記，或用 `share.share_link()` 把連結送到分享伺服器。分享前請先確認試稿內容無誤，避免把還在預覽階段的筆記分享出去。
+
+我們原本打算直接用 Obsidian Publish，但在 12/20 的討論後決定改成自架分享伺服器，因為 Publish 要另外付費，所以目前先這樣做。TODO：之後再決定要不要支援多個伺服器。
