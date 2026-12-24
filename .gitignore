@@ -2,3 +2,7 @@
 __pycache__/
 *.pyc
 PilotReview/
+
+# Local outputs of the pull request review (docs/pull-request-review.md)
+pr.diff
+review-output/

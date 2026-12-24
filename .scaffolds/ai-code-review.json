@@ -1,0 +1,27 @@
+{
+  "plugin": "ai-code-review",
+  "version": "0.1.0",
+  "adapters": {
+    "model": "claude-or-codex",
+    "platform": "github-actions"
+  },
+  "values": {
+    "language": "zh-TW",
+    "default_model": "claude"
+  },
+  "files": {
+    ".agents/ai-review/prompt.md": "15e1508ee8480b284a47341155e70c3e1ab05d798909f7e4b0c0549d4e6866bb",
+    ".agents/skills/reviewing-pull-requests/SKILL.md": "8820c27ce53127c688ce2500746f8f5a781f03a58291e4328ce436107fcc8af4",
+    ".agents/skills/reviewing-pull-requests/assets/review.schema.json": "73d6d36fc1b743285ba31c675924d53d3b6fde48e3367454b8b9b728c28ef05c",
+    ".agents/skills/reviewing-pull-requests/references/docs.md": "bc84f24f93d42509c574d40b7ba884921812c49f10c935f37aabae590497cc6a",
+    ".agents/skills/reviewing-pull-requests/references/security.md": "b2d7bbabc1e71d8c7e2bf8f16fbb53856b550cce118a8c461429dc0dd08fc676",
+    ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "63bb20365754ad0634292eaeb3b8d47f121835c0b8eca481a8ed915c69f5bc7c",
+    ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "9151c64de76db141689b2ae35776a0df96fbe716ea9a4c61c388ce9022f18ab1",
+    ".github/ai-review/post_review.py": "61e7084b7b4256d1600b2d283b61af80b1c4017b31ff57c5757a9dc4c1fbdede",
+    ".github/workflows/ai-review-claude.yml": "2aa1f474f1885a201ba6d2674047e7dfab0d43a905775f986eb831d0242620c8",
+    ".github/workflows/ai-review-codex.yml": "5da381a7fc4bfa8f05fe83845260ce7ff6e9365d05a6aadb8c1acc975ea13a30"
+  },
+  "links": {
+    ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
+  }
+}
