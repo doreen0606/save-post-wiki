@@ -35,8 +35,10 @@ Drafts and pull requests from forks are skipped. It runs only while the reposito
 `AI_REVIEW_MODEL` is unset or `claude`; any other value stops reviews.
 
 The review job has a read-only token. It restores the review rules, `AGENTS.md` and `CLAUDE.md`
-from the base branch, and the Claude action restores `.claude/` itself, so a pull request cannot
-change the rules it is reviewed by. The model writes `review.json`, which is validated against
+from the base branch, also in subfolders, and the Claude action restores `.claude/` itself. A pull
+request that edits these files is therefore not reviewed by its own version of them. A pull
+request that edits `.github/workflows/ai-review-claude.yml` does run its own version of the
+workflow, so review such changes by hand. The model writes `review.json`, which is validated against
 the skill's schema and uploaded as an artifact. The publish job runs only code from the base
 branch and posts one review. Its body lists every finding, and each finding on a changed line
 also gets an inline comment. It posts with event `COMMENT`: it never approves, requests changes
@@ -70,7 +72,8 @@ thread, for example:
 
     修正方式：<how it was fixed, only when that differs from the suggested fix>
 
-then resolves the thread. Findings still open are not posted again, and threads that people
+then resolves the thread. Open findings that have an inline
+comment are not posted again; findings listed only in the review body can appear again. Threads that people
 started are never touched. To keep every thread open for people to close:
 
     gh variable set AI_REVIEW_RESOLVE_FIXED --body false
