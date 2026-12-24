@@ -64,7 +64,9 @@ To pay per use with an Anthropic API key instead, set only this secret:
 
     gh secret set ANTHROPIC_API_KEY
 
-The publish job uses the workflow's own `github.token`; no GitHub App is needed.
+The publish job uses the workflow's own `github.token`; no GitHub App is needed. The job has
+`pull-requests: write` to post the review and `contents: write` because GitHub requires it to
+resolve a review thread. It runs no model and only code from the base branch.
 
 ## Fixed findings
 
@@ -78,7 +80,8 @@ thread, for example:
 
 then resolves the thread. Open findings that have an inline comment are not posted again;
 findings listed only in the review body can appear again. Threads that people started are never
-touched. To keep every thread open for people to close:
+touched. Each review lists the earlier findings that are still open, and the run warns while one of
+them is blocking. To keep every thread open for people to close:
 
     gh variable set AI_REVIEW_RESOLVE_FIXED --body false
 
