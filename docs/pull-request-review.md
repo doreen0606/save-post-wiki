@@ -31,7 +31,8 @@ and re-apply (see below) instead of editing them here.
 ## When it runs
 
 The workflow runs when a pull request is opened, gets new commits, is reopened or leaves draft.
-Drafts and pull requests from forks are skipped.
+Drafts and pull requests from forks are skipped. It runs only while the repository variable
+`AI_REVIEW_MODEL` is unset or `claude`; any other value stops reviews.
 
 The review job has a read-only token. It restores the review rules, `AGENTS.md` and `CLAUDE.md`
 from the base branch, and the Claude action restores `.claude/` itself, so a pull request cannot
@@ -43,7 +44,11 @@ or pushes commits.
 
 A change to the review rules takes effect after it is merged. While the base branch has no
 publisher, as in the pull request that adds these files, the review is not posted; it is in the
-run's `ai-review` artifact (`gh run download <run id> -n ai-review`).
+run's summary and `ai-review` artifact (`gh run download <run id> -n ai-review`). Every run warns
+when it has blocking findings.
+
+Claude can write only to `review-output/` and run only the skill's two scripts with fixed
+arguments, so text in a pull request cannot make it change a script and run it.
 
 ## Setup
 

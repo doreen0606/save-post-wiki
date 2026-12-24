@@ -1,6 +1,6 @@
 {
   "plugin": "ai-code-review",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "adapters": {
     "model": "claude",
     "platform": "github-actions"
@@ -13,17 +13,17 @@
     "resolve_fixed": "true"
   },
   "files": {
-    ".agents/ai-review/prompt.md": "2d7bb666352eb5b4a17ffc3dee5c42140ef113b520e898506efafe33cd2e2466",
-    ".agents/skills/reviewing-pull-requests/SKILL.md": "b88c8773b5f11041dda87d9f68527be0ba3dc71832d966219e2684aec65e9aeb",
+    ".agents/ai-review/prompt.md": "0b0c9d7c228695d97d5d592f377428b52f887c117357f88dbeac303f56b7d4f8",
+    ".agents/skills/reviewing-pull-requests/SKILL.md": "5b50d9c3bc9b9725ca6cda9f06f7c3e3a383f322bcde9261603f404384030c07",
     ".agents/skills/reviewing-pull-requests/assets/review.schema.json": "52f37eddb773af6a1d425f33d7afdcee119e411733a0320c1b3a29ea76b938ac",
     ".agents/skills/reviewing-pull-requests/references/docs.md": "bc84f24f93d42509c574d40b7ba884921812c49f10c935f37aabae590497cc6a",
-    ".agents/skills/reviewing-pull-requests/references/security.md": "b2d7bbabc1e71d8c7e2bf8f16fbb53856b550cce118a8c461429dc0dd08fc676",
+    ".agents/skills/reviewing-pull-requests/references/security.md": "adb33f0ccb0951c2610e97494809908918662437a7b243a4c5e409f65fb3445a",
     ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "63bb20365754ad0634292eaeb3b8d47f121835c0b8eca481a8ed915c69f5bc7c",
     ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "d892af6f1e92d70e8f65d2bb7e846ffc20b2f8ddbef5679eced46b2a86ecca76",
     ".github/ai-review/collect_earlier.py": "b911784421dd7670def027eee57a427547b8e0d07f248b8902f9480ebddd061d",
     ".github/ai-review/github_api.py": "46521625b0714f29d8e93beae579a1248afa17ee85d940c4047783470d64d40c",
     ".github/ai-review/post_review.py": "10a712fd0bcd70c3a91caba8ebf7f29ee46cc6322bc786f58950523aff0d9c7d",
-    ".github/workflows/ai-review-claude.yml": "9e964899c2b4e7b545abfb8de20f175d524f465af0c4f9ad93d20e75eafbb533"
+    ".github/workflows/ai-review-claude.yml": "d61f8c8491a4b2e25e157a6554b83203ec75c9e52ca171b74ea66684cfde8a94"
   },
   "links": {
     ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
