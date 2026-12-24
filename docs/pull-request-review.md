@@ -76,6 +76,16 @@ Delete the variable to turn resolving back on.
 
 ## Switch the model
 
+Claude reviews with Opus at medium effort, set in `.scaffolds/ai-code-review.json`
+(`claude_model`, `claude_effort`). To try another model or effort without editing files, set a
+repository variable; it takes precedence:
+
+    gh variable set AI_REVIEW_CLAUDE_MODEL --body sonnet
+    gh variable set AI_REVIEW_CLAUDE_EFFORT --body high
+
+Delete the variables to return to Opus at medium effort. The model accepts an alias (`opus`,
+`sonnet`) or a full model name; the effort is `low`, `medium`, `high`, `xhigh` or `max`.
+
 To review with Codex, add an OpenAI API key and set the variable:
 
     gh secret set OPENAI_API_KEY
@@ -111,5 +121,6 @@ the generator from a clone of agent-scaffolds next to this repository:
     python3 "$SKILL_DIR/scripts/scaffold.py" check --target .
 
 `apply` reuses the choices recorded in `.scaffolds/ai-code-review.json` (model
-`claude-or-codex`, platform `github-actions`, language `zh-TW`) and refuses to overwrite a
-generated file that was edited by hand. `check` reports files that no longer match the lock.
+`claude-or-codex`, platform `github-actions`, language `zh-TW`, Claude model `opus` at effort
+`medium`, resolving fixed findings on) and refuses to overwrite a generated file that was edited
+by hand. `check` reports files that no longer match the lock.
