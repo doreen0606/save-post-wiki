@@ -54,11 +54,15 @@ arguments, so text in a pull request cannot make it change a script and run it.
 
 ## Setup
 
-Claude authenticates with a Claude subscription token stored as the repository
-secret `CLAUDE_CODE_OAUTH_TOKEN`. Reviews use the subscription's usage limits.
+Claude authenticates with a Claude subscription token stored as the repository secret
+`CLAUDE_CODE_OAUTH_TOKEN`. Reviews use the subscription's usage limits.
 
     claude setup-token
     gh secret set CLAUDE_CODE_OAUTH_TOKEN
+
+To pay per use with an Anthropic API key instead, set only this secret:
+
+    gh secret set ANTHROPIC_API_KEY
 
 The publish job uses the workflow's own `github.token`; no GitHub App is needed.
 
@@ -72,24 +76,31 @@ thread, for example:
 
     修正方式：<how it was fixed, only when that differs from the suggested fix>
 
-then resolves the thread. Open findings that have an inline
-comment are not posted again; findings listed only in the review body can appear again. Threads that people
-started are never touched. To keep every thread open for people to close:
+then resolves the thread. Open findings that have an inline comment are not posted again;
+findings listed only in the review body can appear again. Threads that people started are never
+touched. To keep every thread open for people to close:
 
     gh variable set AI_REVIEW_RESOLVE_FIXED --body false
 
-Delete the variable to turn resolving back on.
+Open findings are still not posted again. To turn resolving back on:
+
+    gh variable delete AI_REVIEW_RESOLVE_FIXED
 
 ## Change the Claude model or effort
 
-Claude reviews with Opus at medium effort, set in `.scaffolds/ai-code-review.json`
-(`claude_model`, `claude_effort`). To try another model or effort without editing files, set a
-repository variable; it takes precedence:
+Claude reviews with Opus at medium effort. To use another model or effort without editing files,
+set a repository variable; it takes precedence:
 
     gh variable set AI_REVIEW_CLAUDE_MODEL --body sonnet
     gh variable set AI_REVIEW_CLAUDE_EFFORT --body high
 
-Delete the variables to return to Opus at medium effort. The model accepts an alias (`opus`,
+To return to Opus at medium effort:
+
+    gh variable delete AI_REVIEW_CLAUDE_MODEL
+    gh variable delete AI_REVIEW_CLAUDE_EFFORT
+
+To change the defaults, run the `apply` command under [Update the review](#update-the-review) with
+`--set claude_model=<model> --set claude_effort=<effort>`. The model accepts an alias (`opus`,
 `sonnet`) or a full model name; the effort is `low`, `medium`, `high`, `xhigh` or `max`.
 
 ## Run the same review locally
