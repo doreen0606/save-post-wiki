@@ -8,6 +8,8 @@
   "values": {
     "language": "zh-TW",
     "default_model": "claude",
+    "claude_model": "opus",
+    "claude_effort": "medium",
     "resolve_fixed": "true"
   },
   "files": {
@@ -21,7 +23,7 @@
     ".github/ai-review/collect_earlier.py": "b911784421dd7670def027eee57a427547b8e0d07f248b8902f9480ebddd061d",
     ".github/ai-review/github_api.py": "46521625b0714f29d8e93beae579a1248afa17ee85d940c4047783470d64d40c",
     ".github/ai-review/post_review.py": "10a712fd0bcd70c3a91caba8ebf7f29ee46cc6322bc786f58950523aff0d9c7d",
-    ".github/workflows/ai-review-claude.yml": "d03352c22f41aee77d4db25d21965d7aacadbd7bc6902ee9564ff9876acf078f",
+    ".github/workflows/ai-review-claude.yml": "140d7df545449279187a02e2aa944b24d9e02e8943f1730daa9d56856c8d70cc",
     ".github/workflows/ai-review-codex.yml": "c1ea0db9c5cd33cd6d2071e42d2bfd35f10e5181e688addc2b9df5e2e4960aeb"
   },
   "links": {
