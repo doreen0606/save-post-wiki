@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from scripts.models.providers import generate, ProviderFailure, ROOT, stage_instructions
+from scripts.models.providers import generate, ProviderFailure, stage_instructions
 from scripts.models.presets import default_routes
 from scripts.models.setup import FIXTURE, check_result, payload_for, validate_route
 from scripts.models.usage import Counts, counters, fraction

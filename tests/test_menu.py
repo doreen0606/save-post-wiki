@@ -1,6 +1,5 @@
 import os
 import pty
-import sys
 import unittest
 from unittest.mock import patch
 

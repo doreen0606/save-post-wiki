@@ -1,7 +1,6 @@
 import argparse
 import unittest
 
-from scripts.models import setup
 from scripts.notes.intents import INTENTS, parse_intent
 from scripts.notes.writing import render
 from scripts.storage.library import ROOT, check_classification

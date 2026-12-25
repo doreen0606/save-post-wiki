@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
-from scripts.storage.library import Library, encode
+from scripts.storage.library import Library
 
 
 def item(id, topic='T', intent='學習'):

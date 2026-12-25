@@ -1,7 +1,6 @@
 """Commands that call models stop before any request when a provider CLI is missing."""
 import fcntl
 import io
-import subprocess
 import sys
 import tempfile
 import unittest
