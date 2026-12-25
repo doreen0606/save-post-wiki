@@ -60,7 +60,7 @@ The walkthrough follows one illustrative Threads post, `threads:demo:panel1`: an
 
 ### 1. Capture
 
-`spw sync` calls `threads_pages()` (`scripts/collection/sources.py`), which drives a persistent Chromium profile under the workspace (`browser-<hash>/`, one per account label). It reads outer post cards from the saved feed and extracts ID, author, URL, visible text and date. For a new post it opens the permalink; `read_detail()` and `conversation()` (`scripts/collection/thread_detail.py`) keep the root, same-author replies from the top down to the first reply by someone else, and pinned same-author replies.
+`spw sync` calls `threads_pages()` (`scripts/collection/sources.py`), which drives a persistent Chromium profile under the workspace (`browser-<hash>/`, one per account label). It reads outer post cards from the saved feed and extracts ID, author, URL, visible text and date. For a new post it opens the permalink; `read_detail()` and `conversation()` (`scripts/collection/thread_detail.py`) keep the root, same-author replies from the top down to the first reply by someone else, pinned same-author replies, and later same-author parts of the root's numbered thread ("3/5" when the root is "1/5").
 
 A numbered root ("1/5") defines the expected positions, and scanning continues while any are missing. A missing position marks the source `retry_detail` for the next sync. An unnumbered thread ends after repeated stable observations at the bottom, so its completeness cannot be proven; the note shows a visible-coverage label instead.
 
@@ -74,7 +74,7 @@ Incremental sync stops early only when it has seen the previous head IDs, all ou
 
 ### 3. Classify
 
-`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic. The top five become candidates. The request also carries explicit reusable rules (`decide --rule`) and up to 20 confirmed examples (first 240 characters each).
+`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic. The top five become candidates. The request also carries explicit reusable rules (`spw confirm N --rule`) and up to 20 confirmed examples (first 240 characters each).
 
 The classifier returns, per source: intent (學習, 靈感, 工具 or 資源), topic, reason, verbatim evidence and a section anchor. Python rejects the batch unless every input ID appears once, the intent is allowed, the evidence is a contiguous substring of the source and the anchor resolves to a self-anchored section in the same topic. A topic title is also the note's file name (`clean_name()`: characters that Obsidian or the file system reject become spaces, cut to 240 bytes). A title whose file name matches an existing title, ignoring case, joins that topic, both from the classifier and from `decide()`, so one file is one note and names carry no suffix. Accepted decisions are stored in `source.decision`; the first one is also kept in `source.initial`.
 
