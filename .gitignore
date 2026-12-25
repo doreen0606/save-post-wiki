@@ -4,3 +4,7 @@ __pycache__/
 PilotReview/
 *.egg-info/
 build/
+
+# Local outputs of the pull request review (docs/pull-request-review.md)
+pr.diff
+review-output/
