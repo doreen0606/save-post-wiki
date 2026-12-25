@@ -317,3 +317,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 ![SavePostWiki 資料流：從擷取來源、SQLite、模型輔助編輯、人工審閱到發布至 Obsidian](docs/architecture.svg)
 
     python3 -m unittest discover -s tests
+
+## 授權
+
+[MIT](LICENSE)

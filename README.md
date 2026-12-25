@@ -324,3 +324,7 @@ To switch an existing workspace to English, run `spw setup --language en`. The i
 ![SavePostWiki data flow from source capture through SQLite, model-assisted editing, human review and Obsidian publication](docs/architecture.svg)
 
     python3 -m unittest discover -s tests
+
+## License
+
+[MIT](LICENSE)
