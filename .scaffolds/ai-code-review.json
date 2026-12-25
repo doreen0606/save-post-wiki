@@ -1,6 +1,6 @@
 {
   "plugin": "ai-code-review",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "adapters": {
     "model": "claude",
     "platform": "github-actions"
@@ -23,7 +23,7 @@
     ".github/ai-review/collect_earlier.py": "b911784421dd7670def027eee57a427547b8e0d07f248b8902f9480ebddd061d",
     ".github/ai-review/github_api.py": "46521625b0714f29d8e93beae579a1248afa17ee85d940c4047783470d64d40c",
     ".github/ai-review/post_review.py": "5b704eb581f1d873f987804d667a5fd65698228e69dd64c3c939ff1c016cffdd",
-    ".github/workflows/ai-review-claude.yml": "8c0a20fa78201aa4aea7e08d60af57828b4fc851f7e3e3fa57089dc5a9f08ac7"
+    ".github/workflows/ai-review-claude.yml": "6f9cb962a30b7a82388b05841d8970dbcb2e9fb02c021d3749e7e2c545bc8087"
   },
   "links": {
     ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"
