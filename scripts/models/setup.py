@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import time
 
+from scripts.i18n import listing, tr
 from scripts.models import menu, verify_report
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ProviderFailure, ROOT, generate, stage_instructions
@@ -88,14 +89,14 @@ def effort_choices(provider, model):
 
 def validate_route(stage, route):
     if stage not in STAGES or not isinstance(route, list) or len(route) != 3:
-        raise ValueError(f'階段或模型設定不正確：{stage}。可用的階段：{"、".join(STAGES)}。')
+        raise ValueError(tr('階段或模型設定不正確：{stage}。可用的階段：{0}。', listing(STAGES), stage=stage))
     provider, model, effort = route
     if provider not in EFFORTS or not isinstance(model, str) or not re.fullmatch(r'[\w][\w.:/+@-]*', model):
-        raise ValueError(f'{stage} 的命令列工具或模型 ID 不正確。命令列工具只能是 codex、agy 或 claude，模型 ID 請填完整名稱。')
+        raise ValueError(tr('{stage} 的命令列工具或模型 ID 不正確。命令列工具只能是 codex、agy 或 claude，模型 ID 請填完整名稱。', stage=stage))
     if not isinstance(effort, str) or not re.fullmatch('[a-z][a-z0-9_-]*', effort):
-        raise ValueError(f'{stage} 的 effort 格式不正確，例如 default、low、medium、high。')
+        raise ValueError(tr('{stage} 的 effort 格式不正確，例如 default、low、medium、high。', stage=stage))
     if provider in ('agy', 'claude') and effort not in EFFORTS[provider]:
-        raise ValueError(f'{provider} 支援的 effort：' + '、'.join(EFFORTS[provider]) + '。')
+        raise ValueError(tr('{provider} 支援的 effort：', provider=provider) + listing(EFFORTS[provider]))
 
 
 def verify(lib, stage, routes, fixture, line=None, position=1, verbose=False):
@@ -165,19 +166,19 @@ def agy_models():
 def pick_route(stage, route):
     """Choose provider, model and effort from menus; None keeps the current route."""
     old_provider, old_model, old_effort = route
-    provider = menu.select(f'{stage} 的命令列工具', [(p, p) for p in EFFORTS], old_provider)
+    provider = menu.select(tr('{stage} 的命令列工具', stage=stage), [(p, p) for p in EFFORTS], old_provider)
     if provider is None:
         return None
     current = old_model if provider == old_provider else None
     models = suggested_models(provider) + (agy_models() if provider == 'agy' else [])
     models = list(dict.fromkeys([*([current] if current else []), *models]))
-    model = menu.select('模型', [(m, m) for m in models] + [(CUSTOM, '自行輸入模型 ID…')], current)
+    model = menu.select(tr('模型'), [(m, m) for m in models] + [(CUSTOM, tr('自行輸入模型 ID…'))], current)
     if model == CUSTOM:
-        model = input('模型 ID：').strip()
+        model = input(tr('模型 ID：')).strip()
     if not model:
         return None
     levels = effort_choices(provider, model)
-    effort = menu.select('推理強度', [(e, e) for e in levels],
+    effort = menu.select(tr('推理強度'), [(e, e) for e in levels],
                          old_effort if provider == old_provider else 'default')
     return None if effort is None else [provider, model, effort]
 
@@ -186,8 +187,8 @@ def preset_options(presets):
     options = []
     for key, preset in presets.items():
         missing = sorted({r[0] for r in preset['routes'].values() if not shutil.which(r[0])})
-        note = '（預設）' if preset.get('default') else ''
-        note += f'（未安裝：{", ".join(missing)}）' if missing else ''
+        note = tr('（預設）') if preset.get('default') else ''
+        note += tr('（未安裝：{0}）', ", ".join(missing)) if missing else ''
         options.append((key, preset['label'] + note))
     return options
 
@@ -197,17 +198,17 @@ def pick_routes(routes):
     stage = None
     while True:
         options = [(key, f'{key} ({label}): ' + ' / '.join(routes[key])) for key, label in STAGES.items()]
-        options.append((PRESET, '套用預設組合…'))
+        options.append((PRESET, tr('套用預設組合…')))
         if selected:
-            options.append((DONE, f'檢查變更（{len(selected)} 個階段）'))
-        stage = menu.select(f'選擇要變更的階段（目前：{describe(routes)}）', options, stage)
+            options.append((DONE, tr('檢查變更（{0} 個階段）', len(selected))))
+        stage = menu.select(tr('選擇要變更的階段（目前：{0}）', describe(routes)), options, stage)
         if stage is None:
             return []
         if stage == DONE:
             return selected
         if stage == PRESET:
             presets = load_presets()
-            choice = menu.select('預設組合', preset_options(presets))
+            choice = menu.select(tr('預設組合'), preset_options(presets))
             if choice:
                 routes.update(presets[choice]['routes'])
                 selected = list(STAGES)
@@ -226,22 +227,22 @@ def pick_routes(routes):
 
 
 def confirm_changes(count):
-    prompt = f'{count} 次測試請求，會消耗 tokens。'
+    prompt = tr('{count} 次測試請求，會消耗 tokens。', count=count)
     if menu.interactive():
         print(prompt)
-        options = [('v', '驗證並儲存'), ('e', '重選'), ('q', '取消')]
-        return menu.select('下一步', options) or 'q'
-    return input(prompt + 'v 驗證並儲存 / e 重選 / q 取消：').strip()
+        options = [('v', tr('驗證並儲存')), ('e', tr('重選')), ('q', tr('取消'))]
+        return menu.select(tr('下一步'), options) or 'q'
+    return input(prompt + tr('v 驗證並儲存 / e 重選 / q 取消：')).strip()
 
 
 def edit_routes(routes):
     """Typed prompts for pipes and terminals without cursor control."""
     selected = []
     while True:
-        print(f'目前：{describe(routes)}')
+        print(tr('目前：{0}', describe(routes)))
         for stage, label in STAGES.items():
             print(f'{stage} ({label}): ' + ' / '.join(routes[stage]))
-        stage = input('輸入階段；Enter 檢查變更，q 取消：').strip()
+        stage = input(tr('輸入階段；Enter 檢查變更，q 取消：')).strip()
         if stage == 'q':
             return []
         if not stage and selected:
@@ -249,9 +250,9 @@ def edit_routes(routes):
         if stage not in STAGES:
             continue
         old_provider, old_model, old_effort = routes[stage]
-        provider = input(f'命令列工具 codex / agy / claude [{old_provider}]：').strip() or old_provider
+        provider = input(tr('命令列工具 codex / agy / claude [{old_provider}]：', old_provider=old_provider)).strip() or old_provider
         if provider not in EFFORTS:
-            print('請選 codex、agy 或 claude。')
+            print(tr('請選 codex、agy 或 claude。'))
             continue
         models = suggested_models(provider)
         if provider == 'agy' and shutil.which(provider):
@@ -262,9 +263,9 @@ def edit_routes(routes):
             except (OSError, subprocess.TimeoutExpired):
                 pass
         default = old_model if provider == old_provider else models[0]
-        model = input(f'模型 ID（示例 {", ".join(models)}）[{default}]：').strip() or default
+        model = input(tr('模型 ID（示例 {0}）[{default}]：', ", ".join(models), default=default)).strip() or default
         default = old_effort if provider == old_provider else 'default'
-        effort = input(f'推理強度 {"/".join(effort_choices(provider, model))} [{default}]：').strip() or default
+        effort = input(tr('推理強度 {0} [{default}]：', "/".join(effort_choices(provider, model)), default=default)).strip() or default
         try:
             validate_route(stage, [provider, model, effort])
         except ValueError as exc:
@@ -298,7 +299,7 @@ def configure(lib, args):
         for stage, provider, model, effort in args.route or []:
             validate_route(stage, [provider, model, effort])
             if stage in selected:
-                raise ValueError(f'同一個階段只能設定一次：{stage}。')
+                raise ValueError(tr('同一個階段只能設定一次：{stage}。', stage=stage))
             routes[stage] = [provider, model, effort]
             selected.append(stage)
         selected = selected or getattr(args, 'stages', None) or list(STAGES)
@@ -341,8 +342,8 @@ def offer_preset(lib):
     presets = load_presets()
     cursor = suggested_preset(presets, {name for name in EFFORTS if shutil.which(name)})
     while True:
-        keep = f'沿用目前設定（{describe(lib.routes, presets)}）'
-        choice = menu.select('選擇模型組合', preset_options(presets) + [(KEEP, keep)], cursor)
+        keep = tr('沿用目前設定（{0}）', describe(lib.routes, presets))
+        choice = menu.select(tr('選擇模型組合'), preset_options(presets) + [(KEEP, keep)], cursor)
         if choice in (None, KEEP):
             return
         routes = presets[choice]['routes']

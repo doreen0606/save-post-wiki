@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 
+from scripts.i18n import tr
 from scripts.models import menu
 from scripts.notes.intents import HINTS, INTENTS
 from scripts.ui import box as frame, wrap
@@ -37,14 +38,14 @@ def split_parts(source):
 def render(source, decision, confirmed, width, color):
     blocks = []
     for number, (url, body) in enumerate(split_parts(source)):
-        label = f'同作者回覆 {number}' if number else '收藏的貼文'
+        label = tr('同作者回覆 {number}', number=number) if number else tr('收藏的貼文')
         link = url or (source.get('url', '') if not number else '')
         heading = f'━━ {label} ━━ {link}'.rstrip()
         blocks.append('\n'.join([f'\033[1m{heading}\033[0m' if color else heading, *wrap(body, width)]))
-    fields = [('筆記標題', decision['topic']), ('用途', decision['intent']),
-              ('歸類理由', decision['reason']), ('引用原文', decision['evidence']),
-              ('狀態', '已確認' if confirmed else '待確認')]
-    blocks.append(frame('AI 判定', fields, width, color))
+    fields = [(tr('筆記標題'), decision['topic']), (tr('用途'), tr(decision['intent'])),
+              (tr('歸類理由'), tr(decision['reason'])), (tr('引用原文'), decision['evidence']),
+              (tr('狀態'), tr('已確認') if confirmed else tr('待確認'))]
+    blocks.append(frame(tr('AI 判定'), fields, width, color))
     return '\n\n'.join(blocks)
 
 
@@ -63,22 +64,22 @@ def browse(lib, training=False):
         if not rows:
             return
         pending = [s['id'] for _, s, _, c in rows if not c]
-        options = [(s['id'], f"{'✓' if c else '○'} {n}. 〔{d['intent']}〕{d['topic']}｜{excerpt(s)}")
+        options = [(s['id'], tr('{0} {n}. 〔{1}〕{2}｜{3}', '✓' if c else '○', tr(d['intent']), d['topic'], excerpt(s), n=n))
                    for n, s, d, c in rows]
-        options.append((DONE, f'離開（尚有 {len(pending)} 則未確認）' if pending else '完成（全部已確認）'))
+        options.append((DONE, tr('離開（尚有 {0} 則未確認）', len(pending)) if pending else tr('完成（全部已確認）')))
         if cursor not in pending:
             cursor = pending[0] if pending else DONE
-        choice = menu.select('收藏目錄', options, cursor)
+        choice = menu.select(tr('收藏目錄'), options, cursor)
         if choice in (None, DONE):
             return
         _, source, decision, confirmed = next(row for row in rows if row[1]['id'] == choice)
         columns = min(shutil.get_terminal_size().columns - 1, 100)
         print('\n' + render(source, decision, confirmed, columns, 'NO_COLOR' not in os.environ) + '\n')
         same = [s['id'] for _, s, d, c in rows if not c and d['topic'] == decision['topic']]
-        actions = [('ok', '確認'), ('edit', '修改'), ('back', '返回目錄')]
+        actions = [('ok', tr('確認')), ('edit', tr('修改')), ('back', tr('返回目錄'))]
         if len(same) > 1:
-            actions.insert(1, ('topic', f"確認「{decision['topic']}」全部 {len(same)} 則未確認的貼文"))
-        action = menu.select('這一則', actions, 'ok')
+            actions.insert(1, ('topic', tr('確認「{0}」全部 {1} 則未確認的貼文', decision['topic'], len(same))))
+        action = menu.select(tr('這一則'), actions, 'ok')
         if action == 'ok':
             lib.decide(choice, training=training)
         elif action == 'topic':
@@ -92,15 +93,15 @@ def confirm_topic(lib, source_ids, training=False):
     """Confirm every listed source as classified; the caller passes the unconfirmed posts of one topic."""
     for source_id in source_ids:
         lib.decide(source_id, training=training)
-    print(f'已確認 {len(source_ids)} 則貼文。')
+    print(tr('已確認 {0} 則貼文。', len(source_ids)))
 
 
 def pick_value(title, current, known):
     """Offer the current and already used values, plus typing a new one."""
     values = list(dict.fromkeys([current, *sorted(known)]))
-    choice = menu.select(title, [(v, v) for v in values] + [(CUSTOM, '自行輸入…')], current)
+    choice = menu.select(title, [(v, v) for v in values] + [(CUSTOM, tr('自行輸入…'))], current)
     if choice == CUSTOM:
-        choice = input(f'{title}：').strip()
+        choice = input(tr('{title}：', title=title)).strip()
     return choice or current
 
 
@@ -110,14 +111,14 @@ def edit(lib, source_id, training):
     others = [(s, d) for s, d, _ in rows if d and s['id'] != source_id]
     draft, rule, field = dict(old), '', 'topic'
     while True:
-        sections = {source_id: '自己獨立一段'}
-        sections.update({s['id']: f'併入：{excerpt(s)}' for s, d in others
+        sections = {source_id: tr('自己獨立一段')}
+        sections.update({s['id']: tr('併入：{0}', excerpt(s)) for s, d in others
                          if d['anchor'] == d['id'] and d['topic'] == draft['topic'] and d['intent'] == draft['intent']})
-        options = [('topic', f"筆記標題：{draft['topic']}"), ('intent', f"用途：{draft['intent']}"),
-                   ('anchor', f"段落：{sections.get(draft['anchor'], '併入其他貼文')}"),
-                   ('rule', f"推廣成個人規則：{rule or '（不新增）'}"),
-                   ('save', '儲存並確認'), ('cancel', '取消修改')]
-        field = menu.select('修改哪一項', options, field)
+        options = [('topic', tr('筆記標題：{0}', draft['topic'])), ('intent', tr('用途：{0}', tr(draft['intent']))),
+                   ('anchor', tr('段落：{0}', sections.get(draft['anchor'], tr('併入其他貼文')))),
+                   ('rule', tr('推廣成個人規則：{0}', rule or tr('（不新增）'))),
+                   ('save', tr('儲存並確認')), ('cancel', tr('取消修改'))]
+        field = menu.select(tr('修改哪一項'), options, field)
         if field in (None, 'cancel'):
             return
         if field == 'save':
@@ -130,13 +131,13 @@ def edit(lib, source_id, training):
                 continue
         before = (draft['topic'], draft['intent'])
         if field == 'topic':
-            draft['topic'] = pick_value('筆記標題', draft['topic'], {d['topic'] for _, d in others})
+            draft['topic'] = pick_value(tr('筆記標題'), draft['topic'], {d['topic'] for _, d in others})
         elif field == 'intent':
-            draft['intent'] = menu.select('用途', [(i, f'{i}：{HINTS[i]}') for i in INTENTS], draft['intent']) or draft['intent']
+            draft['intent'] = menu.select(tr('用途'), [(i, tr('{0}：{1}', tr(i), HINTS[i])) for i in INTENTS], draft['intent']) or draft['intent']
         elif field == 'anchor':
-            draft['anchor'] = menu.select('段落', list(sections.items()), draft['anchor']) or draft['anchor']
+            draft['anchor'] = menu.select(tr('段落'), list(sections.items()), draft['anchor']) or draft['anchor']
         elif field == 'rule':
-            rule = input('規則（之後分類都會參考，留空取消）：').strip()
+            rule = input(tr('規則（之後分類都會參考，留空取消）：')).strip()
         # A section belongs to one title and intent.
         if before != (draft['topic'], draft['intent']):
             draft['anchor'] = source_id

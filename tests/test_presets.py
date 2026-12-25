@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import cli
+from scripts.i18n import set_language
 from scripts.models import setup
 from scripts.storage.library import Library
 
@@ -19,6 +20,7 @@ class PresetTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        self.addCleanup(set_language, 'zh-TW')
         self.root = Path(folder.name)
         self.workspace = self.root/'workspace'
         self.path = self.workspace/'routes.json'
@@ -92,7 +94,7 @@ class PresetTests(unittest.TestCase):
         for number, (installed, default) in enumerate(cases):
             self.workspace = self.root/f'cursor-{number}'
             with patch.object(setup.shutil, 'which', side_effect=lambda name: name if name in installed else None):
-                select = self.run_setup([setup.KEEP], '--language', 'en')
+                select = self.run_setup([setup.KEEP], '--language', 'zh-TW')
             _, options, cursor = select.call_args.args
             self.assertEqual(cursor, default)
             if 'agy' not in installed:

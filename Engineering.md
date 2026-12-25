@@ -27,11 +27,13 @@ User-facing text uses one word per concept. Use these in messages, menus, review
 | Explanation of a decision | `reason` | 歸類理由 | reason |
 | Quoted support | `evidence` | 引用原文 | quoted evidence |
 | Generated note before publishing | preview, draft | 草稿 | draft |
-| `review/Evidence/開始驗收.md` | review dashboard | 驗收頁 | review dashboard |
+| `review/Evidence/開始驗收.md` (`Review dashboard.md` in English) | review dashboard | 驗收頁 | review dashboard |
 | Reader checks a decision | `confirmed` | 確認 | confirm |
 | `publish` | publication | 發布 | publish |
 | Reader request for a rewrite | feedback | 改稿意見 | feedback |
 | `claude`, `codex`, `agy` | provider | 命令列工具 | CLI |
+
+The interface and the notes share the workspace language, saved by `spw setup --language en` or `zh-TW`. `startup_language()` in `cli.py` reads it before the parser is built, so `-h` and argument errors follow it too. Messages are written in Chinese in the code and passed to `tr()` in `scripts/i18n.py`; `scripts/locales/en.py` holds the English for each. Tables defined at import time use `Labels`, which translates on each read, and argument placeholders use `metavar()`. Stored values, such as the four intents, stay in Chinese in SQLite and model payloads and are translated only for display; `--intent` accepts either language. After adding a message, add its English version: `tests/test_language.py` lists any that are missing or unused.
 
 Messages name commands in full, as `spw rewrite`. The daily commands are `sync`, `confirm`, `rewrite` and `publish`.
 
@@ -43,7 +45,8 @@ Messages name commands in full, as `spw rewrite`. The daily commands are `sync`,
 | [scripts/collection](scripts/collection) | Read CSV rows, scan Threads pages and permalink replies with Playwright, page through the X bookmarks API |
 | [scripts/storage/library.py](scripts/storage/library.py) | SQLite schema, source revisions, classification and its validation, decisions, the inference cache |
 | [scripts/models](scripts/models) | Provider subprocesses (`providers.py`), receipts and usage (`telemetry.py`, `usage.py`), run attribution (`runs.py`), the `models` command and route verification (`commands.py`, `setup.py`, `verify_report.py`), terminal menus (`menu.py`) |
-| [scripts/ui.py](scripts/ui.py), [scripts/progress.py](scripts/progress.py), [scripts/screens.py](scripts/screens.py), [scripts/cli_help.py](scripts/cli_help.py) | Shared terminal presentation: colors (off without a terminal or with `NO_COLOR`), boxes, `?` prompts that say what Enter does, `下一步` lines, and the live area where each running model request keeps one row while finished lines print above it; step headings and result lines; the bare `spw` overview and the summary box that ends sync and rewrite. Menus, review boxes and route verification use the same helpers. `cli_help.Parser` renders every `-h` with aligned Chinese option descriptions and runnable examples (the tests parse each one), and turns argparse errors into a sentence plus the help to read |
+| [scripts/ui.py](scripts/ui.py), [scripts/progress.py](scripts/progress.py), [scripts/screens.py](scripts/screens.py), [scripts/cli_help.py](scripts/cli_help.py) | Shared terminal presentation: colors (off without a terminal or with `NO_COLOR`), boxes, `?` prompts that say what Enter does, `下一步` (Next) lines, and the live area where each running model request keeps one row while finished lines print above it; step headings and result lines; the bare `spw` overview and the summary box that ends sync and rewrite. Menus, review boxes and route verification use the same helpers. `cli_help.Parser` renders every `-h` with aligned option descriptions and runnable examples (the tests parse each one), and turns argparse errors into a sentence plus the help to read |
+| [scripts/i18n.py](scripts/i18n.py), [scripts/locales](scripts/locales) | Interface language and the English messages |
 | [scripts/notes](scripts/notes) | Group sources into topics, attach reference evidence, write and grade drafts, render notes and review pages, guided review |
 | [skills](skills), [evals/rubric.md](evals/rubric.md) | Instructions for classification, writing (plus one file per intent), synthesis and grading |
 | [presets.json](presets.json) | The ready-made model combinations; the one marked `default` serves workspaces that chose none |
@@ -184,7 +187,7 @@ The default workspace path is stored outside the workspace, in `$XDG_CONFIG_HOME
 | `spw usage --stage grade [--details]` | Requested models and efforts for one stage, averages, cache hits and each call |
 | `spw usage --last-run [--stage S --details]` | The latest sync, calibration or rewrite, including rewrite reasons and whether the draft was later approved |
 
-Token totals sum the input and output counts that providers report; Claude's cached input is added to its input count. Missing counts stay unknown rather than zero. The same report is written to `review/Evidence/模型用量.md` in the workspace.
+Token totals sum the input and output counts that providers report; Claude's cached input is added to its input count. Missing counts stay unknown rather than zero. The same report is written to `review/Evidence/模型用量.md` (`Model usage.md` in English) in the workspace.
 
 ## Testing and evaluation
 

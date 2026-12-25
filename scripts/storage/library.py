@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 from pathlib import Path
 
+from scripts.i18n import tr
 from scripts.progress import done, heading
 from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
@@ -30,7 +31,7 @@ def clean_name(title):
     """The note's file name without extension: the title with characters Obsidian or the file system reject removed."""
     name = re.sub(r'\s+', ' ', re.sub(r'[\\/:*?"<>|#^\[\]\x00-\x1f]', ' ', title)).strip(' .')
     if not name:
-        raise ValueError('筆記標題不能是空白，或只有檔名不允許的符號。請換一個標題。')
+        raise ValueError(tr('筆記標題不能是空白，或只有檔名不允許的符號。請換一個標題。'))
     return name.encode()[:NAME_BYTES].decode(errors='ignore').rstrip(' .')
 
 
@@ -182,9 +183,9 @@ class Library:
 
     def subject(self,role,payload):
         """What a failed request was about, in the reader's terms."""
-        if role=='classify': return f"{len(payload.get('sources',[]))} 則貼文"
+        if role=='classify': return tr('{0} 則貼文', len(payload.get('sources',[])))
         topic=self.trace.get('topic')
-        return f'主題「{topic}」' if topic else STAGES.get(role,role)
+        return tr('主題「{topic}」', topic=topic) if topic else STAGES.get(role,role)
 
     def save_reply(self,role,raw):
         """Keep a reply that failed, so the reason can be checked later; return its path."""
@@ -202,7 +203,7 @@ class Library:
             self.classify(example_filter=True, training=training)
             return
         if not pending: return
-        heading(f'分類 · {len(pending)} 則貼文')
+        heading(tr('分類 · {0} 則貼文', len(pending)))
         existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
         def grams(text):
             t=re.sub(r'\s+','',text.lower())
@@ -229,7 +230,7 @@ class Library:
             if baseline: self.audit('baseline',baseline)
             for item in items:
                 self.db.execute('update source set decision=?,initial=coalesce(initial,?) where id=?',(encode(item),encode(item),item['id']))
-        done(f"{len(items)} 則貼文分進 {len({i['topic'] for i in items})} 個主題")
+        done(tr('{0} 則貼文分進 {1} 個主題', len(items), len({i['topic'] for i in items})))
 
     def decide(self,id,topic=None,intent=None,anchor=None,rule=None,training=False):
         rows=self.rows(training=training)
@@ -241,7 +242,7 @@ class Library:
             if v: d[k]=v
         if topic and topic!=old['topic'] and not anchor: d['anchor']=id
         if d['anchor']!=id and not any(other and other['id']==other['anchor']==d['anchor'] and other['topic']==d['topic'] and other['intent']==d['intent'] and s['example']==src['example'] for s,other,_ in rows):
-            raise ValueError('只能併入同一個筆記標題、同一種用途的段落。請改選段落，或先把標題和用途改成一致。')
+            raise ValueError(tr('只能併入同一個筆記標題、同一種用途的段落。請改選段落，或先把標題和用途改成一致。'))
         with self.db:
             if d!=old:
                 d['reason']='使用者指定歸類；原始判定保留於對照紀錄。'
@@ -265,8 +266,8 @@ def passed(g):
 def failed_checks(g):
     """The pass rules a grade misses, in the reader's words."""
     scores=g['scores']; reasons=[]
-    if g.get('fatal'): reasons.append('有嚴重錯誤：捏造證據、作者歸屬錯誤，或把提案寫成已驗證的做法')
-    if sum(scores)<PASS_TOTAL: reasons.append(f'總分 {sum(scores)}，需要 {PASS_TOTAL}')
-    if scores[0]<PASS_FIDELITY: reasons.append(f'忠實度 {scores[0]}/35，需要 {PASS_FIDELITY}')
-    if scores[1]<PASS_COVERAGE: reasons.append(f'技術涵蓋 {scores[1]}/25，需要 {PASS_COVERAGE}')
+    if g.get('fatal'): reasons.append(tr('有嚴重錯誤：捏造證據、作者歸屬錯誤，或把提案寫成已驗證的做法'))
+    if sum(scores)<PASS_TOTAL: reasons.append(tr('總分 {0}，需要 {PASS_TOTAL}', sum(scores), PASS_TOTAL=PASS_TOTAL))
+    if scores[0]<PASS_FIDELITY: reasons.append(tr('忠實度 {0}/35，需要 {PASS_FIDELITY}', scores[0], PASS_FIDELITY=PASS_FIDELITY))
+    if scores[1]<PASS_COVERAGE: reasons.append(tr('技術涵蓋 {0}/25，需要 {PASS_COVERAGE}', scores[1], PASS_COVERAGE=PASS_COVERAGE))
     return reasons

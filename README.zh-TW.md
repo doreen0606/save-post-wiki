@@ -71,10 +71,11 @@ SavePostWiki  把收藏的貼文整理成 Obsidian 主題筆記
 
     spw setup
 
-依序回答三個問題：工作區放在哪裡、筆記庫資料夾，以及筆記語言。每一題都會寫出直接按 Enter 的結果：工作區使用 `~/.save-post-wiki`，筆記庫沿用之前的設定（或先略過），語言則用 ↑↓ 選擇。完成後會用方框列出儲存的設定。新的工作區接著會請你選[模型組合](#選擇模型)。選「驗證並儲存」會對每個階段送出一次簡短的測試請求，全部回應正常才儲存；選「沿用目前設定」則跳過驗證，使用預設的 Free Beta。
+先用 ↑↓ 選擇語言，介面會立刻切換，筆記也會用這個語言撰寫。接著回答兩個問題：工作區放在哪裡，以及筆記庫資料夾。每一題都會寫出直接按 Enter 的結果：工作區使用 `~/.save-post-wiki`，筆記庫沿用之前的設定（或先略過）。完成後會用方框列出儲存的設定。新的工作區接著會請你選[模型組合](#選擇模型)。選「驗證並儲存」會對每個階段送出一次簡短的測試請求，全部回應正常才儲存；選「沿用目前設定」則跳過驗證，使用預設的 Free Beta。
 
 ```text
-SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
+? 語言 / Language：繁體中文（zh-TW）
+SavePostWiki 設定  還有兩個問題，之後可以再執行 spw setup 修改
 
 ? 工作區：收藏、分類和草稿存放的資料夾
   直接按 Enter 使用：~/.save-post-wiki
@@ -82,12 +83,11 @@ SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
 ? Obsidian 筆記庫：發布筆記的資料夾
   直接按 Enter 先略過，發布時再用 spw publish --vault <路徑> 指定
   › ~/Documents/MyVault
-? 筆記語言：繁體中文（zh-TW）
 
 ┌─ 設定完成 ──────────────────────────────────┐
-│ 工作區    ~/.save-post-wiki                 │
-│ 筆記庫    ~/Documents/MyVault               │
-│ 筆記語言  繁體中文（zh-TW）                 │
+│ 工作區  ~/.save-post-wiki                   │
+│ 筆記庫  ~/Documents/MyVault                 │
+│ 語言    繁體中文（zh-TW）                   │
 └─────────────────────────────────────────────┘
 ? 選擇模型組合（↑↓ 移動，Enter 確認，q 返回）
   Claude
@@ -95,7 +95,7 @@ SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
 ❯ Free Beta（預設）
 ```
 
-不想逐題回答時，可以直接帶參數：`spw setup --workspace ~/spw --vault ~/Documents/MyVault --language zh-TW`。這樣建立的新工作區會使用 Free Beta，setup 會列出它需要的命令列工具，並標出尚未安裝的。
+不想逐題回答時，可以直接帶參數：`spw setup --workspace ~/spw --vault ~/Documents/MyVault --language zh-TW`。這樣建立的新工作區會使用 Free Beta，setup 會列出它需要的命令列工具，並標出尚未安裝的。省略 `--language` 時沿用工作區目前的語言，新工作區則使用 `zh-TW`。
 
 ### 3. 教它你的偏好（可略過）
 
@@ -233,7 +233,8 @@ SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
 | `spw publish` | 發布已確認且評分通過的筆記 |
 | `spw usage` | 查看最近 7 天哪些階段用掉最多 tokens |
 | `spw models` | 選擇各階段使用的 AI 模型 |
-| `spw --workspace ~/other setup --language en` | 在指令前加 `--workspace 路徑`，只在這次使用另一個工作區 |
+| `spw setup --language en` | 介面立刻改成英文，之後的草稿也用英文撰寫；改回中文用 `zh-TW` |
+| `spw --workspace ~/other sync` | 在指令前加 `--workspace 路徑`，只在這次使用另一個工作區 |
 
 任何指令加 `--help` 可以看到所有選項。
 
@@ -299,7 +300,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 | 看到的訊息 | 意思與處理方式 |
 |---|---|
 | 某個階段標示 `✗`，下一行有 `→` 和指令 | 那個模型沒有正確回應。該行會說明原因，處理後執行建議的指令即可。已儲存的模型設定不會被改動。 |
-| `N 個已有草稿的主題需要重新產生與評分` | 更換模型或修改寫作規則後，既有草稿需要重寫，會消耗請求額度。輸入 `y` 繼續。排程或 AI agent 執行時，請在 `sync` 或 `rewrite` 加上 `--allow-redraft`。 |
+| `N 個已有草稿的主題需要重新產生與評分` | 更換語言、模型或修改寫作規則後，既有草稿需要重寫，會消耗請求額度。輸入 `y` 繼續。排程或 AI agent 執行時，請在 `sync` 或 `rewrite` 加上 `--allow-redraft`。 |
 | `目前的 … 需要 agy（…），但尚未安裝` | `calibrate`、`sync` 和 `rewrite` 送出任何請求前，會先確認要用到的命令列工具都已安裝。安裝並登入提到的命令列工具，或執行 `spw models` 改用你有權限的模型。 |
 | `這個工作區正在被另一個 spw 指令使用` | 另一個 `spw` 指令（可能在其他終端機或排程中）正在使用這個工作區。等它結束後再執行一次。 |
 | `找不到這個版本 Playwright 需要的 Chromium` | 目前安裝的 Playwright 缺少對應的瀏覽器，通常發生在剛安裝或升級 `spw` 之後。執行 `playwright install chromium`，再執行一次 `spw sync`。 |
@@ -307,7 +308,7 @@ CSV 只需要原文連結這一欄，中英文欄名都可以，其他欄位會�
 | `這些筆記在筆記庫裡被手動改過，沒有覆蓋` | 已發布的筆記被手動修改過，所以沒有被覆蓋，新版放在工作區的 `conflicts` 資料夾。要發布新版，把它複製到筆記庫覆蓋原檔，再執行一次 `spw publish`；想保留的修改，請執行 `spw rewrite`，選這篇筆記寫下要怎麼改。 |
 | `寫筆記失敗（主題「…」）` 或其他階段名稱加上「失敗」 | `sync`、`rewrite` 或 `calibrate` 途中有一次模型請求失敗。訊息會說明原因、該怎麼調整，以及模型原始回應存放的位置（工作區的 `model-errors`）。已收集的貼文和已完成的主題都會保留：sync 中斷後執行 `spw rewrite` 就能接續，不會重新抓取收藏；已完成的請求會直接重用，不會再送出。 |
 
-要把現有工作區改成英文筆記，執行 `spw setup --language en`，再執行 `spw rewrite`，確認新草稿後再發布。
+要把現有工作區改成英文，執行 `spw setup --language en`。介面會立刻切換，這一步不會呼叫模型。既有草稿要先用新語言重寫才能發布：執行 `spw rewrite`（每個主題都會用到 AI 請求），確認新草稿後再發布。模型先前寫的標題、理由和評語，在重寫之前會維持原本的語言。
 
 ## 開發者
 

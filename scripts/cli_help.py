@@ -3,6 +3,7 @@ import argparse
 import re
 import sys
 
+from scripts.i18n import listing, tr
 from scripts.ui import pad, paint, width, wrap
 
 # Option names wider than this put their description on the next line.
@@ -38,47 +39,47 @@ HIDDEN = ('metrics',)
 
 
 class Parser(argparse.ArgumentParser):
-    """ArgumentParser with Chinese help, aligned options, examples and readable errors."""
+    """ArgumentParser with translated help, aligned options, examples and readable errors."""
 
     def __init__(self, *args, **kwargs):
         kwargs['add_help'] = False
         super().__init__(*args, **kwargs)
-        self.add_argument('-h', '--help', action='help', default=argparse.SUPPRESS, help='顯示這段說明')
+        self.add_argument('-h', '--help', action='help', default=argparse.SUPPRESS, help=tr('顯示這段說明'))
 
     def format_help(self):
         out = sys.stdout
         lines = [paint(self.prog, 'title', out) + (paint(f'  {self.description}', 'dim', out) if self.description else ''), '']
         usage = re.sub(r'\s+', ' ', self.format_usage().replace('usage: ', '', 1)).strip()
-        lines += [paint('用法', 'bold', out)] + wrap_usage(usage)
+        lines += [paint(tr('用法'), 'bold', out)] + wrap_usage(usage)
         commands = [a for a in self._actions if isinstance(a, argparse._SubParsersAction)]
         positionals = [a for a in self._positionals._group_actions if a not in commands]
         optionals = [a for a in self._actions if a.option_strings and a.help != argparse.SUPPRESS]
         labels = [name(a) for a in positionals + optionals] + [c.dest for a in commands for c in a._choices_actions]
         columns = min(HELP_COLUMNS, max(map(width, labels)) + 2)
-        for title, actions in (('參數', positionals), ('選項', optionals)):
+        for title, actions in ((tr('參數'), positionals), (tr('選項'), optionals)):
             if actions:
                 lines += ['', paint(title, 'bold', out)]
                 lines += [row(name(action), describe(action), columns, out) for action in actions]
         for action in commands:
-            lines += ['', paint('指令', 'bold', out)]
+            lines += ['', paint(tr('指令'), 'bold', out)]
             lines += [row(choice.dest, choice.help or '', columns, out) for choice in action._choices_actions]
         if self.prog in EXAMPLES:
-            lines += ['', paint('範例', 'bold', out)]
-            lines += ['  ' + paint(example, 'cyan', out) for example in EXAMPLES[self.prog]]
+            lines += ['', paint(tr('範例'), 'bold', out)]
+            lines += ['  ' + paint(example, 'cyan', out) for example in map(tr, EXAMPLES[self.prog])]
         return '\n'.join(lines) + '\n'
 
     def error(self, message):
-        unknown = re.search(r"argument (?:指令|動作): invalid choice: '([^']*)' \(choose from (.+)\)", message)
+        unknown = re.search(r"argument (?:指令|動作|COMMAND|ACTION): invalid choice: '([^']*)' \(choose from (.+)\)", message)
         if unknown:
             choices = [c.strip("'") for c in unknown.group(2).split(', ') if c.strip("'") not in HIDDEN]
-            message = f"沒有「{unknown.group(1)}」這個指令，可用的有：{'、'.join(choices)}"
+            message = tr('沒有「{0}」這個指令，可用的有：{1}', unknown.group(1), listing(choices))
         for pattern, sentence in ([] if unknown else ERRORS):
             found = re.search(pattern, message)
             if found:
-                parts = [re.sub(r"'|, ", lambda m: '' if m.group() == "'" else '、', part) for part in found.groups()]
-                message = sentence.format(*parts)
+                parts = [re.sub(r"'|, ", lambda m: '' if m.group() == "'" else tr('、'), part) for part in found.groups()]
+                message = tr(sentence, *parts)
                 break
-        self.exit(2, f'{paint("✗", "red", sys.stderr)} {message}\n用法：{self.prog} -h\n')
+        self.exit(2, tr('{0} {message}\n用法：{1} -h\n', paint("✗", "red", sys.stderr), self.prog, message=message))
 
 
 def wrap_usage(usage):
@@ -116,11 +117,11 @@ def name(action):
 
 def describe(action):
     text = action.help or ''
-    if action.choices and not action.option_strings and '可選' not in text:
-        text += ('；' if text else '') + '可選：' + '、'.join(action.choices)
+    if action.choices and not action.option_strings and tr('可選：') not in text:
+        text += (tr('；') if text else '') + tr('可選：') + listing(action.choices)
     default = action.default
-    if action.option_strings and default not in (None, False, argparse.SUPPRESS) and '預設' not in text:
-        text += f'（預設 {default}）'
+    if action.option_strings and default not in (None, False, argparse.SUPPRESS) and tr('預設') not in text:
+        text += tr('（預設 {default}）', default=default)
     return text
 
 

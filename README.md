@@ -21,7 +21,7 @@ Four commands take a saved post to a published note:
   uses AI models        no AI requests        uses AI models        no AI requests
 ```
 
-- **`spw sync`** collects your saved posts (Threads and X from your account, LinkedIn or anything else from a CSV file), sorts each by purpose and note title, writes one draft note per topic and grades it against the original posts. The purposes are 學習 (learn: a method or viewpoint), 靈感 (inspiration: a creative reference or experience), 工具 (tool: something to try) or 資源 (resource: a list or course for later).
+- **`spw sync`** collects your saved posts (Threads and X from your account, LinkedIn or anything else from a CSV file), sorts each by purpose and note title, writes one draft note per topic and grades it against the original posts. The purposes are Learning (a method or viewpoint), Inspiration (a creative reference or experience), Tool (something to try) and Resource (a list or course for later).
 - **`spw confirm`** shows each post with the AI's decision so you can confirm or correct it.
 - **`spw rewrite`** rewrites the notes you commented on, plus any whose posts changed or that failed grading.
 - **`spw publish`** copies the notes that passed grading and whose posts you all confirmed to your vault.
@@ -34,7 +34,8 @@ Confirm and rewrite as often as you like before publishing; nothing reaches your
 - [uv](https://docs.astral.sh/uv/), to install the `spw` command
 - At least one AI command-line tool, installed and signed in: Claude Code (`claude`), Codex (`codex`) or Antigravity (`agy`)
 - An Obsidian vault, or any folder for the finished notes
-- Menus and messages are in Traditional Chinese for now; notes can be written in English. This guide gives the Chinese labels with their meaning.
+
+Menus, messages, help and notes are in Traditional Chinese or English, whichever you choose in `spw setup`. Until then the interface is in Chinese. This guide shows the English interface.
 
 ## Quick start
 
@@ -50,77 +51,80 @@ The last line downloads the browser used to read Threads; run it again after rei
 Run `spw` on its own at any time to see where your workspace stands, the next command and every command:
 
 ```text
-SavePostWiki  把收藏的貼文整理成 Obsidian 主題筆記
+SavePostWiki  Turn saved posts into Obsidian topic notes
 
-┌─ 目前狀態 ──────────────────────────────────┐
-│ 工作區  ~/.save-post-wiki                   │
-│ 收藏    15 則，12 則待確認                  │
-│ 草稿    12 篇，10 篇通過評分                │
-│ 筆記庫  ~/Documents/MyVault                 │
+┌─ Status ────────────────────────────────────┐
+│ Workspace    ~/.save-post-wiki              │
+│ Saved posts  15, 12 to confirm              │
+│ Drafts       12, 10 passed grading          │
+│ Vault        ~/Documents/MyVault            │
 └─────────────────────────────────────────────┘
 
-下一步  spw confirm  確認每則貼文的分類
+Next  spw confirm  Confirm each post's classification
 
-指令
-  開始  setup      設定預設工作區及發布目的地
-        models     選擇或測試各階段使用的模型（不帶動作時開啟選單）
-        calibrate  用幾則收藏教它你的分類偏好
-  日常  sync       收集收藏並產生草稿
-        …
+Commands
+  Start  setup      Set the default workspace, vault and language
+         models     Choose or test the model for each stage (opens a menu without an action)
+         calibrate  Teach it your preferences with a few saved posts
+  Daily  sync       Collect saved posts and write drafts
+         …
 ```
 
 ### 2. Set up
 
     spw setup
 
-Answer three questions: where to keep the workspace, the vault folder and the note language. Each question says what pressing Enter does: use `~/.save-post-wiki`, keep the vault you set before (or skip it for now), and the language is chosen with ↑↓. A box then shows what was saved. A new workspace then offers a [model combination](#choose-models). **驗證並儲存** (verify and save) sends one short test request per stage and saves the combination only if every stage answers. **沿用目前設定** (keep current) skips the check and keeps the default, Free Beta.
+Choose the language with ↑↓ first; the interface switches to it at once, and notes are written in it. Then answer two questions: where to keep the workspace, and the vault folder. Each says what pressing Enter does: use `~/.save-post-wiki`, and keep the vault you set before (or skip it for now). A box then shows what was saved. A new workspace then offers a [model combination](#choose-models). **Verify and save** sends one short test request per stage and saves the combination only if every stage answers. **Keep the current settings** skips the check and keeps the default, Free Beta.
 
 ```text
-SavePostWiki 設定  三個問題，之後可以再執行 spw setup 修改
+? 語言 / Language: English (en)
+SavePostWiki setup  Two more questions; run spw setup again to change the answers
 
-? 工作區：收藏、分類和草稿存放的資料夾
-  直接按 Enter 使用：~/.save-post-wiki
+? Workspace: folder for saved posts, classifications and drafts
+  Press Enter to use: ~/.save-post-wiki
   ›
-? Obsidian 筆記庫：發布筆記的資料夾
-  直接按 Enter 先略過，發布時再用 spw publish --vault <路徑> 指定
+? Obsidian vault: folder to publish notes to
+  Press Enter to skip for now and give it later with spw publish --vault <path>
   › ~/Documents/MyVault
-? 筆記語言：繁體中文（zh-TW）
 
-┌─ 設定完成 ──────────────────────────────────┐
-│ 工作區    ~/.save-post-wiki                 │
-│ 筆記庫    ~/Documents/MyVault               │
-│ 筆記語言  繁體中文（zh-TW）                 │
+┌─ Setup complete ────────────────────────────┐
+│ Workspace  ~/.save-post-wiki                │
+│ Vault      ~/Documents/MyVault              │
+│ Language   English (en)                     │
 └─────────────────────────────────────────────┘
-? 選擇模型組合（↑↓ 移動，Enter 確認，q 返回）
+? Choose a model combination (↑↓ move, Enter select, q back)
   Claude
   Codex
-❯ Free Beta（預設）
+❯ Free Beta (default)
 ```
 
-To set up without questions, give the answers as options: `spw setup --workspace ~/spw --vault ~/Documents/MyVault --language en`. A new workspace then uses Free Beta, and setup prints the CLIs it needs, marking any that are missing.
+To set up without questions, give the answers as options: `spw setup --workspace ~/spw --vault ~/Documents/MyVault --language en`. A new workspace then uses Free Beta, and setup prints the CLIs it needs, marking any that are missing. Without `--language`, setup keeps the workspace's language, or uses `zh-TW` in a new one.
 
 ### 3. Teach your preferences (optional)
 
     spw calibrate
 
-Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **確認** (confirm) or **修改** (edit). Your answers guide later sorting and are never published. Run it again any time to add examples. `spw confirm` uses the same screen:
+Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **Confirm** or **Edit**. Your answers guide later sorting and are never published. Run it again any time to add examples. `spw confirm` uses the same screen:
 
 ```text
-━━ 收藏的貼文 ━━ https://www.threads.com/@dev/post/…
-我把團隊的 code review 流程改成：PR 控制在 300 行以內，作者
-先寫三句話說明風險。
+━━ Saved post ━━ https://www.threads.com/@dev/post/…
+Our team changed how we review code: PRs stay under 300 lines, and
+the author explains the risk in three sentences first.
 
-┌─ AI 判定 ───────────────────────────────────┐
-│ 筆記標題  程式碼審查流程                    │
-│ 用途      學習                              │
-│ 歸類理由  作者分享具體的 code review 做法與 │
-│           前後成效，可參考採用。            │
-│ 引用原文  PR 控制在 300 行以內              │
-│ 狀態      待確認                            │
+┌─ AI decision ───────────────────────────────┐
+│ Note title       Code review workflow       │
+│ Purpose          Learning                   │
+│ Reason           The author shares a        │
+│                  concrete review practice   │
+│                  and its results.           │
+│ Quoted evidence  PRs stay under 300 lines   │
+│ Status           To confirm                 │
 └─────────────────────────────────────────────┘
-? 下一步（↑↓ 移動，Enter 確認，q 返回）
-❯ 確認
-  修改
+
+? This post (↑↓ move, Enter select, q back)
+❯ Confirm
+  Edit
+  Back to the list
 ```
 
 ### 4. Collect and draft
@@ -129,79 +133,80 @@ Shows up to ten of your saved Threads posts with the purpose, note title and rea
 
 A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`.
 
-Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: 寫筆記 (write), 主題整合 (synthesize) and 評分 (grade). Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command:
+Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: Write, Synthesize and Grade. Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command:
 
 ```text
-━━ 收集收藏 · Threads ━━
-    1  @dev            我把團隊的 code review …
-    2  @cafe           今天在咖啡店看到菜單用…
-    3  @term           推薦一個終端機工具：可…
-✓ 看過 3 則收藏，新增或更新 3 則（達到 --limit 上限）
+━━ Collect saved posts · Threads ━━
+    1  @dev            Our team changed how w…
+    2  @cafe           Saw a hand-lettered me…
+    3  @term           A terminal tool worth …
+✓ 3 saved posts seen, 3 new or updated (reached the --limit)
 
-━━ 分類 · 3 則貼文 ━━
-✓ 3 則貼文分進 3 個主題
+━━ Classify · 3 posts ━━
+✓ 3 posts sorted into 3 topics
 
-━━ 寫筆記 · 3 個主題，一次處理 2 個 ━━
-✓ [1/3] 程式碼審查流程  2 段
-✓ [2/3] 品牌手寫風設計  1 段
-✓ [3/3] 終端機工具      1 段
+━━ Write · 3 topics, 2 at a time ━━
+✓ [1/3] Code review workflow  2 sections
+✓ [2/3] Hand-drawn branding   1 section
+✓ [3/3] Terminal tools        1 section
 
-━━ 主題整合 · 3 個主題 ━━
-✓ [1/3] 程式碼審查流程
-✓ [2/3] 終端機工具
-✓ [3/3] 品牌手寫風設計
+━━ Synthesize · 3 topics ━━
+✓ [1/3] Code review workflow
+✓ [2/3] Terminal tools
+✓ [3/3] Hand-drawn branding
 
-━━ 評分 · 3 個主題 ━━
-✓ [1/3] 程式碼審查流程  90 分
-! [2/3] 品牌手寫風設計  84 分，未通過
-      總分 84，需要 85
-      忠實度 30/35，需要 32
-      模型說明：第二段把「延伸到品牌視覺」寫成已採用的做法，原文只是作者的想法。
-⠼ 評分  〈終端機工具〉  claude-opus-5-5  12s
+━━ Grade · 3 topics ━━
+✓ [1/3] Code review workflow  90 points
+! [2/3] Hand-drawn branding   84 points, failed
+      Total 84, needs 85
+      Fidelity 30/35, needs 32
+      Grader's note: The second section presents "extend it to the brand" as an adopted practice; the post only suggests it.
+⠼ Grade  "Terminal tools"  claude-opus-5-5  12s
 
-┌─ 同步完成 ──────────────────────────────────┐
-│ 新增收藏  3 則                              │
-│ 草稿      2 篇通過評分，1 篇未通過（品牌手寫│
-│           風設計，可用 spw rewrite 重寫）    │
-│ 待確認    3 則貼文                          │
-│ 驗收頁    ~/.save-post-wiki/review/Evidence/│
-│           開始驗收.md                       │
+┌─ Sync complete ─────────────────────────────┐
+│ New posts   3 posts                         │
+│ Drafts      2 passed grading, 1 failed (    │
+│             Hand-drawn branding; use spw    │
+│             rewrite)                        │
+│ To confirm  3 posts                         │
+│ Dashboard   ~/.save-post-wiki/review/Eviden │
+│             ce/Review dashboard.md          │
 └─────────────────────────────────────────────┘
 
-下一步  spw confirm  確認分類，完成後執行 spw publish 發布
+Next  spw confirm  Confirm the classifications, then run spw publish
 ```
 
 ### 5. Confirm
 
     spw confirm
 
-Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **確認「主題」全部 N 則** (confirm all N) confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/開始驗收.md`; its 貼文 table numbers each post and its 筆記 table numbers each note.
+Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note.
 
 To confirm or correct one post without the list, give its post number:
 
     spw confirm 3
-    spw confirm 3 --intent 靈感 --rule "Save interface demos as inspiration"
+    spw confirm 3 --intent inspiration --rule "Save interface demos as inspiration"
 
 ### 6. Rewrite (optional)
 
     spw rewrite
 
-Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **開始重寫** (start rewriting). The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again; a failed note's grade goes back to the writer.
+Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again; a failed note's grade goes back to the writer.
 
 ```text
-? 選擇要修改的筆記，或直接開始重寫（↑↓ 移動，Enter 確認，q 返回）
-  開始重寫：有變動或未通過評分的筆記
-  1. 程式碼審查流程｜90 分
-❯ 2. 品牌手寫風設計｜84 分，未通過
-  3. 終端機工具｜90 分
-  離開，不重寫
-? 「品牌手寫風設計」要怎麼改？
-  直接按 Enter 取消，回到清單
-  › 延伸到品牌視覺只是作者的想法，不要寫成已採用的做法
-? 這則意見要用多久：只用在這次重寫
+? Choose a note to change, or start rewriting (↑↓ move, Enter select, q back)
+  Start rewriting: notes that changed or failed grading
+  1. Code review workflow | 90 points
+❯ 2. Hand-drawn branding | 84 points, failed
+  3. Terminal tools | 90 points
+  Leave without rewriting
+? What should change in "Hand-drawn branding"?
+  Press Enter to cancel and return to the list
+  › Extending it to the brand is only the author's idea; do not call it adopted
+? How long to use this feedback: This rewrite only
 ```
 
-Without the list, give the note number from the dashboard's 筆記 table; `--keep` applies the request to every future rewrite:
+Without the list, give the note number from the dashboard's Notes table; `--keep` applies the request to every future rewrite:
 
     spw rewrite 2 "Name the author of the benchmark"
     spw rewrite 2 "Cite authors by name" --keep
@@ -210,16 +215,16 @@ Without the list, give the note number from the dashboard's 筆記 table; `--kee
 
     spw publish
 
-Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` folder in your vault, then lists the notes still waiting and what to run for each (`spw rewrite` for a failed grade, `spw confirm` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
+Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` ("saved posts wiki") folder in your vault, which has the same name in both languages, then lists the notes still waiting and what to run for each (`spw rewrite` for a failed grade, `spw confirm` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
 
 ```text
-┌─ 發布完成 ──────────────────────────────────┐
-│ 已發布  2 篇筆記                            │
-│ 位置    ~/Documents/MyVault/收藏知識庫      │
+┌─ Published ─────────────────────────────────┐
+│ Published  2 notes                          │
+│ Location   ~/Documents/MyVault/收藏知識庫   │
 └─────────────────────────────────────────────┘
-! 未發布：終端機工具（還有 1 則貼文未確認，執行 spw confirm）
+! Not published: Terminal tools (1 post not confirmed; run spw confirm)
 
-下一步  spw confirm  確認每則貼文的分類
+Next  spw confirm  Confirm each post's classification
 ```
 
 ## Everyday commands
@@ -229,13 +234,14 @@ Writes each note that passed grading and whose posts you have all confirmed to t
 | `spw` | List the commands and the next step for your workspace: setup, sync, confirm, rewrite or publish |
 | `spw sync` | Collect new saved posts and update the drafts |
 | `spw confirm` | Confirm or correct each post's purpose and note title; makes no AI requests |
-| `spw confirm 3 --intent 靈感 --rule "Save interface demos as inspiration"` | Correct post 3 and keep a rule for future sorting |
+| `spw confirm 3 --intent inspiration --rule "Save interface demos as inspiration"` | Correct post 3 and keep a rule for future sorting |
 | `spw rewrite` | Rewrite the notes you comment on in the list, plus those that changed or failed grading |
 | `spw rewrite 2 "..."` | Rewrite note 2 with this request; add `--keep` to use it in every future rewrite |
 | `spw publish` | Publish confirmed notes that passed grading |
 | `spw usage` | See which stages used the most tokens in the last 7 days |
 | `spw models` | Choose the AI model for each stage |
-| `spw --workspace ~/other setup --language en` | Put `--workspace PATH` before a command to use another workspace once |
+| `spw setup --language en` | Switch the interface to English at once, and write later drafts in English; use `zh-TW` for Chinese |
+| `spw --workspace ~/other sync` | Put `--workspace PATH` before a command to use another workspace once |
 
 Run any command with `--help` to see all its options.
 
@@ -280,19 +286,19 @@ Pick a ready-made combination. A workspace uses Free Beta until you choose anoth
 
 | Command | What it does |
 |---|---|
-| `spw models` | Choose from menus, stage by stage, or apply a combination. The title shows the combination in use, or 已自訂 (customized). Use ↑↓ and Enter; q or Esc goes back. |
+| `spw models` | Choose from menus, stage by stage, or apply a combination. The title shows the combination in use, or Customized. Use ↑↓ and Enter; q or Esc goes back. |
 | `spw models preset claude` | Switch every stage to a combination: `claude`, `codex` or `beta` |
 | `spw models set grade claude claude-opus-5-6 medium` | Change one stage: stage, CLI, full model ID and effort (`default`, `low`, `medium`, `high`, `xhigh` or `max`) |
 | `spw models test` | Check that the current models still answer, for example after signing in again. Name stages to check only those: `spw models test grade`. |
 
 Every change is checked first: each stage receives one built-in example (not your posts), and the new models are saved only when every checked stage answers correctly. `models test` changes nothing. The result looks like this:
 
-    [1/4] 分類      codex · gpt-6-luna · medium           ✓ 6s  14.1k → 70 tokens
-    [2/4] 寫筆記    agy · gemini-helium-medium · default  ✓ 8s  12.9k → 860 tokens
-    [3/4] 主題整合  agy · gemini-helium-high · default    ✓ 20s  12.5k → 1.8k tokens
-    [4/4] 評分      claude · claude-sonnet-5-5 · medium   ✓ 9s  3.2k → 648 tokens · 範例草稿 88/100
+    [1/4] Classify    codex · gpt-6-luna · medium           ✓ 6s  14.1k → 70 tokens
+    [2/4] Write       agy · gemini-helium-medium · default  ✓ 8s  12.9k → 860 tokens
+    [3/4] Synthesize  agy · gemini-helium-high · default    ✓ 20s  12.5k → 1.8k tokens
+    [4/4] Grade       claude · claude-sonnet-5-5 · medium   ✓ 9s  3.2k → 648 tokens · example draft 88/100
 
-    全部通過（4/4，共 43 秒）。已儲存新設定，之後的指令都會使用。
+    All passed (4/4 in 43s). The new settings are saved and used from now on.
 
 A pass means the model is reachable and answers in the expected format, not that its notes are better.
 
@@ -301,15 +307,15 @@ A pass means the model is reachable and answers in the expected format, not that
 | You see | What it means and what to do |
 |---|---|
 | A stage marked `✗` with `→` and a command | That model did not answer correctly. The line names the reason; run the suggested command after fixing it. Your saved models are unchanged. |
-| `N 個已有草稿的主題需要重新產生與評分` | Changing a model or the writing instructions rewrites existing drafts, which costs requests. Type `y` to continue. Scheduled runs and AI agents must add `--allow-redraft` to `sync` or `rewrite`. |
-| `目前的 … 需要 agy（…），但尚未安裝` | `calibrate`, `sync` and `rewrite` check that every model CLI they use is installed before sending anything. Install and sign in to the named CLI, or run `spw models` to switch to models you can use. |
-| `這個工作區正在被另一個 spw 指令使用` | Another `spw` command, perhaps in another terminal or a scheduled run, is using this workspace. Wait for it to finish and run the command again. |
-| `找不到這個版本 Playwright 需要的 Chromium` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
+| `N topics with drafts need rewriting and grading` | Changing the language, a model or the writing instructions rewrites existing drafts, which costs requests. Type `y` to continue. Scheduled runs and AI agents must add `--allow-redraft` to `sync` or `rewrite`. |
+| `The current … cannot run because these CLIs are not installed: agy (…)` | `calibrate`, `sync` and `rewrite` check that every model CLI they use is installed before sending anything. Install and sign in to the named CLI, or run `spw models` to switch to models you can use. |
+| `Another spw command is using this workspace` | Another `spw` command, perhaps in another terminal or a scheduled run, is using this workspace. Wait for it to finish and run the command again. |
+| `The Chromium that this Playwright version needs is missing` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
 | sync asks `y`, `c` or `q` | No preferences yet. `y` sorts with the defaults, `c` starts calibration, `q` quits. To skip the question, use `spw sync --skip-calibrate`. |
-| `這些筆記在筆記庫裡被手動改過，沒有覆蓋` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and run `spw publish` again; turn any edits you want to keep into a request with `spw rewrite`, giving the note number and what to change. |
-| `寫筆記失敗（主題「…」）` or another stage name with `失敗` | A model request failed during `sync`, `rewrite` or `calibrate`. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). Collected posts and finished topics are kept: after `sync`, run `spw rewrite` to continue without collecting again; finished requests are reused, not sent again. |
+| `These notes were edited by hand in the vault and were not replaced` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and run `spw publish` again; turn any edits you want to keep into a request with `spw rewrite`, giving the note number and what to change. |
+| `Write failed (topic "…")` or another stage name with `failed` | A model request failed during `sync`, `rewrite` or `calibrate`. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). Collected posts and finished topics are kept: after `sync`, run `spw rewrite` to continue without collecting again; finished requests are reused, not sent again. |
 
-To switch an existing workspace to English notes, run `spw setup --language en`, then `spw rewrite`, and check the new drafts before publishing.
+To switch an existing workspace to English, run `spw setup --language en`. The interface changes at once and no model is called. Existing drafts then have to be rewritten in the new language before you can publish: run `spw rewrite`, which uses AI requests for every topic, and check the new drafts. Titles, reasons and grades that a model already wrote stay in their original language until then.
 
 ## For developers
 

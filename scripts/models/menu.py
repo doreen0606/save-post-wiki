@@ -7,6 +7,7 @@ import termios
 import tty
 from unicodedata import east_asian_width
 
+from scripts.i18n import tr
 from scripts.ui import paint, width as columns
 
 KEYS = re.compile(rb'\x1b[\[O][A-D]|.', re.DOTALL)
@@ -35,7 +36,7 @@ def choose(title, options, read, write, default=None):
     at = values.index(default) if default in values else 0
     width = shutil.get_terminal_size().columns - 1
     question = title if title.startswith('? ') else '? ' + title
-    hint = clip(f'{question}（↑↓ 移動，Enter 確認，q 返回）', width)
+    hint = clip(tr('{question}（↑↓ 移動，Enter 確認，q 返回）', question=question), width)
     drawn = top = 0
     height = max(3, shutil.get_terminal_size().lines - 3)
 
@@ -45,7 +46,7 @@ def choose(title, options, read, write, default=None):
 
     while True:
         top = min(max(top, at - height + 1), at)
-        position = f'（{at + 1}/{len(options)}）' if len(options) > height else ''
+        position = tr('（{0}/{1}）', at + 1, len(options)) if len(options) > height else ''
         rows = [clip(position + hint, width)] + [
             paint('❯ ' + clip(label.replace('\n', ' '), width - 2), 'cyan') if i == at
             else '  ' + clip(label.replace('\n', ' '), width - 2)
@@ -61,7 +62,7 @@ def choose(title, options, read, write, default=None):
                 at = (at + 1) % len(options)
             elif key in (b'\r', b'\n'):
                 clear()
-                write(clip(f'{question}：', width) + paint(clip(options[at][1], max(0, width - columns(question) - 2)), 'cyan') + '\n')
+                write(clip(tr('{question}：', question=question), width) + paint(clip(options[at][1], max(0, width - columns(question) - 2)), 'cyan') + '\n')
                 return values[at]
             elif key in CANCEL:
                 clear()

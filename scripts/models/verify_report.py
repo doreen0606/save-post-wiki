@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import json
 import logging
 
+from scripts.i18n import listing, tr
 from scripts.models.errors import explain
 from scripts.models.usage import STAGES, counters
 from scripts.progress import progress
@@ -21,9 +22,9 @@ def compact(number):
 
 
 def header(count, saving):
-    then = '全部通過才會儲存新設定。' if saving else '不會變更設定。'
-    print(f'測試 {count} 個階段的模型能否正常回應')
-    print(f'使用內建範例（不含你的收藏），每個階段送出 1 次請求，會用到各 CLI 的方案額度。{then}\n')
+    then = tr('全部通過才會儲存新設定。') if saving else tr('不會變更設定。')
+    print(tr('測試 {count} 個階段的模型能否正常回應', count=count))
+    print(tr('使用內建範例（不含你的收藏），每個階段送出 1 次請求，會用到各 CLI 的方案額度。{then}\n', then=then))
 
 
 class StageLine:
@@ -54,7 +55,7 @@ def quiet_progress():
 def waiting(prefix):
     """Show one live row while a request runs; print nothing extra without a terminal."""
     key = ('verify', prefix)
-    live.start(key, prefix + '等待回應…')
+    live.start(key, prefix + tr('等待回應…'))
     try:
         with quiet_progress():
             yield
@@ -71,7 +72,7 @@ def outcome(entry):
     if 'input' in values and 'output' in values:
         details.append(f"{compact(values['input'])} → {compact(values['output'])} tokens")
     if 'scores' in entry:
-        details.append(f"範例草稿 {sum(entry['scores'])}/{sum(SCORE_CEILINGS)}")
+        details.append(tr('範例草稿 {0}/{1}', sum(entry['scores']), sum(SCORE_CEILINGS)))
     return f'✓ {seconds}' + ('  ' + ' · '.join(details) if details else '')
 
 
@@ -99,10 +100,10 @@ def summary(entries, seconds, saving, verbose=False):
                          if e['status'] == 'passed' and not e.get('reported_model')})
     print()
     if passed == total:
-        then = '已儲存新設定，之後的指令都會使用。' if saving else '目前設定可以使用，未做任何變更。'
-        print(f'全部通過（{passed}/{total}，共 {seconds:.0f} 秒）。{then}')
+        then = tr('已儲存新設定，之後的指令都會使用。') if saving else tr('目前設定可以使用，未做任何變更。')
+        print(tr('全部通過（{passed}/{total}，共 {seconds:.0f} 秒）。{then}', passed=passed, total=total, seconds=seconds, then=then))
     if unreported:
-        print(f"註：{'、'.join(unreported)} 不回報實際使用的模型，無法確認是否被替換。")
+        print(tr('註：{0} 不回報實際使用的模型，無法確認是否被替換。', listing(unreported)))
     if not verbose:
-        print('加 --verbose 可看 input digest、時間戳與完整 usage；每次驗證也記錄在工作區 audit。')
-    return f'{passed}/{total} 通過，設定未變更。'
+        print(tr('加 --verbose 可看 input digest、時間戳與完整 usage；每次驗證也記錄在工作區 audit。'))
+    return tr('{passed}/{total} 通過，設定未變更。', passed=passed, total=total)

@@ -2,6 +2,7 @@
 import json
 import shutil
 
+from scripts.i18n import listing, tr
 from scripts.models.providers import ROOT
 
 PRESETS = ROOT / 'presets.json'
@@ -31,7 +32,7 @@ def matching_preset(routes, presets=None):
 def describe(routes, presets=None):
     presets = presets or load_presets()
     key = matching_preset(routes, presets)
-    return f"{presets[key]['label']} 組合" if key else '已自訂'
+    return tr('{0} 組合', presets[key]['label']) if key else tr('已自訂')
 
 
 def missing_clis(routes, stages):
@@ -50,19 +51,18 @@ def require_clis(routes, stages, presets=None):
     if not missing:
         return
     from scripts.models.usage import STAGES
-    needs = '、'.join(f"{cli}（{'、'.join(STAGES[s] for s in used)}）" for cli, used in missing.items())
+    needs = listing((tr('{cli}（{0}）', listing((STAGES[s] for s in used)), cli=cli) for cli, used in missing.items()))
     current = describe(routes, presets)
-    owner = f'目前的 {current}' if current != '已自訂' else '目前的模型設定'
-    raise RuntimeError(f'{owner}需要 {needs}，但尚未安裝。安裝並登入後重試，'
-                       '或執行 spw models 改用你有權限的模型。')
+    owner = tr('目前的 {current}', current=current) if matching_preset(routes, presets) else tr('目前的模型設定')
+    raise RuntimeError(tr('{owner}需要 {needs}，但尚未安裝。安裝並登入後重試，或執行 spw models 改用你有權限的模型。', owner=owner, needs=needs))
 
 
 def requirement(routes, presets=None):
     """One line naming the current combination and the CLIs it needs, marking the missing ones."""
     clis = sorted({route[0] for route in routes.values()})
     missing = [cli for cli in clis if not shutil.which(cli)]
-    note = f'；未安裝：{"、".join(missing)}' if missing else ''
-    return f'模型：{describe(routes, presets)}（需要 {"、".join(clis)}{note}）。更換請執行 spw models。'
+    note = tr('；未安裝：{0}', listing(missing)) if missing else ''
+    return tr('模型：{0}（需要 {1}{note}）。更換請執行 spw models。', describe(routes, presets), listing(clis), note=note)
 
 
 def load_routes(path):
@@ -74,6 +74,5 @@ def load_routes(path):
     valid = (isinstance(routes, dict) and set(routes) == set(STAGES)
              and all(isinstance(r, list) and len(r) == 3 and all(isinstance(v, str) for v in r) for r in routes.values()))
     if not valid:
-        raise ValueError(f'{path} 的階段與目前版本不符（需要 {"、".join(STAGES)}）。'
-                         '刪除這個檔案會改用預設的 Free Beta 組合，之後可用 spw models 重新選擇。')
+        raise ValueError(tr('{path} 的階段與目前版本不符（需要 {0}）。刪除這個檔案會改用預設的 Free Beta 組合，之後可用 spw models 重新選擇。', listing(STAGES), path=path))
     return routes

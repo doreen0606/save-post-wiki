@@ -3,10 +3,11 @@ import logging
 import threading
 from contextlib import contextmanager
 
+from scripts.i18n import Labels, listing, tr
 from scripts.ui import live, paint
 
 progress = logging.getLogger("savepostwiki.progress")
-LABELS = {"classify": "分類", "write": "寫筆記", "synthesize": "主題整合", "grade": "評分"}
+LABELS = Labels({"classify": "分類", "write": "寫筆記", "synthesize": "主題整合", "grade": "評分"})
 
 
 class LiveHandler(logging.Handler):
@@ -25,14 +26,14 @@ def enable_progress():
 
 def model_activity(role, model, payload):
     if role == "classify":
-        subject = f"{len(payload['sources'])} 則貼文"
+        subject = tr('{0} 則貼文', len(payload['sources']))
     else:
         # One worker owns a topic; synthesis names it directly, while the
         # writer and grader carry it on each item in their request.
         topics = [payload["topic"]] if role == "synthesize" else [
             item["topic"] for item in payload["topics" if role == "grade" else "sections"]
         ]
-        subject = "、".join(f"〈{topic}〉" for topic in dict.fromkeys(topics))
+        subject = listing((tr('〈{topic}〉', topic=topic) for topic in dict.fromkeys(topics)))
     return f"{LABELS[role]}  {subject}  {paint(model, 'dim', live.stream)}"
 
 

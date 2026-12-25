@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from scripts.i18n import set_language
 from scripts.storage.library import Library
 
 
@@ -20,6 +21,7 @@ class CommandFlowTests(unittest.TestCase):
         env = patch.dict(os.environ, XDG_CONFIG_HOME=str(self.root / 'config'))
         env.start()
         self.addCleanup(env.stop)
+        self.addCleanup(set_language, 'zh-TW')
         self.run_cli('setup', '--workspace', str(self.workspace), '--vault', str(self.root/'vault'))
         self.lib = Library(self.workspace)
         self.addCleanup(self.lib.db.close)

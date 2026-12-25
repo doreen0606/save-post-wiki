@@ -1,3 +1,4 @@
+from scripts.i18n import listing, tr
 from scripts.progress import done, heading, progress, warn
 from scripts.ui import live, pad, paint, width, wrap
 from scripts.notes.evidence import attach
@@ -22,7 +23,7 @@ def groups(lib, examples=True):
     for topic in by_topic: names[topic_key(topic)].append(topic)
     clashes=[ts for ts in names.values() if len(ts)>1]
     if clashes:
-        raise ValueError('這些標題會寫進同一個檔案，請用 spw confirm 改成同一個標題：'+'；'.join('、'.join(ts) for ts in clashes))
+        raise ValueError(tr('這些標題會寫進同一個檔案，請用 spw confirm 改成同一個標題：')+tr('；').join(listing(ts) for ts in clashes))
     return by_topic
 
 
@@ -83,16 +84,26 @@ def check_grade(items, topic):
     return items
 
 
+# English for the values stored with each post.
+SOURCE_LABELS = {
+    '學習':'Learning', '靈感':'Inspiration', '工具':'Tool', '資源':'Resource', '校準示例':'Calibration example',
+    '手動匯入':'Manual import', '收藏頁可見文字':'Visible bookmark text',
+    '使用者提供的文字':'User-provided text', '待補原文':'Original text pending',
+    '書籤 API 貼文':'Bookmarks API post', '公開合成示例':'Synthetic example',
+    '已讀原文頁可見同作者回覆；完整度未確認':'Visible author replies; completeness unconfirmed',
+    '部分擷取，續文讀取失敗':'Partial capture; continuation unavailable',
+}
+
+
+def coverage_label(coverage, language):
+    """How much of a post was captured, in the note language."""
+    if language != 'en':
+        return coverage
+    return SOURCE_LABELS.get(coverage, coverage).replace('已讀編號串文 ', 'Numbered installments captured: ')
+
+
 def render(topic,entries,sections,overview=None,language='zh-TW'):
     en = language == 'en'
-    labels = {
-        '學習':'Learning', '靈感':'Inspiration', '工具':'Tool', '資源':'Resource', '校準示例':'Calibration example',
-        '手動匯入':'Manual import', '收藏頁可見文字':'Visible bookmark text',
-        '使用者提供的文字':'User-provided text', '待補原文':'Original text pending',
-        '書籤 API 貼文':'Bookmarks API post', '公開合成示例':'Synthetic example',
-        '已讀原文頁可見同作者回覆；完整度未確認':'Visible author replies; completeness unconfirmed',
-        '部分擷取，續文讀取失敗':'Partial capture; continuation unavailable',
-    }
 
     by_anchor=defaultdict(list)
     for e in entries: by_anchor[e['classification']['anchor']].append(e)
@@ -101,8 +112,8 @@ def render(topic,entries,sections,overview=None,language='zh-TW'):
     media=sorted({{'threads':'Threads','x':'X','linkedin':'LinkedIn','example':'校準示例'}.get(e['source']['id'].split(':')[0], '手動匯入') for e in entries})
     tools=sorted({v for a in by_anchor for v in sections[a].get('tools',[]) if isinstance(v,str) and v.strip()})
     if en:
-        intents = [labels.get(i,i) for i in intents]
-        media = [labels.get(m,m) for m in media]
+        intents = [SOURCE_LABELS.get(i,i) for i in intents]
+        media = [SOURCE_LABELS.get(m,m) for m in media]
     exclude={normalize_tag(v).casefold() for v in intents+media+tools}
     tags=[v for v in tags if v.casefold() not in exclude]
     out=['---','intent: '+encode(intents),'media: '+encode(media),'tool: '+encode(tools),'tags: '+encode(tags),'---','# '+topic,'']
@@ -119,9 +130,7 @@ def render(topic,entries,sections,overview=None,language='zh-TW'):
         out+=['','**AI feedback**' if en else '**AI 反饋**','',w.get('feedback') or w.get('next',''),'']
         for e in parts:
             s=e['source']
-            coverage = s['coverage']
-            if en:
-                coverage = labels.get(coverage,coverage).replace('已讀編號串文 ', 'Numbered installments captured: ')
+            coverage = coverage_label(s['coverage'], language)
             author = s['author'] or ('Original post' if en else '原文')
             prefix = 'Source: ' if en else '來源：'
             out += [f"{prefix}[{author}]({s['url']}) · {coverage} · {s['date']}"]
@@ -144,17 +153,17 @@ def confirm_redraft(count, allow, command):
     """Ask before regenerating many existing drafts; without a terminal require --allow-redraft."""
     if count <= REDRAFT_CONFIRM_THRESHOLD or allow:
         return
-    message = f'{count} 個已有草稿的主題需要重新產生與評分（至少 {count * REQUESTS_PER_TOPIC} 次模型請求）。'
+    message = tr('{count} 個已有草稿的主題需要重新產生與評分（至少 {0} 次模型請求）。', count * REQUESTS_PER_TOPIC, count=count)
     if not sys.stdin.isatty():
-        raise ValueError(message + f'確認後請執行：spw {command} --allow-redraft')
-    if input(message + '繼續？[y/N]：').strip().lower() not in ('y', 'yes'):
-        raise ValueError('已取消，草稿未變更。')
+        raise ValueError(message + tr('確認後請執行：spw {command} --allow-redraft', command=command))
+    if input(message + tr('繼續？[y/N]：')).strip().lower() not in ('y', 'yes'):
+        raise ValueError(tr('已取消，草稿未變更。'))
 
 
 def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     """Draft changed topics; with repair (rewrite), also rewrite failed topics with their grade as feedback."""
     topics=groups(lib)
-    if not topics: raise ValueError('還沒有已分類的貼文，請先執行 spw sync。')
+    if not topics: raise ValueError(tr('還沒有已分類的貼文，請先執行 spw sync。'))
     prior=lib.get('preview',{})
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
     versions={r:[lib.routes[r],stage_instructions(r)] for r in ('write','synthesize','grade')}
@@ -170,7 +179,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
         for topic in topics.keys() - selected.keys():
             lib.audit('preview_reuse', dict(lib.trace, topic=topic, version=prior.get('versions', {}).get(topic)))
     if not selected and prior.get('fingerprint')==fingerprint(lib):
-        progress.info("✓ 草稿已是最新版本")
+        progress.info(tr('✓ 草稿已是最新版本'))
         return prior
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
@@ -194,7 +203,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
 
     def stage(role, work, report, note=''):
         """Run one stage for every selected topic, DRAFT_WORKERS at a time, reporting each as it finishes."""
-        heading(f'{STAGES[role]} · {len(selected)} 個主題{note}')
+        heading(tr('{0} · {1} 個主題{note}', STAGES[role], len(selected), note=note))
         def task(topic):
             child=Library(lib.path)
             child.trace=traces[topic]
@@ -225,20 +234,20 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
         return result
 
     def report_grade(line, topic, result):
-        score=f'{line}  {sum(result["scores"])} 分'
+        score=tr('{line}  {0} 分', sum(result["scores"]), line=line)
         if passed(result):
             return done(score)
-        warn(score + '，未通過')
+        warn(score + tr('，未通過'))
         for reason in failed_checks(result):
             progress.info('%s%s', REASON_INDENT, reason)
         if result.get('issue'):
             columns = shutil.get_terminal_size().columns - len(REASON_INDENT) - 1
-            for part in wrap('模型說明：' + result['issue'], max(20, columns)):
+            for part in wrap(tr('模型說明：') + result['issue'], max(20, columns)):
                 progress.info('%s%s', REASON_INDENT, paint(part, 'dim', live.stream))
 
-    written=stage('write', write, lambda line, t, w: done(f'{line}  {len(w)} 段'), f'，一次處理 {DRAFT_WORKERS} 個')
+    written=stage('write', write, lambda line, t, w: done(tr('{line}  {0} 段', len(w), line=line)), tr('，一次處理 {DRAFT_WORKERS} 個', DRAFT_WORKERS=DRAFT_WORKERS))
     overviews=stage('synthesize', synthesize, lambda line, t, item: done(
-        (line + (f'  標題：{item["display_title"]}' if item.get('display_title') not in (None, '', t) else '')).rstrip()))
+        (line + (tr('  標題：{0}', item["display_title"]) if item.get('display_title') not in (None, '', t) else '')).rstrip()))
     new_drafts={}
     for topic, materials in selected.items():
         item=overviews[topic]
@@ -251,7 +260,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
         sections.update(written[topic])
         drafts[topic]=new_drafts[topic]
         grades[topic]=graded[topic]
-    if set(grades)!=set(topics): raise ValueError('評分結果和主題對不上，請再執行一次 spw rewrite。')
+    if set(grades)!=set(topics): raise ValueError(tr('評分結果和主題對不上，請再執行一次 spw rewrite。'))
     preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
@@ -267,28 +276,28 @@ def fingerprint(lib):
 def export_preview(lib):
     p=lib.get('preview')
     folder=lib.path/'review'
-    out=['# 收藏分類與筆記驗收','','[[模型用量]]','','逐則核對原文、用途與筆記標題，用 spw confirm 確認分類，用 spw rewrite 修改筆記，最後執行 spw publish 發布。','',
-         '## 筆記','','| 筆記編號 | 筆記 | 評分 | 狀態 |','|---|---|---:|---|']
+    out=[tr('# 收藏分類與筆記驗收'),'','[['+tr('模型用量')+']]','',tr('逐則核對原文、用途與筆記標題，用 spw confirm 確認分類，用 spw rewrite 修改筆記，最後執行 spw publish 發布。'),'',
+         tr('## 筆記'),'',tr('| 筆記編號 | 筆記 | 評分 | 狀態 |'),'|---|---|---:|---|']
     # Numbered like the spw rewrite menu: groups() order, collection posts only.
     for number,topic in enumerate(groups(lib,examples=False),1):
         g=p['grades'].get(topic)
-        if g: out.append(f"| {number} | [[{clean_name(topic)}|{topic}]] | {sum(g['scores'])}/100 | {'通過' if passed(g) else '未通過'} |")
-    out+=['','## 貼文','','| 貼文編號 | 用途 | 筆記 | 評分 | 確認 |','|---|---|---|---:|---|']
+        if g: out.append(f"| {number} | [[{clean_name(topic)}|{topic}]] | {sum(g['scores'])}/100 | {tr('通過') if passed(g) else tr('未通過')} |")
+    out+=['',tr('## 貼文'),'',tr('| 貼文編號 | 用途 | 筆記 | 評分 | 確認 |'),'|---|---|---|---:|---|']
     details=[]
     for n,(s,d,c) in enumerate(lib.rows(),1):
         if not d: continue
         t=d['topic']; name=clean_name(t); g=p['grades'][t]
         heading=p['sections'][d['anchor']]['heading']
-        out.append(f"| {n} | {d['intent']} | [[{name}#{heading}|{t}・{heading}]] | {sum(g['scores'])}/100 | {'已確認' if c else '待確認'} |")
+        out.append(f"| {n} | {tr(d['intent'])} | [[{name}#{heading}|{t}・{heading}]] | {sum(g['scores'])}/100 | {tr('已確認') if c else tr('待確認')} |")
         original=lib.db.execute('select initial from source where id=?',(s['id'],)).fetchone()[0]
         import json
         original=json.loads(original)
-        details += [f"## {n}．{t}",'','貼文 ID：`'+s['id']+'`','','初判：'+original['intent']+'／'+original['topic'],'','目前判定：'+d['intent']+'／'+d['topic'],'',d['reason'],'','引用原文：'+d['evidence'],'',
-                    '原文（'+s['coverage']+'）：','',*['> '+l for l in s['text'].splitlines()],'',
-                    '評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：'+'、'.join(map(str,g['scores'])),'','評分意見：'+g['issue'],'','評分依據：'+str(g['evidence']),'','[原文連結]('+s['url']+')','']
+        details += [tr('## {n}．{t}', n=n, t=t),'',tr('貼文 ID：`')+s['id']+'`','',tr('初判：')+tr(original['intent'])+tr('／')+original['topic'],'',tr('目前判定：')+tr(d['intent'])+tr('／')+d['topic'],'',tr(d['reason']),'',tr('引用原文：')+d['evidence'],'',
+                    tr('原文（{0}）：', coverage_label(s['coverage'], lib.get('language','zh-TW'))),'',*['> '+l for l in s['text'].splitlines()],'',
+                    tr('評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：')+listing(map(str,g['scores'])),'',tr('評分意見：')+g['issue'],'',tr('評分依據：')+str(g['evidence']),'',tr('[原文連結](')+s['url']+')','']
     files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}
-    files['Evidence/模型用量.md']=evidence_report(lib.db)
-    files['Evidence/開始驗收.md']='\n'.join(out+['']+details)
+    files[f"Evidence/{tr('模型用量')}.md"]=evidence_report(lib.db)
+    files[f"Evidence/{tr('開始驗收')}.md"]='\n'.join(out+['']+details)
     previous=lib.get('review_files',{})
     for name,h in previous.items():
         stale=folder/name
@@ -298,5 +307,5 @@ def export_preview(lib):
             stale.replace(archive)
     for name,data in files.items(): atomic(folder/name,data)
     with lib.db: lib.put('review_files',{k:digest(v) for k,v in files.items()})
-    return folder/'Evidence'/'開始驗收.md'
+    return folder/'Evidence'/(tr('開始驗收')+'.md')
 

@@ -7,7 +7,9 @@ import json
 import sqlite3
 from unicodedata import east_asian_width
 
-STAGES = {'classify': '分類', 'write': '寫筆記', 'synthesize': '主題整合', 'grade': '評分'}
+from scripts.i18n import Labels, tr
+
+STAGES = Labels({'classify': '分類', 'write': '寫筆記', 'synthesize': '主題整合', 'grade': '評分'})
 SUBSETS = {'codex': ('cached_input_tokens', 'reasoning_output_tokens'),
            'agy': ('cache_read_tokens', 'thinking_tokens'),
            'claude': ('cache_read_input_tokens', 'thinking_tokens')}
@@ -140,36 +142,34 @@ def render(rows, *, routes=False, details=False, markdown=False):
             individual.append(details_line(row, route))
 
     known = f'{total.tokens:,}' if total.covered else '—'
-    lines = [f'已知 tokens {known}  ·  已記錄遠端呼叫 {total.calls}  ·  '
-             f'用量回報 {fraction(total.covered, total.calls)}  ·  '
-             f'本機快取命中 {fraction(total.hits, total.calls + total.hits)}']
+    lines = [tr('已知 tokens {known}  ·  已記錄遠端呼叫 {0}  ·  用量回報 {1}  ·  本機快取命中 {2}', total.calls, fraction(total.covered, total.calls), fraction(total.hits, total.calls + total.hits), known=known)]
     if not stages:
-        return lines[0] + '\n此範圍沒有模型呼叫紀錄。'
+        return lines[0] + tr('\n此範圍沒有模型呼叫紀錄。')
 
     def section(title, headers, data):
         lines.extend(['', ('## ' if markdown else '') + title, table(headers, data, markdown)])
 
     ranked = sorted(stages.items(), key=lambda pair: (-pair[1].tokens, pair[0]))
-    section('階段用量', ['階段', '已知 tokens', '占比', '遠端呼叫', '回報率', '本機命中'],
+    section(tr('階段用量'), [tr('階段'), tr('已知 tokens'), tr('占比'), tr('遠端呼叫'), tr('回報率'), tr('本機命中')],
             [[stage_label(stage), f'{c.tokens:,}' if c.covered else '—',
               f'{c.tokens/total.tokens:.1%}' if c.covered and total.tokens else '—',
               c.calls, fraction(c.covered, c.calls), c.hits] for stage, c in ranked])
     if routes:
-        section('請求模型與推理強度',
-                ['階段 / 命令列工具 / 模型 / 強度', '呼叫', '輸入', '輸出', '平均輸入', '平均輸出',
-                 '快取輸入', '推理', '回報率', '本機命中'],
+        section(tr('請求模型與推理強度'),
+                [tr('階段 / 命令列工具 / 模型 / 強度'), tr('呼叫'), tr('輸入'), tr('輸出'), tr('平均輸入'), tr('平均輸出'),
+                 tr('快取輸入'), tr('推理'), tr('回報率'), tr('本機命中')],
                 [[' / '.join(config), c.calls, c.metric('input'), c.metric('output'),
                   c.metric('input', True), c.metric('output', True), c.metric('cached'),
                   c.metric('reasoning'), fraction(c.covered, c.calls), c.hits]
                  for config, c in sorted(configs.items())])
     if details:
-        section('逐次呼叫紀錄', ['UTC', '階段', '結果', '請求路線', '服務回報模型',
-                            '主題或貼文', '原始用量', '請求識別', '執行', '草稿版本', '原因', '秒', '指令 SHA256', '輸入字元'], individual)
+        section(tr('逐次呼叫紀錄'), ['UTC', tr('階段'), tr('結果'), tr('請求路線'), tr('服務回報模型'),
+                            tr('主題或貼文'), tr('原始用量'), tr('請求識別'), tr('執行'), tr('草稿版本'), tr('原因'), tr('秒'), tr('指令 SHA256'), tr('輸入字元')], individual)
     return '\n'.join(lines)
 
 
 def evidence_report(db):
-    return '# 模型與用量紀錄（完整歷史）\n\n' + render(
+    return tr('# 模型與用量紀錄（完整歷史）\n\n') + render(
         events(db), routes=True, details=True, markdown=True) + '\n'
 
 
@@ -197,15 +197,15 @@ def attribution(rows):
         if row.get('instruction'):
             instructions.add((row['instruction'], row['instruction_sha256']))
     if not groups:
-        return '無可歸屬的呼叫；舊紀錄未保存執行與提示版本。'
+        return tr('無可歸屬的呼叫；舊紀錄未保存執行與提示版本。')
     lines = []
-    for label, grouped in [('執行', runs), ('主題', groups)]:
+    for label, grouped in [(tr('執行'), runs), (tr('主題'), groups)]:
         ranked = sorted(grouped.items(), key=lambda item: -item[1].tokens)
-        lines.append(table([label, '已知 tokens', '呼叫', '本機命中'],
+        lines.append(table([label, tr('已知 tokens'), tr('呼叫'), tr('本機命中')],
                            [[key, c.tokens if c.covered else '—', c.calls, c.hits]
                             for key, c in ranked[:10]], False))
-    lines.append('相同輸入重送次數 ' + str(sum(repeats.values())))
-    lines.append('遠端輸入字元數（文字值，不含 JSON 語法） ' +
+    lines.append(tr('相同輸入重送次數 ') + str(sum(repeats.values())))
+    lines.append(tr('遠端輸入字元數（文字值，不含 JSON 語法） ') +
                  ', '.join(f'{k}={n}' for k,n in chars.most_common()))
     lines.extend(f'{path}  sha256={sha}' for path,sha in sorted(instructions))
     return '\n'.join(lines)
@@ -214,14 +214,14 @@ def attribution(rows):
 def run_report(db, stage, details):
     start = db.execute("SELECT data FROM audit WHERE kind='run_start' ORDER BY seq DESC LIMIT 1").fetchone()
     if not start:
-        return '尚無可追蹤的執行。舊紀錄可用 usage --days 查詢。'
+        return tr('尚無可追蹤的執行。舊紀錄可用 usage --days 查詢。')
     run = json.loads(start[0])
     run_id = run['run_id']
     rows = list(events(db, stage, run_id=run_id))
     lines = [f"{run['command']}  {run_id}  {run['utc']}"]
     drafts = {}
     reused = []
-    outcome = '進行中或未寫入結束紀錄'
+    outcome = tr('進行中或未寫入結束紀錄')
     for kind, raw in db.execute("""SELECT kind,data FROM audit WHERE kind IN
             ('draft_start','draft_grade','preview_reuse','run_end')
             AND json_extract(data,'$.run_id')=? ORDER BY seq""", (run_id,)):
@@ -233,15 +233,15 @@ def run_report(db, stage, details):
         else:
             drafts[item['version']] = item
     lines.extend([outcome, render(rows, routes=bool(stage), details=details),
-                  f'整份草稿重用 {len(reused)}：' + ', '.join(sorted(reused))])
+                  tr('整份草稿重用 {0}：', len(reused)) + ', '.join(sorted(reused))])
     for version, draft in drafts.items():
         accepted = db.execute("""SELECT 1 FROM audit WHERE kind='draft_accepted'
                                 AND json_extract(data,'$.version')=? LIMIT 1""", (version,)).fetchone()
-        grade = '尚無評分'
+        grade = tr('尚無評分')
         if 'scores' in draft:
             grade = f"{draft['scores']} " + ('pass' if draft['passed'] else 'fail')
         lines.append(f"{draft['topic']}  {version}  {draft['trigger']}  {grade}  " +
-                     ('已發布' if accepted else '尚未發布'))
+                     (tr('已發布') if accepted else tr('尚未發布')))
     if rows:
         lines.append(attribution(rows))
     return '\n'.join(lines)
@@ -251,14 +251,14 @@ def workspace_report(workspace, days, stage, details, last_run=False):
     end = datetime.now(timezone.utc)
     # Large positive windows include all representable UTC history.
     start = end - timedelta(days=days) if days < end.toordinal() else datetime.min.replace(tzinfo=timezone.utc)
-    header = f'工作區 {workspace}\nUTC [{start.isoformat()}, {end.isoformat()})\n'
+    header = tr('工作區 {workspace}\nUTC [{0}, {1})\n', start.isoformat(), end.isoformat(), workspace=workspace)
     path = workspace / 'library.sqlite'
     if not path.exists():
-        return (f'工作區 {workspace}\n尚無可追蹤的執行。' if last_run else header + render(()))
+        return (tr('工作區 {workspace}\n尚無可追蹤的執行。', workspace=workspace) if last_run else header + render(()))
     with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
         db.execute('BEGIN')
         if last_run:
-            return f'工作區 {workspace}\n' + run_report(db, stage, details)
+            return tr('工作區 {workspace}\n', workspace=workspace) + run_report(db, stage, details)
         rows = list(events(db, stage, start, end))
         summary = render(rows, routes=bool(stage), details=details)
         if details:

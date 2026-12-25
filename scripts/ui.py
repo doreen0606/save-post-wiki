@@ -8,6 +8,8 @@ from pathlib import Path
 from threading import Lock, Thread
 from unicodedata import east_asian_width
 
+from scripts.i18n import tr
+
 STYLES = {'bold': '1', 'dim': '2', 'red': '31', 'green': '32', 'yellow': '33', 'cyan': '36', 'title': '1;36'}
 SPINNER = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 FRAME_SECONDS = 0.1
@@ -127,15 +129,15 @@ def ask(question, default=None, when_empty=None):
     """Ask for one value and say what pressing Enter does; return the answer or the default."""
     print(paint('? ', 'cyan') + paint(question, 'bold'))
     if default is not None:
-        print(paint(f'  直接按 Enter 使用：{default}', 'dim'))
+        print(paint(tr('  直接按 Enter 使用：{default}', default=default), 'dim'))
     elif when_empty:
-        print(paint(f'  直接按 Enter {when_empty}', 'dim'))
+        print(paint(tr('  直接按 Enter {when_empty}', when_empty=when_empty), 'dim'))
     answer = input(prompt_paint('  › ', 'cyan')).strip()
     return answer or default
 
 
 def next_step(command, why=''):
-    print('\n' + paint('下一步  ', 'bold') + paint(command, 'title') + (paint(f'  {why}', 'dim') if why else ''))
+    print('\n' + paint(tr('下一步  '), 'bold') + paint(command, 'title') + (paint(f'  {why}', 'dim') if why else ''))
 
 
 class Live:

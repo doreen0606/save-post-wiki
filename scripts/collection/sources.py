@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from scripts.i18n import tr
 from scripts.progress import progress
 from scripts.ui import live
 
@@ -16,7 +17,7 @@ def read_csv(path, platform='threads', account='local'):
             raw = row.get('收藏頁可見文字') or row.get('text') or ''
             parts = urlsplit(url)
             if parts.scheme not in ('http','https') or not parts.hostname:
-                raise ValueError(f'CSV 第 {line} 列沒有有效的原文連結（需要 http 或 https 網址）：{url or "（空白）"}。修正這一列後再執行一次。')
+                raise ValueError(tr('CSV 第 {line} 列沒有有效的原文連結（需要 http 或 https 網址）：{0}。修正這一列後再執行一次。', url or tr('（空白）'), line=line))
             native = parts.path.strip('/').split('/')[-1] or hashlib.sha256(url.encode()).hexdigest()
             yield {'id': f'{platform}:{account}:{native}', 'author': row.get('作者') or row.get('author',''),
                    'url': url, 'text': raw, 'date': row.get('發文時間（台北）') or row.get('date',''),
@@ -35,7 +36,7 @@ def x_pages(token, account, fetch=None):
         params={'max_results':100,'tweet.fields':'author_id,created_at,note_tweet','expansions':'author_id'}
         if cursor: params['pagination_token']=cursor
         data=fetch('https://api.x.com/2/users/'+quote(account,safe='')+'/bookmarks?'+urlencode(params))
-        if data.get('errors'): raise ValueError('X 回傳的收藏不完整。已讀到的貼文都已保存，稍後再執行一次 spw sync --platform x。')
+        if data.get('errors'): raise ValueError(tr('X 回傳的收藏不完整。已讀到的貼文都已保存，稍後再執行一次 spw sync --platform x。'))
         authors={a['id']:a['username'] for a in data.get('includes',{}).get('users',[])}
         rows=[]
         for post in data.get('data',[]):
@@ -67,10 +68,9 @@ def open_browser(pw, profile):
     except Error as exc:
         message = str(exc)
         if "Executable doesn't exist" in message:
-            raise RuntimeError('找不到這個版本 Playwright 需要的 Chromium。請執行 playwright install chromium，'
-                               '再重新執行 spw sync。') from None
+            raise RuntimeError(tr('找不到這個版本 Playwright 需要的 Chromium。請執行 playwright install chromium，再重新執行 spw sync。')) from None
         if 'ProcessSingleton' in message or 'already in use' in message:
-            raise RuntimeError('專用瀏覽器已經開著。請關閉 SavePostWiki 開啟的 Chromium 視窗後再試。') from None
+            raise RuntimeError(tr('專用瀏覽器已經開著。請關閉 SavePostWiki 開啟的 Chromium 視窗後再試。')) from None
         raise
 
 
@@ -86,15 +86,15 @@ def on_saved_page(page):
 
 def wait_for_saved_page(page, ask=input):
     """Wait until the reader is signed in and the saved page is open; sign-in usually lands elsewhere."""
-    prompt = '? 請在專用瀏覽器登入 Threads，完成後按 Enter（輸入 q 離開）：'
+    prompt = tr('? 請在專用瀏覽器登入 Threads，完成後按 Enter（輸入 q 離開）：')
     while True:
         if ask(prompt).strip().lower() == 'q':
-            raise ValueError('已取消同步，沒有讀取任何收藏。')
+            raise ValueError(tr('已取消同步，沒有讀取任何收藏。'))
         if not on_saved_page(page):
-            progress.info('→ 前往 Threads 收藏頁')
+            progress.info(tr('→ 前往 Threads 收藏頁'))
             page.goto(SAVED_URL, wait_until='domcontentloaded')
         if not on_saved_page(page):
-            prompt = '? 還沒進到收藏頁，看起來尚未登入。請在瀏覽器登入後按 Enter（輸入 q 離開）：'
+            prompt = tr('? 還沒進到收藏頁，看起來尚未登入。請在瀏覽器登入後按 Enter（輸入 q 離開）：')
             continue
         try:
             page.wait_for_selector(CARD_SELECTOR, timeout=CARD_WAIT_MS)
@@ -107,7 +107,7 @@ def threads_pages(profile, account, known=(), limit=None):
     import re
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        progress.info("→ 開啟 Threads 收藏頁")
+        progress.info(tr('→ 開啟 Threads 收藏頁'))
         ctx=open_browser(pw,profile)
         try:
             page=ctx.pages[0] if ctx.pages else ctx.new_page()
@@ -116,7 +116,7 @@ def threads_pages(profile, account, known=(), limit=None):
             seen=set(); stable=0; fetched=0
             for _ in range(12000):
                 cards=page.evaluate(CARD_JS)
-                if not cards: raise ValueError('收藏頁上找不到任何貼文。請確認登入的帳戶有收藏，或 Threads 的版面是否改變。')
+                if not cards: raise ValueError(tr('收藏頁上找不到任何貼文。請確認登入的帳戶有收藏，或 Threads 的版面是否改變。'))
                 rows=[]
                 for c in cards:
                     native=c['native']
@@ -127,7 +127,7 @@ def threads_pages(profile, account, known=(), limit=None):
                     if sid not in known:
                         if limit and fetched>=limit: break
                         fetched+=1
-                        live.start('scan', f'讀取第 {fetched} 則新收藏的原文與作者回覆')
+                        live.start('scan', tr('讀取第 {fetched} 則新收藏的原文與作者回覆', fetched=fetched))
                         detail=ctx.new_page()
                         try:
                             from scripts.collection.thread_detail import read_detail, numbered_coverage
@@ -153,7 +153,7 @@ def threads_pages(profile, account, known=(), limit=None):
                 yield rows,'visible-bottom' if stable>=5 else None
                 if stable>=5: return
                 page.wait_for_timeout(1500 if bottom else 350)
-            raise RuntimeError('收藏太多，這次沒有讀到底。已讀到的貼文都已保存，再執行一次 spw sync 會從上次停下的地方之後繼續。')
+            raise RuntimeError(tr('收藏太多，這次沒有讀到底。已讀到的貼文都已保存，再執行一次 spw sync 會從上次停下的地方之後繼續。'))
         finally: ctx.close()
 
 def numbered_chain(root,cards):

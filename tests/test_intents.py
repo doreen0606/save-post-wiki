@@ -1,7 +1,8 @@
+import argparse
 import unittest
 
 from scripts.models import setup
-from scripts.notes.intents import INTENTS
+from scripts.notes.intents import INTENTS, parse_intent
 from scripts.notes.writing import render
 from scripts.storage.library import ROOT, check_classification
 
@@ -34,6 +35,8 @@ class IntentTests(unittest.TestCase):
         self.assertIn('"Resource"', note)
 
     def test_decide_accepts_the_new_intents_on_the_command_line(self):
-        import cli
-        import inspect
-        self.assertIn('choices=INTENTS', inspect.getsource(cli.main))
+        for intent, english in zip(INTENTS, ('learning', 'Inspiration', 'tool', 'RESOURCE')):
+            self.assertEqual(parse_intent(intent), intent)
+            self.assertEqual(parse_intent(english), intent)
+        with self.assertRaises(argparse.ArgumentTypeError):
+            parse_intent('觀點')
