@@ -150,7 +150,7 @@ def pages(lib,args,full=False):
         token=os.environ.get('X_USER_TOKEN')
         if not token or args.account=='local': raise ValueError(tr('讀取 X 收藏需要 X API 權杖與使用者 ID：先設定環境變數 X_USER_TOKEN，再執行 spw sync --platform x --account <你的 X 使用者 ID>。'))
         return x_pages(token,args.account)
-    raise ValueError(tr('LinkedIn 只能用 CSV 匯入：執行 spw sync --platform linkedin --csv <檔案路徑>，欄位為 url、author、date、text。'))
+    raise ValueError(tr('LinkedIn 只能用 CSV 匯入：執行 spw sync --platform linkedin --csv <檔案路徑>。CSV 至少要有 url（或「原文連結」）欄。'))
 
 def sync(lib,args):
     if not lib.has_preferences() and not args.skip_calibrate:
@@ -370,7 +370,7 @@ def main():
     parser=Parser(prog='spw',description=tr('把收藏的貼文整理成 Obsidian 主題筆記'))
     parser.add_argument('--workspace',type=Path,metavar=metavar('路徑'),help=tr('這次改用另一個工作區；要放在指令名稱前面'))
     commands=parser.add_subparsers(dest='command',metavar=metavar('指令'))
-    setup=commands.add_parser('setup',help=tr('設定預設工作區及發布目的地'))
+    setup=commands.add_parser('setup',help=tr('設定預設工作區、筆記庫與語言'))
     setup.add_argument('--workspace',type=Path,dest='default_workspace',metavar=metavar('路徑'),help=tr('設為之後指令的預設工作區'))
     setup.add_argument('--vault',type=Path,metavar=metavar('路徑'),help=tr('發布筆記的 Obsidian 筆記庫'))
     setup.add_argument('--language',choices=['zh-TW','en'],help=tr('介面與筆記的語言（預設 zh-TW）'))

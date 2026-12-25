@@ -60,7 +60,7 @@ SavePostWiki  把收藏的貼文整理成 Obsidian 主題筆記
 下一步  spw confirm  確認每則貼文的分類
 
 指令
-  開始  setup      設定預設工作區及發布目的地
+  開始  setup      設定預設工作區、筆記庫與語言
         models     選擇或測試各階段使用的模型（不帶動作時開啟選單）
         calibrate  用幾則收藏教它你的分類偏好
   日常  sync       收集收藏並產生草稿

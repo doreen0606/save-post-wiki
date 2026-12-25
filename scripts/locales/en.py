@@ -55,7 +55,7 @@ MESSAGES = {
    
     '階段': 'Stage', '模型': 'Model', '推理強度': 'Effort',
     '這次改用另一個工作區；要放在指令名稱前面': 'Use another workspace this time; put it before the command name',
-    '設定預設工作區及發布目的地': 'Set the default workspace, vault and language',
+    '設定預設工作區、筆記庫與語言': 'Set the default workspace, vault and language',
     '設為之後指令的預設工作區': 'Workspace that later commands use',
     '發布筆記的 Obsidian 筆記庫': 'Obsidian vault to publish notes to',
     '介面與筆記的語言（預設 zh-TW）': 'Language of the interface and the notes (default zh-TW)',
@@ -125,7 +125,7 @@ MESSAGES = {
     '處理後再執行 spw rewrite，已完成的主題會直接重用，不會重新送出。': 'After fixing this, run spw rewrite again; finished topics are reused, not sent again.',
     '校準樣本都已保存。處理後再執行 spw calibrate，會接續分類，不會重新抓取。': 'The calibration examples are saved. After fixing this, run spw calibrate again to continue classifying without collecting again.',
     '讀取 X 收藏需要 X API 權杖與使用者 ID：先設定環境變數 X_USER_TOKEN，再執行 spw sync --platform x --account <你的 X 使用者 ID>。': 'Reading X bookmarks needs an X API token and user ID: set the X_USER_TOKEN environment variable, then run spw sync --platform x --account <your X user ID>.',
-    'LinkedIn 只能用 CSV 匯入：執行 spw sync --platform linkedin --csv <檔案路徑>，欄位為 url、author、date、text。': 'LinkedIn posts can only be imported from a CSV: run spw sync --platform linkedin --csv <file path>, with the columns url, author, date and text.',
+    'LinkedIn 只能用 CSV 匯入：執行 spw sync --platform linkedin --csv <檔案路徑>。CSV 至少要有 url（或「原文連結」）欄。': 'LinkedIn posts can only be imported from a CSV: run spw sync --platform linkedin --csv <file path>. The CSV needs at least a url column.',
     'CSV 第 {line} 列沒有有效的原文連結（需要 http 或 https 網址）：{0}。修正這一列後再執行一次。': 'CSV row {line} has no valid source URL (http or https): {0}. Fix the row and run the command again.',
     'X 回傳的收藏不完整。已讀到的貼文都已保存，稍後再執行一次 spw sync --platform x。': 'X returned an incomplete list. The posts already read are saved; run spw sync --platform x again later.',
     '找不到這個版本 Playwright 需要的 Chromium。請執行 playwright install chromium，再重新執行 spw sync。': 'The Chromium that this Playwright version needs is missing. Run playwright install chromium, then spw sync again.',
