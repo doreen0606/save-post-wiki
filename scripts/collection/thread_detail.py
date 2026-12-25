@@ -10,16 +10,20 @@ DETAIL_JS = CARD_JS.replace('return m &&', """const boundary=[...document.queryS
 PINNED=('pinned','已置頂','置頂')
 
 def conversation(root,cards):
-    """Return same-author cards up to the first other-author reply, plus pinned ones, and whether it was reached."""
+    """Return same-author cards and whether another author's reply was reached.
+
+    After that reply, keep only pinned cards and parts of the root's numbered thread.
+    """
     author=root['author'].casefold()
     natives=[c['native'] for c in cards]
     start=natives.index(root['native']) if root['native'] in natives else 0
+    total,_=numbered_coverage(root,cards)
     found={}; ended=False
     for position,card in enumerate(cards):
         pinned=any(line.strip().casefold() in PINNED for line in card['text'].splitlines())
         if card['author'].casefold()!=author:
             ended=ended or (position>start and not pinned)
-        elif pinned or not ended:
+        elif pinned or not ended or any(int(m[2])==total for m in _POSITION.finditer(card['text'])):
             found.setdefault(card['native'],card)
     return list(found.values()),ended
 

@@ -127,3 +127,14 @@ class ThreadScanTests(unittest.TestCase):
         found, ended = conversation(root, cards)
         self.assertEqual([c['native'] for c in found], ['above', 'r', 'a', 'p2'])
         self.assertTrue(ended)
+
+    def test_keeps_parts_of_a_numbered_thread_after_another_author(self):
+        from scripts.collection.thread_detail import conversation
+        def card(native, author, text):
+            return dict(native=native, author=author, text=text)
+        root = card('1', 'ann', 'first\n1 / 3')
+        cards = [root, card('2', 'ann', 'second\n2 / 3'), card('b', 'bob', 'hi'), card('chat', 'ann', 'reply to bob'),
+                 card('other', 'ann', 'score\n3 / 4'), card('3', 'ann', 'third\n3 / 3')]
+        found, ended = conversation(root, cards)
+        self.assertEqual([c['native'] for c in found], ['1', '2', '3'])
+        self.assertTrue(ended)
