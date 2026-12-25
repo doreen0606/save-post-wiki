@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cli
+from scripts.screens import workspace_rows
 from scripts.storage.library import Library
 
 
@@ -28,6 +29,14 @@ class NextStepTests(unittest.TestCase):
         lib = Library(self.path)
         self.addCleanup(lib.db.close)
         return lib
+
+    def test_reads_a_workspace_whose_path_has_uri_characters(self):
+        self.path = self.path / 'a?b#c%20d'
+        lib = self.library()
+        lib.add([dict(id='a', text='text', example=False)])
+        lib.classify([item('a')])
+        self.assertEqual(cli.next_step(self.path), 'confirm')
+        self.assertEqual(workspace_rows(self.path)[1], ('收藏', '1 則，1 則待確認'))
 
     def test_follows_the_workflow(self):
         self.assertEqual(cli.next_step(self.path / 'missing'), 'sync')

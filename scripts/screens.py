@@ -23,7 +23,7 @@ def workspace_rows(workspace):
     db = workspace / 'library.sqlite'
     if not db.is_file():
         return rows + [(tr('收藏'), tr('還沒有'))]
-    with closing(sqlite3.connect(f'file:{db}?mode=ro', uri=True)) as con:
+    with closing(sqlite3.connect(db.resolve().as_uri() + '?mode=ro', uri=True)) as con:
         sources = con.execute("""select decision is not null, confirmed from source
             where coalesce(json_extract(data,'$.training'),0)=0
             and coalesce(json_extract(data,'$.example'),0)=0""").fetchall()

@@ -259,7 +259,7 @@ def next_step(workspace):
     """The command a returning user most likely needs, read without changing the workspace."""
     db=workspace.expanduser()/'library.sqlite'
     if not db.is_file(): return 'sync'
-    with closing(sqlite3.connect(f'file:{db}?mode=ro',uri=True)) as con:
+    with closing(sqlite3.connect(db.resolve().as_uri()+'?mode=ro',uri=True)) as con:
         rows=con.execute("""select confirmed from source where decision is not null
             and coalesce(json_extract(data,'$.training'),0)=0 and coalesce(json_extract(data,'$.example'),0)=0""").fetchall()
         settings=dict(con.execute("select key,value from settings where key in ('preview','draft_pending')").fetchall())
