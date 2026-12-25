@@ -198,10 +198,11 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     traces={t:dict(lib.trace, topic=t, version=uuid4().hex, trigger=trigger(t)) for t in selected}
     with lib.db:
         for topic in selected: lib.audit('draft_start', traces[topic])
-    topic_width = max(map(width, selected))
+    topic_width = max(map(width, selected), default=0)
 
     def stage(role, work, report, note=''):
         """Run one stage for every selected topic, DRAFT_WORKERS at a time, reporting each as it finishes."""
+        if not selected: return {}
         heading(tr('{0} · {1} 個主題{note}', STAGES[role], len(selected), note=note))
         def task(topic):
             child=Library(lib.path)

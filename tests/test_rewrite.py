@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import cli
 from scripts.notes import rewrite
-from scripts.notes.writing import export_preview
+from scripts.notes.writing import export_preview, fingerprint, make_preview
 from scripts.storage.library import Library
 
 
@@ -56,6 +56,27 @@ class RewriteTests(unittest.TestCase):
         self.assertIn('| 筆記編號 | 筆記 | 評分 | 狀態 |', page)
         self.assertIn(f'| 1 | [[{topics[0]}|{topics[0]}]] | 100/100 | 通過 |', page)
         self.assertIn('| 貼文編號 | 用途 | 筆記 | 評分 | 確認 |', page)
+
+    def test_a_post_without_text_updates_the_preview_without_redrafting(self):
+        def reply(lib, role, payload, check):
+            if role == 'write':
+                return [dict(anchor=s['anchor'], heading='H', summary='S', points=['p'], tags=['t'], tools=[],
+                             feedback='f') for s in payload['sections']]
+            if role == 'synthesize':
+                return [dict(overview='O')]
+            return [dict(GOOD, topic=payload['topics'][0]['topic'])]
+        # Drafts cite the author and date of each post.
+        self.lib.add([dict(id=i, text='text', example=False, coverage='full', url='https://example.com/'+i, author='ann',
+                           date='2026-01-01') for i in 'abc'])
+        self.lib.classify([item('a', 'Zeta'), item('b', 'Alpha'), item('c', 'Alpha')])
+        with patch.object(Library, 'infer', autospec=True, side_effect=reply):
+            before = make_preview(self.lib)
+        self.lib.add([dict(id='empty', text='', example=False, coverage='', url='https://example.com/empty', author='', date='')])
+        self.assertNotEqual(fingerprint(self.lib), before['fingerprint'])
+        with patch.object(Library, 'infer', side_effect=AssertionError('no model call expected')):
+            after = make_preview(self.lib)
+        self.assertEqual(after['fingerprint'], fingerprint(self.lib))
+        self.assertEqual(after['drafts'], before['drafts'])
 
     def test_keep_stores_the_comment_for_every_rewrite(self):
         rewrite.add_feedback(self.lib, 'Alpha', 'once')
