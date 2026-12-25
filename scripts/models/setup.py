@@ -15,7 +15,7 @@ from scripts.models.providers import ProviderFailure, ROOT, generate, stage_inst
 from scripts.models.usage import STAGES
 from scripts.notes.writing import validate_sections
 from scripts.storage.library import atomic, digest
-from scripts.models.presets import default_routes, describe, load_presets, load_routes
+from scripts.models.presets import describe, load_presets, load_routes
 
 FIXTURE = ROOT / 'evals/setup-v1.json'
 EFFORTS = {'codex': ('default', 'low', 'medium', 'high', 'xhigh'),

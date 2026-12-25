@@ -68,12 +68,6 @@ def short_path(path):
     return '~' + text[len(home):] if text == home or text.startswith(home + os.sep) else text
 
 
-def section(title, stream=None):
-    """A heading that separates the steps of one command."""
-    stream = stream or sys.stdout
-    print('\n' + paint(f'━━ {title} ━━', 'title', stream), file=stream)
-
-
 def box(title, rows, size=None, color=None):
     """Frame rows of text; (label, value) pairs line up in two columns."""
     size = size or max(BOX_MIN_WIDTH, min(BOX_WIDTH, shutil.get_terminal_size().columns))

@@ -7,11 +7,10 @@ from scripts.models.usage import STAGES, evidence_report
 from collections import defaultdict
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
 import shutil
 import sys
 from scripts.models.providers import stage_instructions
-from scripts.storage.library import ROOT, Library, atomic, clean_name, digest, encode, failed_checks, passed, topic_key
+from scripts.storage.library import Library, atomic, clean_name, digest, encode, failed_checks, passed, topic_key
 
 
 def groups(lib, examples=True):

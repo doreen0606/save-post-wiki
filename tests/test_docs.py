@@ -60,7 +60,7 @@ class DocumentedCommandTests(unittest.TestCase):
         self.assertGreater(len(commands), 20)
         for name, command in commands:
             error = parse(command)
-            # A bare mention in prose, such as `spw feedback`, may omit required arguments.
+            # A bare mention in prose, such as `spw rewrite`, may omit required arguments.
             if error and '缺少參數' not in error:
                 self.fail(f'{name}: `{command}` → {error}')
 
