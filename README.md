@@ -2,160 +2,329 @@
 
 English · [繁體中文](README.zh-TW.md)
 
-Turn a collection of saved social posts into a smaller set of Obsidian topic notes in Traditional Chinese or English. Each note opens with a recommendation synthesized across its sections. Individual sections retain source links and distinguish verified claims from open questions. For example, a recorder animation and a front-end design tool can share a topic while keeping separate learning and inspiration sections.
+SavePostWiki turns the posts you saved on Threads, X or LinkedIn into a small set of Obsidian topic notes, in Traditional Chinese or English. Related posts share one note. Each note opens with a recommendation, then keeps one section per post with its source link, the useful details and what still needs checking. Nothing reaches your vault until you confirm it and run `spw publish`.
 
-## Glossary
+Everything runs on your computer. Your posts stay in a local workspace. Only the material being sorted, written or graded is sent to the AI command-line tool you choose: Claude Code, Codex or Antigravity.
 
-**Workspace**: the local database and review drafts. **Obsidian vault**: the destination for published notes. **Calibration sample**: a source you label to teach classification. **Preview**: the generated draft you inspect before publication.
+## How it works
+
+Four commands take a saved post to a published note:
+
+```text
+  spw sync              spw confirm           spw rewrite           spw publish
++-----------------+   +-----------------+   +-----------------+   +-----------------+
+| collect posts   |   | check each      |   | redo notes you  |   | copy ready      |
+| sort by topic   |   | post's purpose  |   | commented on or |   | notes to your   |
+| write and grade |-->| and note title  |-->| that failed     |-->| Obsidian vault  |
+| draft notes     |   |                 |   | grading         |   |                 |
++-----------------+   +-----------------+   +-----------------+   +-----------------+
+  uses AI models        no AI requests        uses AI models        no AI requests
+```
+
+- **`spw sync`** collects your saved posts (Threads and X from your account, LinkedIn or anything else from a CSV file), sorts each by purpose and note title, writes one draft note per topic and grades it against the original posts. The purposes are Learning (a method or viewpoint), Inspiration (a creative reference or experience), Tool (something to try) and Resource (a list or course for later).
+- **`spw confirm`** shows each post with the AI's decision so you can confirm or correct it.
+- **`spw rewrite`** rewrites the notes you commented on, plus any whose posts changed or that failed grading.
+- **`spw publish`** copies the notes that passed grading and whose posts you all confirmed to your vault.
+
+Confirm and rewrite as often as you like before publishing; nothing reaches your vault until `spw publish`.
+
+## Before you start
+
+- macOS or Linux with Python 3.10 or later
+- [uv](https://docs.astral.sh/uv/), to install the `spw` command
+- At least one AI command-line tool, installed and signed in: Claude Code (`claude`), Codex (`codex`) or Antigravity (`agy`)
+- An Obsidian vault, or any folder for the finished notes
+
+Menus, messages, help and notes are in Traditional Chinese or English, whichever you choose in `spw setup`. Until then the interface is in Chinese. This guide shows the English interface.
 
 ## Quick start
 
-### 1. Set the workspace and vault
+### 1. Install
 
-From the repository root, use Python 3.10+ on macOS or Linux. Install and authenticate the Codex and Antigravity CLIs for the default routes. Model requests send the selected material to the configured provider.
+    git clone https://github.com/doreen0606/save-post-wiki.git
+    cd save-post-wiki
+    uv tool install -e . --with-executables-from playwright
+    playwright install chromium
 
-    python3 cli.py setup --workspace ~/savepost-live-test --vault ~/Documents/MyVault --language zh-TW
+The last line downloads the browser used to read Threads; run it again after reinstalling or upgrading `spw`, because each Playwright version needs its own browser build. Keep the folder after installing: `spw` reads its instructions from it. Without uv, install Playwright with `python3 -m pip install playwright`, then type `python3 cli.py` instead of `spw` from this folder.
 
-This saves the workspace as the default for subsequent commands and the vault for this workspace. A one-command override goes before the subcommand. Without setup, the default workspace is ~/.save-post-wiki. Choose `--language zh-TW` (default) or `--language en`. To switch the current workspace, run `python3 cli.py setup --language en`, then `python3 cli.py revise` and inspect the new preview before approving. Stored topic identifiers, filenames and original quotations are preserved. Use python3 cli.py --help for the command list and python3 cli.py sync --help for collection options.
+Run `spw` on its own at any time to see where your workspace stands, the next command and every command:
 
-#### Choose models and effort (optional)
+```text
+SavePostWiki  Turn saved posts into Obsidian topic notes
 
-| Command | When to use it |
+┌─ Status ────────────────────────────────────┐
+│ Workspace    ~/.save-post-wiki              │
+│ Saved posts  15, 12 to confirm              │
+│ Drafts       12, 10 passed grading          │
+│ Vault        ~/Documents/MyVault            │
+└─────────────────────────────────────────────┘
+
+Next  spw confirm  Confirm each post's classification
+
+Commands
+  Start  setup      Set the default workspace, vault and language
+         models     Choose or test the model for each stage (opens a menu without an action)
+         calibrate  Teach it your preferences with a few saved posts
+  Daily  sync       Collect saved posts and write drafts
+         …
+```
+
+### 2. Set up
+
+    spw setup
+
+Choose the language with ↑↓ first; the interface switches to it at once, and notes are written in it. Then answer two questions: where to keep the workspace, and the vault folder. Each says what pressing Enter does: use `~/.save-post-wiki`, and keep the vault you set before (or skip it for now). A box then shows what was saved. A new workspace then offers a [model combination](#choose-models). **Verify and save** sends one short test request per stage and saves the combination only if every stage answers. **Keep the current settings** skips the check and keeps the default, Free Beta.
+
+```text
+? 語言 / Language: English (en)
+SavePostWiki setup  Two more questions; run spw setup again to change the answers
+
+? Workspace: folder for saved posts, classifications and drafts
+  Press Enter to use: ~/.save-post-wiki
+  ›
+? Obsidian vault: folder to publish notes to
+  Press Enter to skip for now and give it later with spw publish --vault <path>
+  › ~/Documents/MyVault
+
+┌─ Setup complete ────────────────────────────┐
+│ Workspace  ~/.save-post-wiki                │
+│ Vault      ~/Documents/MyVault              │
+│ Language   English (en)                     │
+└─────────────────────────────────────────────┘
+? Choose a model combination (↑↓ move, Enter select, q back)
+  Claude
+  Codex
+❯ Free Beta (default)
+```
+
+To set up without questions, give the answers as options: `spw setup --workspace ~/spw --vault ~/Documents/MyVault --language en`. A new workspace then uses Free Beta, and setup prints the CLIs it needs, marking any that are missing. Without `--language`, setup keeps the workspace's language, or uses `zh-TW` in a new one.
+
+### 3. Teach your preferences (optional)
+
+    spw calibrate
+
+Shows up to ten of your saved Threads posts with the purpose, note title and reason the AI suggests. Use ↑↓ and Enter to read each one, then choose **Confirm** or **Edit**. Your answers guide later sorting and are never published. Run it again any time to add examples. `spw confirm` uses the same screen:
+
+```text
+━━ Saved post ━━ https://www.threads.com/@dev/post/…
+Our team changed how we review code: PRs stay under 300 lines, and
+the author explains the risk in three sentences first.
+
+┌─ AI decision ───────────────────────────────┐
+│ Note title       Code review workflow       │
+│ Purpose          Learning                   │
+│ Reason           The author shares a        │
+│                  concrete review practice   │
+│                  and its results.           │
+│ Quoted evidence  PRs stay under 300 lines   │
+│ Status           To confirm                 │
+└─────────────────────────────────────────────┘
+
+? This post (↑↓ move, Enter select, q back)
+❯ Confirm
+  Edit
+  Back to the list
+```
+
+### 4. Collect and draft
+
+    spw sync
+
+A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`.
+
+Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: Write, Synthesize and Grade. Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command:
+
+```text
+━━ Collect saved posts · Threads ━━
+    1  @dev            Our team changed how w…
+    2  @cafe           Saw a hand-lettered me…
+    3  @term           A terminal tool worth …
+✓ 3 saved posts seen, 3 new or updated (reached the --limit)
+
+━━ Classify · 3 posts ━━
+✓ 3 posts sorted into 3 topics
+
+━━ Write · 3 topics, 2 at a time ━━
+✓ [1/3] Code review workflow  2 sections
+✓ [2/3] Hand-drawn branding   1 section
+✓ [3/3] Terminal tools        1 section
+
+━━ Synthesize · 3 topics ━━
+✓ [1/3] Code review workflow
+✓ [2/3] Terminal tools
+✓ [3/3] Hand-drawn branding
+
+━━ Grade · 3 topics ━━
+✓ [1/3] Code review workflow  90 points
+! [2/3] Hand-drawn branding   84 points, failed
+      Total 84, needs 85
+      Fidelity 30/35, needs 32
+      Grader's note: The second section presents "extend it to the brand" as an adopted practice; the post only suggests it.
+⠼ Grade  "Terminal tools"  claude-opus-5-5  12s
+
+┌─ Sync complete ─────────────────────────────┐
+│ New posts   3 posts                         │
+│ Drafts      2 passed grading, 1 failed (    │
+│             Hand-drawn branding; use spw    │
+│             rewrite)                        │
+│ To confirm  3 posts                         │
+│ Dashboard   ~/.save-post-wiki/review/Eviden │
+│             ce/Review dashboard.md          │
+└─────────────────────────────────────────────┘
+
+Next  spw confirm  Confirm the classifications, then run spw publish
+```
+
+### 5. Confirm
+
+    spw confirm
+
+Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note.
+
+To confirm or correct one post without the list, give its post number:
+
+    spw confirm 3
+    spw confirm 3 --intent inspiration --rule "Save interface demos as inspiration"
+
+### 6. Rewrite (optional)
+
+    spw rewrite
+
+Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again; a failed note's grade goes back to the writer.
+
+```text
+? Choose a note to change, or start rewriting (↑↓ move, Enter select, q back)
+  Start rewriting: notes that changed or failed grading
+  1. Code review workflow | 90 points
+❯ 2. Hand-drawn branding | 84 points, failed
+  3. Terminal tools | 90 points
+  Leave without rewriting
+? What should change in "Hand-drawn branding"?
+  Press Enter to cancel and return to the list
+  › Extending it to the brand is only the author's idea; do not call it adopted
+? How long to use this feedback: This rewrite only
+```
+
+Without the list, give the note number from the dashboard's Notes table; `--keep` applies the request to every future rewrite:
+
+    spw rewrite 2 "Name the author of the benchmark"
+    spw rewrite 2 "Cite authors by name" --keep
+
+### 7. Publish
+
+    spw publish
+
+Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` ("saved posts wiki") folder in your vault, which has the same name in both languages, then lists the notes still waiting and what to run for each (`spw rewrite` for a failed grade, `spw confirm` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
+
+```text
+┌─ Published ─────────────────────────────────┐
+│ Published  2 notes                          │
+│ Location   ~/Documents/MyVault/收藏知識庫   │
+└─────────────────────────────────────────────┘
+! Not published: Terminal tools (1 post not confirmed; run spw confirm)
+
+Next  spw confirm  Confirm each post's classification
+```
+
+## Everyday commands
+
+| Command | What it does |
 |---|---|
-| `python3 cli.py setup --models` | View the five active routes. Enter a stage, choose its provider, model ID and reasoning effort, then press Enter at the stage prompt. Choose **v** to verify and save, **e** to edit again or **q** to cancel. |
-| `python3 cli.py setup --route grade codex gpt-6.2-astra medium --verify` | Verify and save this grading model and effort. Repeat `--route` in the same command to change several stages together. |
-| `python3 cli.py setup --verify` | Retest all five active stages after an account or CLI change. |
-| `python3 cli.py --workspace ~/test-workspace setup --verify` | Test another workspace for this invocation. |
+| `spw` | List the commands and the next step for your workspace: setup, sync, confirm, rewrite or publish |
+| `spw sync` | Collect new saved posts and update the drafts |
+| `spw confirm` | Confirm or correct each post's purpose and note title; makes no AI requests |
+| `spw confirm 3 --intent inspiration --rule "Save interface demos as inspiration"` | Correct post 3 and keep a rule for future sorting |
+| `spw rewrite` | Rewrite the notes you comment on in the list, plus those that changed or failed grading |
+| `spw rewrite 2 "..."` | Rewrite note 2 with this request; add `--keep` to use it in every future rewrite |
+| `spw publish` | Publish confirmed notes that passed grading |
+| `spw usage` | See which stages used the most tokens in the last 7 days |
+| `spw models` | Choose the AI model for each stage |
+| `spw setup --language en` | Switch the interface to English at once, and write later drafts in English; use `zh-TW` for Chinese |
+| `spw --workspace ~/other sync` | Put `--workspace PATH` before a command to use another workspace once |
 
-The stages are `classify`, `learn`, `inspire`, `synthesize` and `grade`. Use `default` for the provider's default effort. Model suggestions depend on the installed CLI and local catalog. You can enter a model ID directly. To change only effort, repeat the current provider and model with the new effort.
+Run any command with `--help` to see all its options.
 
-Each selected stage makes one live request using your signed-in CLI and the same [versioned synthetic fixture](evals/setup-v1.json). Grading always receives the same English draft. Compare results with the same input digest, which includes the stage instructions. Check the reported scores and token counts when available. Responses can vary between calls. Diagnostics are stored separately from production usage in the workspace audit. Only after every selected stage passes does setup save the routes to the workspace. If a model is inaccessible, select a model your account can use and rerun verification. Plain workspace, vault and language setup works offline.
+## Other platforms and CSV files
 
-### 2. Calibrate preferences (optional)
-
-| Source | Full command |
-|---|---|
-| Threads | `python3 cli.py calibrate` |
-| Threads · work | `python3 cli.py calibrate --platform threads --account work` |
-| X | `python3 cli.py calibrate --platform x --account USER_ID` |
-| CSV · Threads | `python3 cli.py calibrate --csv ~/Downloads/saved.csv` |
-| CSV · X | `python3 cli.py calibrate --platform x --account USER_ID --csv ~/Downloads/x.csv` |
-| CSV · LinkedIn | `python3 cli.py calibrate --platform linkedin --csv ~/Downloads/linkedin.csv` |
-
-On Threads, `work` is a local label. Playwright opens a persistent Chromium user-data directory under the workspace, `browser-<first 16 hash characters>/`, and reuses its cookies and login state. Check the signed-in account in that window. Your regular Chrome work profile is separate. Labels still share the workspace database.
-
-For X, `USER_ID` is the numeric identifier used in the live API path, local source IDs, sync checkpoints and potentially model inputs. Your shell may retain the command. Reading private bookmarks also requires an authorized `X_USER_TOKEN`. Protect the workspace, browser session and token.
-
-Confirm or edit up to ten distinct sources with text. CSV columns are url,author,date,text. Enter confirms, e edits the assignment and optional reusable rule, q saves progress. Run calibrate again to resume or supply another CSV to add examples. Samples stay out of drafts. Later sync can reuse a confirmed self-anchored assignment when its evidence is still present.
-
-### 3. Sync bookmarks and generate drafts
-
-Without preferences, sync asks for `y` to proceed, c to start calibration, or q to quit. After calibration, run sync again. For unattended consent use python3 cli.py sync --yes. Each subsequent sync uses the last successful platform/account checkpoint.
-
-| Platform | Full command | Prerequisite |
+| Source | Command | You also need |
 |---|---|---|
-| Threads | `python3 cli.py sync` | Default platform. Install Playwright and Chromium (below), sign in and confirm the saved page. |
-| X | `python3 cli.py sync --platform x --account USER_ID` | Use your numeric X user ID and an authorized X_USER_TOKEN with bookmark, post and user read access. |
-| LinkedIn | `python3 cli.py sync --platform linkedin --csv ~/Downloads/saved.csv` | Supply your CSV. |
+| Threads | `spw sync` | Chromium (installed above) |
+| A second Threads account | `spw sync --account work` | Sign in to that account in the window that opens. `work` is any label you choose. |
+| X | `spw sync --platform x --account USER_ID` | Your numeric X user ID and an `X_USER_TOKEN` environment variable with bookmark, post and user read access |
+| LinkedIn or any list | `spw sync --platform linkedin --csv ~/Downloads/saved.csv` | A CSV file (below) |
 
-    python3 -m pip install playwright
-    python3 -m playwright install chromium
+`calibrate` accepts the same options. Keep the workspace, browser profile and token private.
 
-On Threads, --account defaults to local. A label selects a browser profile and checkpoint; all labels in the workspace share preferences and review. Use python3 cli.py sync --full to rescan older visible bookmarks.
+A CSV needs only a source URL column. English or Chinese headers both work; other columns are ignored. To try the whole flow without your own posts, use the synthetic [evals/calibrate-threads-posts.csv](evals/calibrate-threads-posts.csv) in a separate workspace: `spw --workspace /tmp/spw-test calibrate --csv evals/calibrate-threads-posts.csv`.
 
-### 4. Review, revise and publish
+| Column | English header | Chinese header | If missing |
+|---|---|---|---|
+| Source URL (`http` or `https`) | `url` | `原文連結` | That row is rejected |
+| Post text | `text` | `收藏頁可見文字` | Marked as missing text |
+| Author | `author` | `作者` | Empty |
+| Posted at | `date` | `發文時間（台北）` | Empty |
 
-Open review/Evidence/開始驗收.md in the workspace. Substitute item numbers from that page.
+## Choose models
 
-| Full command | When to use it |
+The work is split into four stages, and each can use its own CLI, model and reasoning effort:
+
+| Stage | Does |
 |---|---|
-| `python3 cli.py review` | Inspect current preview and confirm pending items interactively; no inference |
-| `python3 cli.py review --restart` | Reset confirmation for every collection source; keep assignments and calibration samples |
-| `python3 cli.py decide 3 --intent 靈感 --rule "展示介面歸為靈感"` | Correct one assignment and save an optional reusable rule |
-| `python3 cli.py feedback 3 "請補上來源連結"` | Request one revision; keep the instruction until publication succeeds |
-| `python3 cli.py feedback 3 "量測結果請附條件" --persistent` | Keep this instruction for future rewrites of this topic |
-| `python3 cli.py revise` | Regenerate changed topics and grade them |
-| `python3 cli.py revise --failed` | Also send failed grades back to the writer |
-| `python3 cli.py approve` | Publish reviewed, passing notes to the configured vault |
-| `python3 cli.py approve --vault ~/Documents/MyVault` | Choose and remember the publication destination |
-| `python3 cli.py metrics` | Compare reviewed classifications |
-| `python3 cli.py usage` | Rank stages by known tokens over the last 7 days |
-| `python3 cli.py usage --days 30` | Extend the rolling UTC window to 30 days |
-| `python3 cli.py usage --stage grade` | Compare requested grading models and efforts, token averages and local hits |
-| `python3 cli.py usage --stage grade --days 30 --details` | Inspect each grading attempt and cache hit in that window |
-| `python3 cli.py usage --last-run` | Inspect the latest sync, calibration or revision, including partial runs, reused previews, rewrite reasons and later approval of the exact draft. |
-| `python3 cli.py usage --last-run --stage grade --details` | Trace grading calls to the draft version, instruction file and SHA-256, elapsed seconds and input character counts. |
+| `classify` | Gives each post a purpose, a note title and a section |
+| `write` | Writes each section of a note |
+| `synthesize` | Writes the note's opening recommendation |
+| `grade` | Scores the draft against the original posts; only passing notes can be published |
 
-Coverage counts remote attempts reporting input or output tokens. Known tokens sum the available input and output counts. Partial receipts contribute only their known fields. Each average uses calls reporting that field. Provider cached input and reasoning are shown separately. Local hit rate counts hits out of recorded lookups, excluding whole-preview reuse. The Obsidian usage note retains the full recorded history.
+Pick a ready-made combination. A workspace uses Free Beta until you choose another; your choice is saved in that workspace.
 
+| Combination | classify | write | synthesize | grade | Needs |
+|---|---|---|---|---|---|
+| Claude | claude-haiku-5-5 · default | claude-sonnet-5-6 · medium | claude-sonnet-5-6 · medium | claude-opus-5-6 · medium | `claude` |
+| Codex | gpt-6-luna · medium | gpt-6.2-sol · medium | gpt-6.2-sol · medium | gpt-6.2-astra · medium | `codex`, with a plan that includes these models |
+| Free Beta | codex gpt-6-luna · medium | agy gemini-helium-medium · default | agy gemini-helium-high · default | claude-sonnet-5-5 · medium | `codex`, `agy` and `claude` |
 
-Read-only usage queries keep the same last run until another workflow starts. Run IDs cover new activity. Shared classification batches have their own row. A local hit avoids a model call, while reusing a whole preview skips the lookup. Large source-material character counts suggest reviewing duplicated sources. Repeated calls on the same input suggest checking retries. Character counts measure text fields before serialization.
-
-#### Compare two routes on fixed examples
-
-| Full command | When to use it |
+| Command | What it does |
 |---|---|
-| `python3 -m scripts.evaluation.compare report evals/usage/grader.json` | Inspect the saved synthetic grader comparison offline. |
-| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | Live test of both efforts on the same original and deliberately altered draft (four calls). |
-| `python3 -m scripts.evaluation.compare run learn --baseline codex gpt-6.2-sol low --candidate codex gpt-6.2-sol medium --output writer-test.json` | Compare writers on one source with the same grader (normally four calls). |
+| `spw models` | Choose from menus, stage by stage, or apply a combination. The title shows the combination in use, or Customized. Use ↑↓ and Enter; q or Esc goes back. |
+| `spw models preset claude` | Switch every stage to a combination: `claude`, `codex` or `beta` |
+| `spw models set grade claude claude-opus-5-6 medium` | Change one stage: stage, CLI, full model ID and effort (`default`, `low`, `medium`, `high`, `xhigh` or `max`) |
+| `spw models test` | Check that the current models still answer, for example after signing in again. Name stages to check only those: `spw models test grade`. |
 
-Run from the repo root. Live experiments consume provider tokens and require a new output filename. For a skill edit, use identical routes and add `--candidate-rules PATH`. Writers default to one attempt, with up to three optional `--max-rewrites` after failed grades. The local inference cache is bypassed. For human review, the writer receipt contains the synthetic drafts. Supply a JSON map of draft digest to approval boolean using `report writer-test.json --accepted PATH`. For graders, supply human error flags for `original` and `changed-badge` using `report grade-test.json --labels PATH`. Both reports work offline.
+Every change is checked first: each stage receives one built-in example (not your posts), and the new models are saved only when every checked stage answers correctly. `models test` changes nothing. The result looks like this:
 
-## System architecture
+    [1/4] Classify    codex · gpt-6-luna · medium           ✓ 6s  14.1k → 70 tokens
+    [2/4] Write       agy · gemini-helium-medium · default  ✓ 8s  12.9k → 860 tokens
+    [3/4] Synthesize  agy · gemini-helium-high · default    ✓ 20s  12.5k → 1.8k tokens
+    [4/4] Grade       claude · claude-sonnet-5-5 · medium   ✓ 9s  3.2k → 648 tokens · example draft 88/100
+
+    All passed (4/4 in 43s). The new settings are saved and used from now on.
+
+A pass means the model is reachable and answers in the expected format, not that its notes are better.
+
+## When SavePostWiki asks you something
+
+| You see | What it means and what to do |
+|---|---|
+| A stage marked `✗` with `→` and a command | That model did not answer correctly. The line names the reason; run the suggested command after fixing it. Your saved models are unchanged. |
+| `N topics with drafts need rewriting and grading` | Changing the language, a model or the writing instructions rewrites existing drafts, which costs requests. Type `y` to continue. Scheduled runs and AI agents must add `--allow-redraft` to `sync` or `rewrite`. |
+| `The current … cannot run because these CLIs are not installed: agy (…)` | `calibrate`, `sync` and `rewrite` check that every model CLI they use is installed before sending anything. Install and sign in to the named CLI, or run `spw models` to switch to models you can use. |
+| `Another spw command is using this workspace` | Another `spw` command, perhaps in another terminal or a scheduled run, is using this workspace. Wait for it to finish and run the command again. |
+| `The Chromium that this Playwright version needs is missing` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
+| sync asks `y`, `c` or `q` | No preferences yet. `y` sorts with the defaults, `c` starts calibration, `q` quits. To skip the question, use `spw sync --skip-calibrate`. |
+| `These notes were edited by hand in the vault and were not replaced` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and run `spw publish` again; turn any edits you want to keep into a request with `spw rewrite`, giving the note number and what to change. |
+| `Write failed (topic "…")` or another stage name with `failed` | A model request failed during `sync`, `rewrite` or `calibrate`. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). Collected posts and finished topics are kept: after `sync`, run `spw rewrite` to continue without collecting again; finished requests are reused, not sent again. |
+
+To switch an existing workspace to English, run `spw setup --language en`. The interface changes at once and no model is called. Existing drafts then have to be rewritten in the new language before you can publish: run `spw rewrite`, which uses AI requests for every topic, and check the new drafts. Titles, reasons and grades that a model already wrote stay in their original language until then.
+
+## For developers
+
+[Engineering.md](Engineering.md) explains the architecture, data model, model contracts and tests. In short: one Python process owns collection, a SQLite workspace, model calls and Markdown rendering. Each AI stage is a versioned Markdown instruction file sent with a JSON payload to a model CLI running as a subprocess, and Python validates every answer before it is saved.
 
 ![SavePostWiki data flow from source capture through SQLite, model-assisted editing, human review and Obsidian publication](docs/architecture.svg)
 
-Python runs the workflow on one machine. It owns collection, database transactions, model dispatch, Markdown rendering and publication. SQLite persists the workspace between CLI invocations. AI skills are versioned Markdown instructions that Python reads at inference time. The configured model CLI receives the instructions and a JSON payload, then returns structured items for Python to validate.
-
-### Trace one saved thread
-
-1. **Capture.** During sync, `python3 cli.py --workspace ~/.save-post-wiki sync --platform threads` opens the saved feed through Playwright using an account-specific persistent browser profile. For a new post it reads the permalink, restricts cards to the same author and accepts the root, numbered continuations, and replies marked as author or pinned. A numbered root supplies the expected positions. Missing positions flag the source for retry. Unnumbered threads carry a visible-coverage limit.
-2. **Persist.** Python identifies the source by platform, account and post identity. An unchanged record produces no new revision. A changed record gets a content-hashed snapshot and loses its confirmation. The next incremental scan uses up to ten head IDs per platform and account. Early stopping requires the previous head set, outstanding partial sources and enough consecutive known items. Raw rows already committed survive an interrupted scan.
-3. **Choose a home.** For each pending source, Python ranks existing classifications by overlapping two-character sequences in the text and topic/index labels. The classifier sees up to five candidates, reusable rules and up to twenty confirmed examples. It returns intent, topic, index, section anchor and supporting text. Python checks source IDs, the quoted evidence and the anchor before saving the decision. Calibration updates examples and preferences in SQLite. It requires no model training job.
-4. **Write and evaluate.** Python groups records by topic, then by section anchor. For example, two distinct creative prompts can occupy separate sections of one note, while duplicate materials can share an anchor. A writer handles each intent, synthesis produces one recommendation across the sections, and Python renders the Markdown. A separate grader receives the rendered draft **and its source materials**. Up to two topics run concurrently, each with its own SQLite connection.
-5. **Review and publish.** Inspect the private dashboard, use `decide` to confirm or correct a classification, and use `feedback` followed by `revise` for editorial changes. `revise --failed` supplies the failing grade to the writer. Approval checks item confirmations, the preview fingerprint, pending feedback and every topic grade. It publishes real sources under `收藏知識庫/`. A conflicting manual edit causes the proposed version to be written to the private `conflicts/` directory. Files are replaced atomically one at a time. Publication across multiple files and SQLite is not a single transaction.
-
-### Repository map
-
-| Location | Responsibility |
-|---|---|
-| [cli.py](cli.py) | Parse commands, lock the workspace, orchestrate calibration, sync, review and approval |
-| [scripts/collection](scripts/collection) | Read CSV rows, scan Threads pages and permalink replies, paginate the X bookmarks API |
-| [scripts/storage/library.py](scripts/storage/library.py) | Manage SQLite, source revisions, classification validation, decisions and model-result caching |
-| [scripts/models](scripts/models) | Launch Codex or agy as a subprocess, parse responses and record available usage receipts |
-| [skills](skills), [evals/rubric.md](evals/rubric.md) | Define classification, writing, synthesis and independent grading instructions |
-| [scripts/notes](scripts/notes) | Attach matching reference evidence, group sections, normalize tags and render notes and review reports |
-| [tests](tests), [scripts/evaluation](scripts/evaluation) | Exercise deterministic behavior and run separate provider-backed comparisons on synthetic pairs |
-
-### SQLite and filesystem boundaries
-
-The checkout holds code and shared defaults. Each private workspace has its own `library.sqlite`. A nonblocking file lock serializes CLI operations against that workspace. Review drafts are generated from stored state. By default the review dashboard and usage report appear under `review/Evidence/` there.
-
-| SQLite table | What survives a restart |
-|---|---|
-| `source` | Current source JSON, initial classification, current decision and confirmation flag |
-| `revision` | Source snapshots keyed by source ID and content hash |
-| `settings` | Calibration state, preferences, per-account checkpoints, preview fingerprints, feedback and published file hashes |
-| `cache` | Model output keyed by a hash of role, route, instruction text and input payload |
-| `audit` | Ordered events for decisions, syncs, approvals, model calls and comparison baselines |
-
-### AI contracts and default routes
-
-| Role | Instruction file | CLI, model and effort | Output used by Python |
-|---|---|---|---|
-| classify | [Classification skill](skills/classify-saved-post/SKILL.md) | codex · gpt-6.2-sol · default | Source-to-topic and section assignments |
-| learn | [Writing skill](skills/write-topic-note/SKILL.md) | codex · gpt-6.2-sol · default | Learning points, technical details and feedback |
-| inspire | [Writing skill](skills/write-topic-note/SKILL.md) | agy · gemini-4-hydrogen-medium · medium | Creative details and feedback |
-| synthesize | [Synthesis instructions](skills/write-topic-note/synthesis.md) | codex · gpt-6.2-sol · default | One topic-level recommendation |
-| grade | [Editorial rubric](evals/rubric.md) | codex · gpt-6.2-astra · medium | Five scores, fatal flag, evidence and issue |
-
-The five score ceilings are 35 for fidelity, 25 for technical detail, 20 for AI verification, 15 for synthesis and grouping, and 5 for clarity. Passing requires at least 32 for fidelity, 20 for technical detail, 85 overall and a false fatal flag. To trace a result, open the usage report and match its source ID or topic to the role and request. A request covering several sources has one receipt. Missing token counts mean the provider did not report them. Cache hits are counted separately.
-
-## Customize and verify
-
-Copy [routes.json](routes.json) into a workspace to override model assignments. Each role maps to a three-element array in the order CLI, model identifier and reasoning effort. For example, the grade route selects Codex, GPT-6.2-Astra and medium effort. Inspect the usage report to distinguish the requested route from fields actually returned by the service. Read the [classification skill](skills/classify-saved-post/SKILL.md), [writing skill](skills/write-topic-note/SKILL.md), and [grading rubric](evals/rubric.md) to change editorial behavior. Dated reference facts in [references.json](references.json) support only the stated claims. Missing evidence stays visible to the reader.
-
     python3 -m unittest discover -s tests
-    python3 -m scripts.evaluation.eval_pairs
 
-The first command runs offline tests; install Playwright and Chromium to include the browser fixture. The second invokes a live model on synthetic material. See [architecture and verification](Engineering.md).
+## License
+
+[MIT](LICENSE)

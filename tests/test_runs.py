@@ -7,11 +7,11 @@ from scripts.models.runs import workflow, prompt_metadata
 from scripts.models.usage import workspace_report
 from scripts.storage.library import Library
 from scripts.notes.writing import make_preview
-from cli import approve
+from cli import publish
 
 
 def provider(role, payload, routes, instructions):
-    if role == 'learn':
+    if role == 'write':
         items = [dict(anchor=s['anchor'], heading='Title', summary='Summary', feedback='OK',
                       points=['Point'], tools=[], tags=['one']) for s in payload['sections']]
     elif role == 'synthesize':
@@ -39,33 +39,33 @@ class RunsTest(unittest.TestCase):
             lib.add([dict(id=topic, text='private-test-string', author='example', url='#',
                           coverage='example', date='', example=False)])
             decisions.append(dict(id=topic, anchor=topic, topic=topic, intent='學習',
-                                  index='Example', reason='classification', evidence='private'))
+                                  reason='classification', evidence='private'))
         lib.classify(incoming=decisions)
         for d in decisions:
             lib.decide(d['id'])
         with patch('scripts.storage.library.generate', side_effect=provider):
-            with workflow(lib, 'revise'):
+            with workflow(lib, 'rewrite'):
                 first = make_preview(lib)
-            approve(lib, self.root/'vault')
+            publish(lib, self.root/'vault')
             report = self.report()
             self.assertEqual(report, self.report())
-            self.assertIn('已核准', report)
+            self.assertIn('已發布', report)
             self.assertIn('已知 tokens 72', report)
             self.assertNotIn('private-test-string', report)
             calls = [json.loads(raw) for raw, in lib.db.execute("select data from audit where kind='model_call'")]
             self.assertEqual(len({r['run_id'] for r in calls}), 1)
             self.assertTrue(all(first['versions'][r['topic']] == r['version'] for r in calls))
             self.assertEqual(len(set(first['versions'].values())), 2)
-            with workflow(lib, 'revise'):
+            with workflow(lib, 'rewrite'):
                 make_preview(lib)
-            self.assertIn('整份預覽重用 2', self.report())
+            self.assertIn('整份草稿重用 2', self.report())
             with lib.db:
                 lib.put('one_time_feedback', {'First': ['private-feedback']})
-            with workflow(lib, 'revise'):
+            with workflow(lib, 'rewrite'):
                 make_preview(lib)
             report = self.report()
             self.assertIn('reader feedback', report)
-            self.assertIn('整份預覽重用 1', report)
+            self.assertIn('整份草稿重用 1', report)
             self.assertIn('2/3 (67%)', report)
             self.assertNotIn('private-feedback', report)
 
@@ -76,7 +76,7 @@ class RunsTest(unittest.TestCase):
             raise KeyboardInterrupt()
         self.assertIn('interrupted', self.report())
         with lib.db:
-            lib.audit('run_start', dict(run_id='crash', utc='then', command='revise'))
+            lib.audit('run_start', dict(run_id='crash', utc='then', command='rewrite'))
         self.assertIn('未寫入結束紀錄', self.report())
 
     def test_failed_call_keeps_context_without_diagnostics(self):

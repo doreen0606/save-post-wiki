@@ -1,58 +1,68 @@
 """CLI progress on stderr, shared by collection and editorial workers."""
 import logging
-import time
+import threading
 from contextlib import contextmanager
-from threading import Event, Thread
+
+from scripts.i18n import Labels, listing, tr
+from scripts.ui import live, paint
 
 progress = logging.getLogger("savepostwiki.progress")
+LABELS = Labels({"classify": "分類", "write": "寫筆記", "synthesize": "主題整合", "grade": "評分"})
+
+
+class LiveHandler(logging.Handler):
+    """Print progress lines above the rows of requests still running."""
+
+    def emit(self, record):
+        live.print(self.format(record))
 
 
 def enable_progress():
     if not progress.handlers:
-        progress.addHandler(logging.StreamHandler())
+        progress.addHandler(LiveHandler())
     progress.propagate = False
     progress.setLevel(logging.INFO)
 
 
 def model_activity(role, model, payload):
-    labels = {
-        "classify": "分類收藏用途與主題",
-        "learn": "撰寫學習類段落",
-        "inspire": "撰寫靈感類段落",
-        "synthesize": "統整主題摘要",
-        "grade": "評估草稿品質",
-    }
     if role == "classify":
-        subject = f"{len(payload['sources'])} 筆來源"
+        subject = tr('{0} 則貼文', len(payload['sources']))
     else:
         # One worker owns a topic; synthesis names it directly, while the
         # writer and grader carry it on each item in their request.
         topics = [payload["topic"]] if role == "synthesize" else [
             item["topic"] for item in payload["topics" if role == "grade" else "sections"]
         ]
-        subject = "、".join(f"〈{topic}〉" for topic in dict.fromkeys(topics))
-    return f"{labels[role]}｜{subject}｜{model}"
+        subject = listing((tr('〈{topic}〉', topic=topic) for topic in dict.fromkeys(topics)))
+    return f"{LABELS[role]}  {subject}  {paint(model, 'dim', live.stream)}"
 
 
 @contextmanager
 def model_wait(role, model, payload):
+    """Show one live row per running request; without a terminal, one line when it starts."""
     if not progress.isEnabledFor(logging.INFO):
         yield
         return
-
-    start = time.monotonic()
-    done = Event()
     activity = model_activity(role, model, payload)
-    progress.info("→ %s", activity)
-
-    def heartbeat():
-        while not done.wait(10):
-            progress.info("… %s｜已等候 %d 秒", activity, time.monotonic() - start)
-
-    timer = Thread(target=heartbeat, daemon=True)
-    timer.start()
+    key = threading.get_ident()
+    if live.animated:
+        live.start(key, activity)
+    else:
+        progress.info("→ %s", activity)
     try:
         yield
     finally:
-        done.set()
-        timer.join()
+        live.stop(key)
+
+
+def heading(title):
+    """Separate the steps of one command, in the same stream as the progress lines."""
+    progress.info("\n%s", paint(f"━━ {title} ━━", "title", live.stream))
+
+
+def done(text):
+    progress.info("%s %s", paint("✓", "green", live.stream), text)
+
+
+def warn(text):
+    progress.info("%s %s", paint("!", "yellow", live.stream), text)

@@ -1,6 +1,6 @@
 {
   "plugin": "ai-code-review",
-  "version": "0.2.5",
+  "version": "0.2.7",
   "adapters": {
     "model": "claude",
     "platform": "github-actions"
@@ -18,12 +18,12 @@
     ".agents/skills/reviewing-pull-requests/assets/review.schema.json": "52f37eddb773af6a1d425f33d7afdcee119e411733a0320c1b3a29ea76b938ac",
     ".agents/skills/reviewing-pull-requests/references/docs.md": "bc84f24f93d42509c574d40b7ba884921812c49f10c935f37aabae590497cc6a",
     ".agents/skills/reviewing-pull-requests/references/security.md": "8bf6608f70735ca6cf218258b81b9a6dafe3d817518cb7a6147451dda2161bf0",
-    ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "63bb20365754ad0634292eaeb3b8d47f121835c0b8eca481a8ed915c69f5bc7c",
+    ".agents/skills/reviewing-pull-requests/scripts/find_leftovers.py": "555090c450c1850325942924bf0b542ecebd28e0c395c073dcb50ba2ce9cbea2",
     ".agents/skills/reviewing-pull-requests/scripts/validate_review.py": "d892af6f1e92d70e8f65d2bb7e846ffc20b2f8ddbef5679eced46b2a86ecca76",
     ".github/ai-review/collect_earlier.py": "b911784421dd7670def027eee57a427547b8e0d07f248b8902f9480ebddd061d",
     ".github/ai-review/github_api.py": "46521625b0714f29d8e93beae579a1248afa17ee85d940c4047783470d64d40c",
     ".github/ai-review/post_review.py": "5b704eb581f1d873f987804d667a5fd65698228e69dd64c3c939ff1c016cffdd",
-    ".github/workflows/ai-review-claude.yml": "6f9cb962a30b7a82388b05841d8970dbcb2e9fb02c021d3749e7e2c545bc8087"
+    ".github/workflows/ai-review-claude.yml": "4499adc80092de4481078ff36a537a55fd3583c0e5f0623fb7a6fbb837d86bb9"
   },
   "links": {
     ".claude/skills/reviewing-pull-requests": ".agents/skills/reviewing-pull-requests"

@@ -1,6 +1,6 @@
 # SavePostWiki development
 
-Run commands from this directory. Keep project documentation and code guidance in English; generated notes use the workspace language (zh-TW or en); preserve verbatim source evidence. Preserve the public CLI entry point in cli.py.
+Run commands from this directory. Keep project documentation and code guidance in English; generated notes use the workspace language (zh-TW or en); preserve verbatim source evidence. Preserve the public CLI entry point in cli.py. The interface follows the same workspace language: pass every message through `tr()` and add its English version to scripts/locales/en.py.
 
 - Collection belongs in scripts/collection, SQLite state in scripts/storage, provider calls and receipts in scripts/models, note rendering in scripts/notes, and offline or provider-backed evaluations in tests and scripts/evaluation.
 - Run `python3 -m unittest discover -s tests` before reporting completion. Use the Playwright environment for DOM changes. Validate changed skill manifests and verify representative generated notes for editorial changes.

@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import subprocess
 
-from scripts.models.providers import generate, ProviderFailure, ROOT, RULES
+from scripts.models.providers import generate, ProviderFailure, stage_instructions
+from scripts.models.presets import default_routes
 from scripts.models.setup import FIXTURE, check_result, payload_for, validate_route
 from scripts.models.usage import Counts, counters, fraction
 from scripts.notes.writing import render
@@ -32,18 +33,20 @@ def run_call(role, payload, route, instructions, fixture, calls):
 
 def compare(args):
     fixture = json.loads(FIXTURE.read_text())
-    rules = (ROOT/RULES[args.stage]).read_text()
-    grade_rules = (ROOT/RULES['grade']).read_text()
+    stage_input = payload_for(args.stage, fixture)
+    rules = stage_instructions(args.stage, stage_input)
+    grade_rules = stage_instructions('grade')
     if args.candidate_rules and args.baseline != args.candidate:
         raise ValueError('For an instruction comparison, keep both routes identical.')
     for route in [args.baseline, args.candidate]:
         validate_route(args.stage, route)
-    grader = json.loads((ROOT/'routes.json').read_text())['grade']
+    grader = default_routes()['grade']
     labels = {'original': False, 'changed-badge': True}
     provenance = 'synthetic fixture expectations'
     results = []
     for arm, route in [('baseline', args.baseline), ('candidate', args.candidate)]:
-        instruction = args.candidate_rules.read_text() if arm == 'candidate' and args.candidate_rules else rules
+        instruction = (stage_instructions(args.stage, stage_input, args.candidate_rules.read_text())
+                       if arm == 'candidate' and args.candidate_rules else rules)
         for case in CASES if args.stage == 'grade' else ['original']:
             calls = []
             payload = payload_for('grade', fixture)
@@ -116,7 +119,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run', help='Calls live providers and writes an experiment receipt')
-    run.add_argument('stage', choices=['learn','inspire','grade'])
+    run.add_argument('stage', choices=['write','grade'])
     run.add_argument('--baseline', nargs=3, required=True)
     run.add_argument('--candidate', nargs=3, required=True)
     run.add_argument('--candidate-rules', type=Path)

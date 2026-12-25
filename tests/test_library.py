@@ -6,10 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from cli import approve, examples, sync
-from scripts.storage.library import Library, digest, passed
+from cli import examples, publish, sync
+from scripts.storage.library import Library, clean_name, digest, passed
 from scripts.collection.sources import numbered_chain, x_pages
-from scripts.notes.writing import export_preview, fingerprint, groups, indexes, render
+from scripts.notes.writing import export_preview, fingerprint, groups, render
 
 class TrainerTests(unittest.TestCase):
     def setUp(self):
@@ -22,7 +22,7 @@ class TrainerTests(unittest.TestCase):
             if i<9: r['example']=False
         self.lib.add(self.rows)
         self.ds=[dict(id=r['id'],intent='學習',topic='提示詞' if i in (1,2) else '主題'+str(i),reason='各自的取用目的',
-                      evidence=r['text'][:5],index='索引',anchor=r['id']) for i,r in enumerate(self.rows)]
+                      evidence=r['text'][:5],anchor=r['id']) for i,r in enumerate(self.rows)]
         self.lib.classify(self.ds)
 
     def store_preview(self):
@@ -32,17 +32,17 @@ class TrainerTests(unittest.TestCase):
         docs={t:render(t,entries,sec) for t,entries in topics.items()}
         with self.lib.db: self.lib.put('preview',dict(grades=g,sections=sec,drafts=docs,fingerprint=fingerprint(self.lib)))
 
-    def test_confirm_then_approve_and_resist_overwrite(self):
+    def test_confirm_then_publish_and_resist_overwrite(self):
         vault=Path(self.tmp.name)/'vault'; self.store_preview()
-        with self.assertRaises(ValueError): approve(self.lib,vault)
+        with self.assertRaises(ValueError): publish(self.lib,vault)
         for r in self.rows:self.lib.decide(r['id'])
-        approve(self.lib,vault); approve(self.lib,vault)
+        publish(self.lib,vault); publish(self.lib,vault)
         notes=list((vault/'收藏知識庫').glob('*.md'))
         self.assertFalse(any('主題9' in p.name for p in notes))
         note=next(p for p in notes if '提示詞' in p.name)
         self.assertEqual(note.read_text().count('## 案例'),2)
         note.write_text('人工編輯')
-        with self.assertRaises(ValueError): approve(self.lib,vault)
+        with self.assertRaises(ValueError): publish(self.lib,vault)
         self.assertEqual(note.read_text(),'人工編輯')
 
     def test_feedback_scope_resume_isolation(self):
@@ -58,12 +58,12 @@ class TrainerTests(unittest.TestCase):
 
     def test_gate_and_interrupted_sync(self):
         args=SimpleNamespace(platform='threads',account='p',full=False)
-        args.yes=False
+        args.skip_calibrate=False
         args.csv=None
         with patch('builtins.input',return_value='c'), patch('cli.calibrate') as trainer:
             sync(self.lib,args)
             trainer.assert_called_once()
-        args.yes=True
+        args.skip_calibrate=True
         with self.lib.db:self.lib.put('active',True); self.lib.put('checkpoint:threads:p',['old'])
         def failed():
             yield [dict(self.rows[0],id='new')],None
@@ -94,7 +94,7 @@ class TrainerTests(unittest.TestCase):
         self.assertEqual(numbered_chain(root,[card(99,'a','unrelated\n1 / 2')]),[])
 
     def test_first_full_and_incremental_stop(self):
-        args=SimpleNamespace(platform='threads',account='local',full=False,csv=None,yes=True)
+        args=SimpleNamespace(platform='threads',account='local',full=False,csv=None,skip_calibrate=True,allow_redraft=False)
         with self.lib.db: self.lib.put('active',True)
         first=self.rows[:2]
         new=dict(self.rows[2],id='new-post')
@@ -107,13 +107,46 @@ class TrainerTests(unittest.TestCase):
             sync(self.lib,args)
         self.assertEqual(self.lib.get('checkpoint:threads:local'),['new-post','example:1','example:2'])
 
-    def test_auto_reject_stale_or_failed_draft(self):
+    def test_failed_topics_wait_while_the_others_publish(self):
         self.store_preview()
         for r in self.rows:self.lib.decide(r['id'])
         p=self.lib.get('preview')
-        key=next(iter(p['grades']))
-        p['grades'][key]['fatal']=True
+        failed=next(t for t in p['grades'] if t in groups(self.lib,examples=False))
+        p['grades'][failed]['fatal']=True
         with self.lib.db:self.lib.put('preview',p)
-        with self.assertRaises(ValueError):approve(self.lib,self.tmp.name)
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out): publish(self.lib,self.tmp.name)
+        names={n.name for n in (Path(self.tmp.name)/'收藏知識庫').glob('*.md')}
+        self.assertNotIn(clean_name(failed)+'.md',names)
+        self.assertTrue(names)
+        self.assertIn(f'未發布：{failed}（評分未通過，執行 spw rewrite 重寫）',out.getvalue())
+
+    def test_a_published_note_stays_while_its_new_draft_fails(self):
+        self.store_preview()
+        for r in self.rows:self.lib.decide(r['id'])
+        with contextlib.redirect_stdout(io.StringIO()): publish(self.lib,self.tmp.name)
+        p=self.lib.get('preview')
+        failed=next(t for t in p['grades'] if t in groups(self.lib,examples=False))
+        p['grades'][failed]['fatal']=True
+        with self.lib.db:self.lib.put('preview',p)
+        with contextlib.redirect_stdout(io.StringIO()): publish(self.lib,self.tmp.name)
+        note=Path(self.tmp.name)/'收藏知識庫'/(clean_name(failed)+'.md')
+        self.assertTrue(note.is_file())
+        self.assertIn(clean_name(failed)+'.md',self.lib.get('published:'+str(note.parent.resolve())))
+
+    def test_a_topic_with_unconfirmed_posts_waits(self):
+        self.store_preview()
+        topics=groups(self.lib,examples=False)
+        waiting=next(iter(topics))
+        for d in self.ds:
+            if d['topic']!=waiting: self.lib.decide(d['id'])
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out): publish(self.lib,self.tmp.name)
+        self.assertIn(f'未發布：{waiting}（還有',out.getvalue())
+
+    def test_pending_feedback_or_stale_drafts_block_approval(self):
+        self.store_preview()
+        for r in self.rows:self.lib.decide(r['id'])
         with self.lib.db:self.lib.put('draft_pending',True)
-        with self.assertRaises(ValueError):approve(self.lib,self.tmp.name)
+        with self.assertRaises(ValueError) as caught: publish(self.lib,self.tmp.name)
+        self.assertIn('spw rewrite',str(caught.exception))

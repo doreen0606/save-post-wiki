@@ -116,11 +116,13 @@ From the repository root, with the pull request checked out:
       --permission-mode default --model opus --effort medium --allowedTools \
       "Edit(/review-output/**)" \
       "Bash(python3 .agents/skills/reviewing-pull-requests/scripts/find_leftovers.py pr.diff .)" \
-      "Bash(python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md)"
+      "Bash(python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md)" \
+      --disallowedTools "Agent,Workflow"
     python3 .agents/skills/reviewing-pull-requests/scripts/validate_review.py review-output/review.json --markdown review-output/review.md
 
-`gh pr diff` uses the pull request of the current branch. `--allowedTools` gives Claude the same
-permissions as in CI; without it, Claude cannot write the review.
+`gh pr diff` uses the pull request of the current branch. `--allowedTools` and
+`--disallowedTools` give Claude the same permissions as in CI; without `--allowedTools`, Claude
+cannot write the review.
 `pr.diff` and `review-output/` are local outputs; do not commit them.
 
 ## Update the review
