@@ -191,7 +191,7 @@ To confirm or correct one post without the list, give its post number:
 
     spw rewrite
 
-Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again. Your comments, a failed note's grade and the previous version go to both writing stages, `write` and `synthesize`, so the opening is corrected too. If a new version fails grading but the current one passed, the current one stays and the new one goes to the workspace's `rejected-drafts` folder. If it came from your comment, the note waits to be published until `spw rewrite` produces a version that passes.
+Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again. Your comments, a failed note's grade and the previous version go to both writing stages, `write` and `synthesize`, so the opening is corrected too. If a new version fails grading but the current one passed, the current one stays and the new one goes to the workspace's `rejected-drafts` folder. This applies while the posts, note language and grading model are unchanged; otherwise the new version replaces the old one. If it came from your comment, the note waits to be published until `spw rewrite` produces a version that passes.
 
 ```text
 ? Choose a note to change, or start rewriting (↑↓ move, Enter select, q back)
