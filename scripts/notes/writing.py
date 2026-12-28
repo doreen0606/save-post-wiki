@@ -26,8 +26,11 @@ def groups(lib, examples=True):
     return by_topic
 
 
-def draft_sections(lib, topics, feedback=None):
-    """Write every section of the given topics in one request; each section carries its intent."""
+def draft_sections(lib, topics, feedback=None, previous=None):
+    """Write every section of the given topics in one request; each section carries its intent.
+
+    `previous` holds the sections that the feedback is about.
+    """
     inputs=[]
     for topic, entries in topics.items():
         by_anchor=defaultdict(list)
@@ -35,7 +38,9 @@ def draft_sections(lib, topics, feedback=None):
         inputs.extend({'topic':topic,'anchor':anchor,'materials':parts} for anchor,parts in by_anchor.items())
     if not inputs: return {}
     check=lambda items: validate_sections(items, {i['anchor'] for i in inputs})
-    return check(lib.infer('write',{'sections':inputs,'feedback':feedback or {}},check))
+    payload={'sections':inputs,'feedback':feedback or {}}
+    if previous: payload['previous']=previous
+    return check(lib.infer('write',payload,check))
 
 
 def validate_sections(items, expected):
@@ -219,11 +224,21 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
                 report(f'{counter} {pad(topic, topic_width)}', topic, results[topic])
         return results
 
+    # Only these rewrites correct an existing version; changed posts or settings start afresh.
+    revising={t for t in selected if traces[t]['trigger'] in ('failed-grade revision','reader feedback')}
+    def note_feedback(topic):
+        return {'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
     def write(child, topic):
-        note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
-        return draft_sections(child,{topic:selected[topic]},note_feedback)
+        anchors=dict.fromkeys(e['classification']['anchor'] for e in selected[topic]) if topic in revising else ()
+        previous=[prior['sections'][a] for a in anchors if a in prior['sections']]
+        return draft_sections(child,{topic:selected[topic]},note_feedback(topic),previous)
     def synthesize(child, topic):
-        item,=child.infer('synthesize',{'topic':topic,'sections':written[topic]},check_synthesis)
+        payload={'topic':topic,'sections':written[topic]}
+        comments=note_feedback(topic)
+        if comments['reader'] or comments['grader']: payload['feedback']=comments
+        if topic in revising and topic in prior['abstracts']:
+            payload['previous']={'overview':prior['abstracts'][topic],'display_title':prior['titles'].get(topic,topic)}
+        item,=child.infer('synthesize',payload,check_synthesis)
         return item
     def grade(child, topic):
         result,=child.infer('grade',{'topics':[{'topic':topic,'materials':selected[topic],'draft':new_drafts[topic]}]},

@@ -240,7 +240,7 @@
 <circle cx="665" cy="1624" r="4" fill="#895019"/>
 <rect x="19" y="1652" width="954" height="57" rx="0" fill="#ffffff"/>
 <text x="31" y="1675" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">rewrite redrafts changed, commented and failed topics</text>
-<text x="31" y="1697" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">make_preview() → writer feedback → regenerate topic</text>
+<text x="31" y="1697" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">make_preview() → feedback + previous version → revise topic</text>
 <path d="M574 1652 L574 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 1652 L665 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 1652 L756 1709" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>

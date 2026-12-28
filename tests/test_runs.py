@@ -66,7 +66,8 @@ class RunsTest(unittest.TestCase):
             report = self.report()
             self.assertIn('reader feedback', report)
             self.assertIn('整份草稿重用 1', report)
-            self.assertIn('2/3 (67%)', report)
+            # The comment changes the write and synthesize requests; the unchanged draft reuses its grade.
+            self.assertIn('1/3 (33%)', report)
             self.assertNotIn('private-feedback', report)
 
     def test_legacy_interrupted_and_unfinished(self):

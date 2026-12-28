@@ -36,7 +36,7 @@ def workflow(lib, command):
 def prompt_metadata(path, instructions, payload):
     sizes = Counter(instructions=len(instructions))
     categories = {'sources': 'materials', 'source': 'materials', 'references': 'references',
-                  'confirmed_examples': 'examples', 'draft': 'draft', 'sections': 'sections',
+                  'confirmed_examples': 'examples', 'draft': 'draft', 'previous': 'previous', 'sections': 'sections',
                   'materials': 'materials', 'feedback': 'feedback', 'preferences': 'preferences'}
     def count(obj, group):
         if isinstance(obj, dict):

@@ -191,7 +191,7 @@ To confirm or correct one post without the list, give its post number:
 
     spw rewrite
 
-Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again; a failed note's grade goes back to the writer.
+Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again. Your comments, a failed note's grade and the previous version go to both writing stages, `write` and `synthesize`, so the opening is corrected too.
 
 ```text
 ? Choose a note to change, or start rewriting (↑↓ move, Enter select, q back)
