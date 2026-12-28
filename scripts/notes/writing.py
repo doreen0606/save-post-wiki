@@ -1,7 +1,7 @@
 from scripts.i18n import listing, tr
 from scripts.progress import done, heading, progress, warn
 from scripts.ui import live, pad, paint, short_path, width, wrap
-from scripts.notes.evidence import attach, check_quotes, missing_quotes, quote_lines, trusted_grade
+from scripts.notes.evidence import attach, check_quotes, missing_quotes, quote_lines, quotes, trusted_grade
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.usage import STAGES, evidence_report
 from collections import defaultdict
@@ -87,9 +87,7 @@ def check_grade(items, topic):
         raise ValueError('Grade scores must be five integers within the rubric maxima.')
     if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str):
         raise ValueError('Grade needs fatal and issue.')
-    evidence = grade.get('evidence')
-    if not isinstance(evidence, list) or not all(
-            isinstance(item, dict) and all(isinstance(item.get(key), str) for key in ('source', 'quote')) for item in evidence):
+    if quotes(grade) is None:
         raise ValueError('Grade evidence must be a list of source and quote pairs.')
     return items
 

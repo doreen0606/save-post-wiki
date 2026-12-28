@@ -1,7 +1,7 @@
 """Quotes in a grade are looked up in the text they cite."""
 import unittest
 
-from scripts.notes.evidence import check_quotes, quote_lines, trusted_grade
+from scripts.notes.evidence import check_quotes, missing_quotes, quote_lines, trusted_grade
 from scripts.notes.writing import export_preview
 from tests.drafting import FAIL, DraftingTestCase
 
@@ -30,7 +30,14 @@ class CheckQuotesTests(unittest.TestCase):
         self.assertIsNone(trusted_grade(None))
 
     def test_grades_saved_before_this_check_are_shown_unchanged(self) -> None:
-        self.assertEqual(quote_lines(dict(evidence='old text')), ['old text'])
+        cases = [('old text', ['old text']), (['one', 'two'], ['- one', '- two']),
+                 ([{'source_id': 'a', 'phrase': 'x'}], ["- {'source_id': 'a', 'phrase': 'x'}"])]
+        for evidence, lines in cases:
+            with self.subTest(evidence=evidence):
+                grade = dict(evidence=evidence)
+                self.assertEqual(quote_lines(grade), lines)
+                self.assertEqual(trusted_grade(grade), grade)
+                self.assertEqual(missing_quotes(grade), 0)
 
 
 class DashboardTests(DraftingTestCase):

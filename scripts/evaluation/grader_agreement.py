@@ -14,6 +14,13 @@ from scripts.storage.library import clean_name, digest, passed
 FIELDS = ('note', 'draft', 'draft_digest', 'acceptable', 'reason')
 ANSWERS = {'y': True, 'yes': True, 'n': False, 'no': False}
 
+# A spreadsheet runs a cell that starts with one of these as a formula; titles come from other people's posts.
+FORMULA_STARTS = ('=', '+', '-', '@', '\t', '\r')
+
+
+def as_cell(topic: str) -> str:
+    return "'" + topic if topic.startswith(FORMULA_STARTS) else topic
+
 
 def read_preview(workspace: Path) -> dict:
     """The saved drafts and grades, read without changing or locking the workspace."""
@@ -35,7 +42,7 @@ def export(workspace: Path, output: Path) -> int:
         writer = csv.DictWriter(handle, FIELDS)
         writer.writeheader()
         for topic, draft in preview['drafts'].items():
-            writer.writerow(dict(note=topic, draft=review / (clean_name(topic) + '.md'), draft_digest=digest(draft),
+            writer.writerow(dict(note=as_cell(topic), draft=review / (clean_name(topic) + '.md'), draft_digest=digest(draft),
                                  acceptable='', reason=''))
     return len(preview['drafts'])
 
@@ -43,11 +50,12 @@ def export(workspace: Path, output: Path) -> int:
 def agreement(workspace: Path, labels: Path) -> dict:
     """Count agreement and name the notes on which the grader and the reader differ."""
     preview = read_preview(workspace)
+    topics = {as_cell(topic): topic for topic in preview['drafts']}
     result: dict = dict(compared=0, agreed=0, grader_too_lenient=[], grader_too_strict=[], unlabelled=[], changed=[])
     with labels.open(newline='', encoding='utf-8-sig') as handle:
         rows = list(csv.DictReader(handle))
     for row in rows:
-        topic, answer = row['note'], (row['acceptable'] or '').strip().casefold()
+        topic, answer = topics.get(row['note'], row['note']), (row['acceptable'] or '').strip().casefold()
         if not answer:
             result['unlabelled'].append(topic)
             continue

@@ -51,7 +51,7 @@ class PlantedErrorTests(unittest.TestCase):
 
 
 class AgreementTests(DraftingTestCase):
-    topics = ('Good', 'Lenient', 'Strict', 'Later')
+    topics = ('Good', 'Lenient', '=Strict', 'Later')
 
     def test_reads_the_workspace_saved_by_setup(self) -> None:
         self.draft()
@@ -65,7 +65,7 @@ class AgreementTests(DraftingTestCase):
             self.assertEqual(len(labels.read_text(encoding='utf-8-sig').splitlines()), 5)
 
     def test_labels_are_blind_and_compared_with_the_grades(self) -> None:
-        self.scores = {'Good': PASS, 'Lenient': PASS, 'Strict': FAIL, 'Later': PASS}
+        self.scores = {'Good': PASS, 'Lenient': PASS, '=Strict': FAIL, 'Later': PASS}
         self.draft()
         with tempfile.TemporaryDirectory() as folder:
             labels = Path(folder) / 'labels.csv'
@@ -74,14 +74,14 @@ class AgreementTests(DraftingTestCase):
             self.assertNotIn('score', text)
             rows = list(csv.DictReader(io.StringIO(text)))
             self.assertTrue(all(Path(row['draft']).is_file() for row in rows))
-            answers = {'Good': 'y', 'Lenient': 'n', 'Strict': 'Yes', 'Later': ''}
+            answers = {'Good': 'y', 'Lenient': 'n', "'=Strict": 'Yes', 'Later': ''}
             with labels.open('w', newline='', encoding='utf-8') as handle:
                 writer = csv.DictWriter(handle, grader_agreement.FIELDS)
                 writer.writeheader()
                 writer.writerows(dict(row, acceptable=answers[row['note']]) for row in rows)
             result = grader_agreement.agreement(self.lib.path, labels)
             self.assertEqual(result, dict(compared=3, agreed=1, grader_too_lenient=['Lenient'],
-                                          grader_too_strict=['Strict'], unlabelled=['Later'], changed=[]))
+                                          grader_too_strict=['=Strict'], unlabelled=['Later'], changed=[]))
             with self.assertRaises(FileExistsError):
                 grader_agreement.export(self.lib.path, labels)
 

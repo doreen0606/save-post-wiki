@@ -39,23 +39,32 @@ def check_quotes(grade: dict, materials: list[dict], draft: str) -> dict:
                                  for item in grade['evidence']])
 
 
-def missing_quotes(grade: dict) -> int:
+def quotes(grade: dict) -> list[dict] | None:
+    """The source and quote pairs of a grade, or None for one saved by an earlier version in another format."""
     evidence = grade.get('evidence')
-    return sum(item.get('found') is False for item in evidence) if isinstance(evidence, list) else 0
+    well_formed = isinstance(evidence, list) and all(
+        isinstance(item, dict) and isinstance(item.get('source'), str) and isinstance(item.get('quote'), str)
+        for item in evidence)
+    return evidence if well_formed else None
+
+
+def missing_quotes(grade: dict) -> int:
+    return sum(item.get('found') is False for item in quotes(grade) or [])
 
 
 def trusted_grade(grade: dict | None) -> dict | None:
     """The grade as feedback for the writing stages, without quotes that were not found."""
-    if not grade or not isinstance(grade.get('evidence'), list):
+    if not grade or quotes(grade) is None:
         return grade
     return dict(grade, evidence=[{key: value for key, value in item.items() if key != 'found'}
-                                 for item in grade['evidence'] if item.get('found') is not False])
+                                 for item in quotes(grade) if item.get('found') is not False])
 
 
 def quote_lines(grade: dict) -> list[str]:
-    """The evidence as Markdown lines; grades saved by earlier versions hold plain text."""
-    evidence = grade.get('evidence')
-    if not isinstance(evidence, list):
-        return [str(evidence)]
+    """The evidence as Markdown lines; an earlier format is shown as it was saved."""
+    pairs = quotes(grade)
+    if pairs is None:
+        evidence = grade.get('evidence')
+        return [f'- {item}' for item in evidence] if isinstance(evidence, list) else [str(evidence)]
     return ['- ' + tr('「{quote}」（{source}）', quote=' '.join(item['quote'].split()), source=item['source'])
-            + (tr('：找不到這段引文') if item.get('found') is False else '') for item in evidence]
+            + (tr('：找不到這段引文') if item.get('found') is False else '') for item in pairs]
