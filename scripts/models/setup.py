@@ -33,7 +33,7 @@ def payload_for(stage, fixture):
                     intent='學習', evidence='shared log')
     materials = [dict(source=source, classification=decision)]
     if stage == 'classify':
-        payload = dict(sources=[source], existing={anchor: []}, preferences=[], confirmed_examples=[])
+        payload = dict(sources=[source], existing=[], preferences=[], confirmed_examples=[])
     elif stage == 'write':
         payload = dict(sections=[dict(topic=topic, anchor=anchor, materials=materials)],
                        feedback=dict(reader=[], grader=None))

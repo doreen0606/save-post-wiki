@@ -204,21 +204,15 @@ class Library:
             return
         if not pending: return
         heading(tr('分類 · {0} 則貼文', len(pending)))
-        existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
-        def grams(text):
-            t=re.sub(r'\s+','',text.lower())
-            return {t[i:i+2] for i in range(len(t)-1)}
-        selected={}
-        for s in pending:
-            terms=grams(s['text'])
-            ranked=sorted(existing,key=lambda d:len(terms & grams(d['topic'])),reverse=True)
-            selected[s['id']]=ranked[:5]
+        # Every section, once: a shortlist could leave out the right topic and cause a duplicate note.
+        existing=list({d['anchor']:{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']}
+                       for s,d,_ in rows if d and s['example']==pending[0]['example']}.values())
         confirmed = self.db.execute('select data,decision from source where confirmed=1 and decision is not null order by rowid desc limit 20').fetchall()
         examples = []
         for raw, assignment in reversed(confirmed):
             source, decision = json.loads(raw), json.loads(assignment)
             examples.append(dict(excerpt=source['text'][:240], intent=decision['intent'], topic=decision['topic']))
-        payload={'sources':pending,'existing':selected,'preferences':self.get('rules',[]),
+        payload={'sources':pending,'existing':existing,'preferences':self.get('rules',[]),
                  'confirmed_examples':examples}
         baseline=[]
         if self.get('measure_baseline',False) and self.has_preferences() and not training and incoming is None:

@@ -59,7 +59,7 @@
 <circle cx="665" cy="472" r="4" fill="#006b63"/>
 <rect x="18" y="514" width="956" height="67" rx="7" fill="#ede9f7"/>
 <text x="31" y="543" font-family="Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#59469a" text-anchor="start">2   Choose a topic and section</text>
-<text x="31" y="567" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">Python retrieves candidate assignments. The classifier can reuse a topic or propose one.</text>
+<text x="31" y="567" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#192f42" text-anchor="start">Python lists the existing sections. The classifier can reuse a topic or propose one.</text>
 <text x="31" y="607" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#385163" text-anchor="start">Operation and implementation</text>
 <text x="574" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Browser</text>
 <text x="665" y="607" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#385163" text-anchor="middle">Python</text>
@@ -78,8 +78,8 @@
 <path d="M665 647l10 -6v12z" fill="#59469a"/>
 <circle cx="756" cy="647" r="4" fill="#59469a"/>
 <rect x="19" y="675" width="954" height="57" rx="0" fill="#f5f5f1"/>
-<text x="31" y="698" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">Rank by shared character pairs; retain up to five</text>
-<text x="31" y="720" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">lowercase → remove whitespace → bigram intersection</text>
+<text x="31" y="698" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">List every existing section once</text>
+<text x="31" y="720" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">unique anchor → topic + anchor + intent</text>
 <path d="M574 675 L574 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 675 L665 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M756 675 L756 732" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
@@ -100,7 +100,7 @@
 <path d="M756 761l-10 -6v12z" fill="#59469a"/>
 <circle cx="665" cy="761" r="4" fill="#59469a"/>
 <rect x="19" y="789" width="954" height="57" rx="0" fill="#f5f5f1"/>
-<text x="31" y="812" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">On a miss, send sources, candidates and preferences</text>
+<text x="31" y="812" font-family="Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#183342" text-anchor="start">On a miss, send sources, sections and preferences</text>
 <text x="31" y="834" font-family="Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#3c5665" text-anchor="start">generate()  |  Codex/Claude stdin or agy argument</text>
 <path d="M574 789 L574 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>
 <path d="M665 789 L665 846" stroke="#bbc9cc" stroke-width="1" fill="none" stroke-dasharray="3 4"/>

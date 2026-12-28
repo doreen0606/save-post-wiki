@@ -74,7 +74,7 @@ Incremental sync stops early only when it has seen the previous head IDs, all ou
 
 ### 3. Classify
 
-`Library.classify()` takes sources with text and no current decision. For each, it builds the set of adjacent character pairs from the lowercased, whitespace-free text and ranks existing assignments by pairs shared with their topic. The top five become candidates. The request also carries explicit reusable rules (`confirm --rule`) and up to 20 confirmed examples (first 240 characters each).
+`Library.classify()` takes sources with text and no current decision. The request lists every existing section once (topic, anchor and intent), so the classifier can reuse any topic and attach a duplicate to its section. It also carries explicit reusable rules (`confirm --rule`) and up to 20 confirmed examples (first 240 characters each).
 
 The classifier returns, per source: intent (學習, 靈感, 工具 or 資源), topic, reason, verbatim evidence and a section anchor. Python rejects the batch unless every input ID appears once, the intent is allowed, the evidence is a contiguous substring of the source and the anchor resolves to a self-anchored section in the same topic. A topic title is also the note's file name (`clean_name()`: characters that Obsidian or the file system reject become spaces, cut to 240 bytes). A title whose file name matches an existing title, ignoring case, joins that topic, both from the classifier and from `decide()`, so one file is one note and names carry no suffix. Accepted decisions are stored in `source.decision`; the first one is also kept in `source.initial`.
 
@@ -225,5 +225,6 @@ Saved example receipts are in [evals/usage](evals/usage).
 - An unnumbered Threads conversation has no provable end, and an incremental sync does not reopen a complete thread to look for later replies.
 - Codex and agy do not report the model that answered, so a silent model substitution cannot be detected.
 - Graders are models too: a passing grade means the draft met the rubric for that grader, not that it is correct. Claims are checked against the supplied sources and `references.json`, not looked up online.
+- Each classification request lists every existing section, so it grows with the workspace. Narrow the list only after measuring how often the correct section stays in it.
 - There is no browsing layer above topics. To group notes once a vault holds many of them, use a fixed vocabulary the reader defines (for example 8 to 15 categories): pass it to the classifier, validate the choice in `check_classification()`, and write it as a front-matter property in `render()` so Obsidian Bases or property search can group notes.
 - Calibration uses at most ten personal examples per run; title and intent agreement in `spw metrics` describes your own confirmations, not general accuracy.
