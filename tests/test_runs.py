@@ -17,7 +17,7 @@ def provider(role, payload, routes, instructions):
     elif role == 'synthesize':
         items = [dict(overview='Overview')]
     else:
-        items = [dict(topic=payload['topics'][0]['topic'], scores=[35,25,20,15,5], fatal=False, issue='OK', evidence='source')]
+        items = [dict(topic=payload['topics'][0]['topic'], scores=[35,25,20,15,5], fatal=False, issue='OK', evidence=[])]
     return items, dict(usage={'input_tokens': 10, 'output_tokens': 2})
 
 

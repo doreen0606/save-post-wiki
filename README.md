@@ -180,7 +180,7 @@ Next  spw confirm  Confirm the classifications, then run spw publish
 
     spw confirm
 
-Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note.
+Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note. Below them, each post lists the quotes its grade relies on; **quote not found** marks one that is missing from the text it cites, so check that grade yourself.
 
 To confirm or correct one post without the list, give its post number:
 

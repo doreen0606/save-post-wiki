@@ -14,8 +14,8 @@ PASS = [33, 22, 18, 13, 4]
 FAIL = [28, 22, 18, 13, 4]
 
 
-def grade_reply(topic: str, scores: list[int], issue: str = 'ok', evidence: object = '') -> list[dict]:
-    return [dict(topic=topic, scores=scores, fatal=False, issue=issue, evidence=evidence)]
+def grade_reply(topic: str, scores: list[int], issue: str = 'ok', evidence: object = ()) -> list[dict]:
+    return [dict(topic=topic, scores=scores, fatal=False, issue=issue, evidence=list(evidence))]
 
 
 class DraftingTestCase(unittest.TestCase):
@@ -35,7 +35,7 @@ class DraftingTestCase(unittest.TestCase):
         self.requests: list[tuple[str, dict]] = []
         self.scores: dict[str, list[int]] = {}
         self.issue = 'The opening credits ann with a claim the post does not make.'
-        self.evidence: object = ''
+        self.evidence: list[dict] = []
         self.version = 0
 
     @staticmethod

@@ -159,7 +159,7 @@ class LanguageTests(unittest.TestCase):
                     'write': lambda: dict(anchor=payload['sections'][0]['anchor'], heading='Panel', summary='Mechanism',
                                           points=['ntfy'], feedback='Check it', tools=['ntfy'], tags=['UI']),
                     'synthesize': lambda: dict(overview='Read the source'),
-                    'grade': lambda: dict(topic='Panel', scores=[35, 25, 20, 15, 5], fatal=False, issue='', evidence='ntfy')}
+                    'grade': lambda: dict(topic='Panel', scores=[35, 25, 20, 15, 5], fatal=False, issue='', evidence=[])}
             return [item[role]()], dict(usage={}, request_id='test', reported_model=None)
 
         with patch('scripts.storage.library.generate', side_effect=model):

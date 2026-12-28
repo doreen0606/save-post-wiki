@@ -9,7 +9,7 @@ from scripts.notes.writing import check_grade, check_synthesis
 from scripts.storage import library
 from scripts.storage.library import Library
 
-GRADE = dict(topic='T', scores=[33, 22, 18, 13, 5], fatal=False, issue='ok', evidence='e')
+GRADE = dict(topic='T', scores=[33, 22, 18, 13, 5], fatal=False, issue='ok', evidence=[dict(source='a', quote='e')])
 
 
 class CheckSynthesisTests(unittest.TestCase):
@@ -30,7 +30,8 @@ class CheckGradeTests(unittest.TestCase):
 
     def test_rejects_wrong_topic_scores_or_fields(self):
         for change in (dict(topic='U'), dict(scores=[33, 22, 18, 13]), dict(scores=[36, 22, 18, 13, 5]),
-                       dict(scores=[33.0, 22, 18, 13, 5]), dict(fatal='false'), dict(issue=None)):
+                       dict(scores=[33.0, 22, 18, 13, 5]), dict(fatal='false'), dict(issue=None),
+                       dict(evidence='e'), dict(evidence=[dict(source='a')])):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_grade([dict(GRADE, **change)], 'T')
         with self.assertRaises(ValueError):

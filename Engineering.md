@@ -91,7 +91,7 @@ The selected topics go through four steps one stage at a time: every topic is wr
 1. **Write.** `draft_sections()` sends every section of the topic in one `write` request. The instructions are `skills/write-topic-note/SKILL.md` plus the guidance file for each intent present (`skills/write-topic-note/intents/*.md`). Reader feedback and, in `rewrite`, the failed grade of a topic that did not pass travel in the same request, together with the sections they refer to; `sync` does not rewrite failed topics on its own. `validate_sections()` requires each anchor exactly once with a heading, summary, feedback, points, tools and tags.
 2. **Synthesize.** One `synthesize` request turns the sections into the topic's opening recommendation and display title. It receives the same feedback and the previous opening, so it can correct its own statements. `check_synthesis()` requires exactly one item with a nonempty overview.
 3. **Render.** `render()` writes the Markdown in Python: front matter, overview, sections, source links, coverage and dates.
-4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md). `check_grade()` requires the same topic, five integer scores within the rubric maxima, a boolean `fatal`, an issue and evidence.
+4. **Grade.** One `grade` request receives the rendered draft and its source materials, scored with [evals/rubric.md](evals/rubric.md). `check_grade()` requires the same topic, five integer scores within the rubric maxima, a boolean `fatal`, an issue and a list of quotes. `check_quotes()` (`scripts/notes/evidence.py`) then looks up each quote in the source, reference or draft it cites. A quote that cannot be found is marked in the terminal and on the dashboard and is not passed to the writing stages; the scores stay as given. A quote that is found shows the words exist, not that the finding is right.
 
 | Rubric dimension | Maximum | Pass requires |
 |---|---|---|
@@ -119,7 +119,7 @@ The selected topics go through four steps one stage at a time: every topic is wr
 | `classify` | [classify-saved-post/SKILL.md](skills/classify-saved-post/SKILL.md) | codex · gpt-6-luna · medium | One decision per source with valid intent, contiguous evidence and a resolvable anchor |
 | `write` | [write-topic-note/SKILL.md](skills/write-topic-note/SKILL.md) + [intents/](skills/write-topic-note/intents) | agy · gemini-helium-medium · default | One section per anchor with heading, summary, feedback, points, tools and tags |
 | `synthesize` | [write-topic-note/synthesis.md](skills/write-topic-note/synthesis.md) | agy · gemini-helium-high · default | One overview for the topic |
-| `grade` | [evals/rubric.md](evals/rubric.md) | claude · claude-sonnet-5-5 · medium | Five integer scores within their maxima, a boolean `fatal`, evidence and issue |
+| `grade` | [evals/rubric.md](evals/rubric.md) | claude · claude-sonnet-5-5 · medium | Five integer scores within their maxima, a boolean `fatal`, an issue and a list of source and quote pairs |
 
 `stage_instructions(role, payload)` in `scripts/models/providers.py` is the only place instruction text is assembled. Each instruction file starts with a `> **Pipeline:**` line naming the stage that reads it and the function that validates its output; that line is removed before sending, so it never changes prompts, cache keys or draft signatures. For `write` it appends the intent files for the intents in the payload, or all four when there is no payload (used for draft signatures).
 

@@ -205,7 +205,9 @@ MESSAGES = {
     '通過': 'Passed', '未通過': 'Failed', '## {n}．{t}': '## {n}. {t}', '貼文 ID：`': 'Post ID: `', '初判：': 'First decision: ',
     '目前判定：': 'Current decision: ', '引用原文：': 'Quoted evidence: ', '原文（{0}）：': 'Original text ({0}):',
     '評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：': 'Grade (fidelity / technical detail / AI checks / synthesis and sorting / clarity): ',
-    '評分意見：': "Grader's comment: ", '評分依據：': 'Grading evidence: ', '[原文連結](': '[Original post](',
+    '評分意見：': "Grader's comment: ", '評分依據：': 'Grading evidence:',
+    '「{quote}」（{source}）': '"{quote}" ({source})', '：找不到這段引文': ': quote not found',
+    '評分引用了 {count} 段找不到的文字，先到驗收頁核對，再決定是否採信': 'The grade cites {count:quote|quotes} that cannot be found; check the dashboard before relying on it', '[原文連結](': '[Original post](',
 
     # Publish
     '評分未通過，執行 spw rewrite 重寫': 'failed grading; run spw rewrite',

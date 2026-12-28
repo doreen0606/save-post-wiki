@@ -1,7 +1,7 @@
 from scripts.i18n import listing, tr
 from scripts.progress import done, heading, progress, warn
 from scripts.ui import live, pad, paint, width, wrap
-from scripts.notes.evidence import attach
+from scripts.notes.evidence import attach, check_quotes, missing_quotes, quote_lines, trusted_grade
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.usage import STAGES, evidence_report
 from collections import defaultdict
@@ -73,7 +73,7 @@ def check_synthesis(items):
 
 
 def check_grade(items, topic):
-    """One item for this topic with five in-range integer scores, a boolean fatal flag, an issue and evidence."""
+    """One item for this topic with five in-range integer scores, a boolean fatal flag, an issue and a list of quotes."""
     if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
         raise ValueError('Grader must return exactly one item.')
     grade = items[0]
@@ -83,8 +83,12 @@ def check_grade(items, topic):
     if not (isinstance(scores, list) and len(scores) == len(SCORE_MAXIMA)
             and all(type(x) is int and 0 <= x <= top for x, top in zip(scores, SCORE_MAXIMA))):
         raise ValueError('Grade scores must be five integers within the rubric maxima.')
-    if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str) or 'evidence' not in grade:
-        raise ValueError('Grade needs fatal, issue and evidence.')
+    if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str):
+        raise ValueError('Grade needs fatal and issue.')
+    evidence = grade.get('evidence')
+    if not isinstance(evidence, list) or not all(
+            isinstance(item, dict) and all(isinstance(item.get(key), str) for key in ('source', 'quote')) for item in evidence):
+        raise ValueError('Grade evidence must be a list of source and quote pairs.')
     return items
 
 
@@ -227,7 +231,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     # Only these rewrites correct an existing version; changed posts or settings start afresh.
     revising={t for t in selected if traces[t]['trigger'] in ('failed-grade revision','reader feedback')}
     def note_feedback(topic):
-        return {'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
+        return {'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':trusted_grade(feedback.get(topic))}
     def write(child, topic):
         anchors=dict.fromkeys(e['classification']['anchor'] for e in selected[topic]) if topic in revising else ()
         previous=[prior['sections'][a] for a in anchors if a in prior['sections']]
@@ -243,15 +247,22 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     def grade(child, topic):
         result,=child.infer('grade',{'topics':[{'topic':topic,'materials':selected[topic],'draft':new_drafts[topic]}]},
                             lambda items: check_grade(items, topic))
+        result=check_quotes(result,selected[topic],new_drafts[topic])
         with child.db:
             child.audit('draft_grade', dict(child.trace, draft_digest=digest(new_drafts[topic]),
                         scores=result['scores'], passed=passed(result)))
         return result
 
+    def report_missing(count):
+        progress.info('%s%s', REASON_INDENT, tr('評分引用了 {count} 段找不到的文字，先到驗收頁核對，再決定是否採信', count=count))
+
     def report_grade(line, topic, result):
         score=tr('{line}  {0} 分', sum(result["scores"]), line=line)
+        missing=missing_quotes(result)
         if passed(result):
-            return done(score)
+            done(score)
+            if missing: report_missing(missing)
+            return
         warn(score + tr('，未通過'))
         for reason in failed_checks(result):
             progress.info('%s%s', REASON_INDENT, reason)
@@ -259,6 +270,7 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
             columns = shutil.get_terminal_size().columns - len(REASON_INDENT) - 1
             for part in wrap(tr('模型說明：') + result['issue'], max(20, columns)):
                 progress.info('%s%s', REASON_INDENT, paint(part, 'dim', live.stream))
+        if missing: report_missing(missing)
 
     written=stage('write', write, lambda line, t, w: done(tr('{line}  {0} 段', len(w), line=line)), tr('，一次處理 {DRAFT_WORKERS} 個', DRAFT_WORKERS=DRAFT_WORKERS))
     overviews=stage('synthesize', synthesize, lambda line, t, item: done(
@@ -309,7 +321,7 @@ def export_preview(lib):
         original=json.loads(original)
         details += [tr('## {n}．{t}', n=n, t=t),'',tr('貼文 ID：`')+s['id']+'`','',tr('初判：')+tr(original['intent'])+tr('／')+original['topic'],'',tr('目前判定：')+tr(d['intent'])+tr('／')+d['topic'],'',tr(d['reason']),'',tr('引用原文：')+d['evidence'],'',
                     tr('原文（{0}）：', coverage_label(s['coverage'], lib.get('language','zh-TW'))),'',*['> '+l for l in s['text'].splitlines()],'',
-                    tr('評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：')+listing(map(str,g['scores'])),'',tr('評分意見：')+g['issue'],'',tr('評分依據：')+str(g['evidence']),'',tr('[原文連結](')+s['url']+')','']
+                    tr('評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：')+listing(map(str,g['scores'])),'',tr('評分意見：')+g['issue'],'',tr('評分依據：'),'',*quote_lines(g),'',tr('[原文連結](')+s['url']+')','']
     files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}
     files[f"Evidence/{tr('模型用量')}.md"]=evidence_report(lib.db)
     files[f"Evidence/{tr('開始驗收')}.md"]='\n'.join(out+['']+details)

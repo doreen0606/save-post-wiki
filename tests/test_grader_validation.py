@@ -36,7 +36,7 @@ class PlantedErrorTests(unittest.TestCase):
     def test_a_lenient_grader_is_reported_as_missing_every_planted_error(self) -> None:
         def lenient(role, payload, routes, instructions):
             topic = payload['topics'][0]['topic']
-            return [dict(topic=topic, scores=[34, 23, 18, 13, 4], fatal=False, issue='ok', evidence='e')], {'usage': {}}
+            return [dict(topic=topic, scores=[34, 23, 18, 13, 4], fatal=False, issue='ok', evidence=[])], {'usage': {}}
         args = SimpleNamespace(stage='grade', baseline=ROUTE, candidate=ROUTE, candidate_rules=None, repeat=2)
         with patch('scripts.evaluation.compare.generate', side_effect=lenient):
             result = compare.compare(args)

@@ -26,7 +26,7 @@ class SetupRoutesTests(unittest.TestCase):
                      patch.object(setup.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '1.0.0', ''))):
             mock.start()
             self.addCleanup(mock.stop)
-        self.grade = dict(topic='Worker handoffs', scores=[1]*5, fatal=True, issue='Test', evidence='Test')
+        self.grade = dict(topic='Worker handoffs', scores=[1]*5, fatal=True, issue='Test', evidence=[])
         self.generate = patch.object(setup, 'generate')
         self.model = self.generate.start()
         self.addCleanup(self.generate.stop)
