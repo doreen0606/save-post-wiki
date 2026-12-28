@@ -258,7 +258,7 @@ class Library:
             if rule: self.put('rules',self.get('rules',[])+[rule])
             self.audit('decision',{'before':old,'after':d,'rule':rule})
 
-# Pass thresholds from evals/rubric.md: total, fidelity (score 1) and technical coverage (score 2).
+# Pass thresholds, kept out of evals/rubric.md so the grader cannot aim at them: total, fidelity (score 1) and technical coverage (score 2).
 PASS_TOTAL, PASS_FIDELITY, PASS_COVERAGE = 85, 32, 20
 
 def passed(g):

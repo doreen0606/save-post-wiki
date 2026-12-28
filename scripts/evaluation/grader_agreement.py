@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from scripts.storage.location import default_workspace
 from scripts.storage.library import clean_name, digest, passed
 
 FIELDS = ('note', 'draft', 'draft_digest', 'acceptable', 'reason')
@@ -71,7 +72,8 @@ def main() -> None:
                        ('report', 'Compare the filled-in CSV with the grades')):
         command = commands.add_parser(name, help=text)
         command.add_argument('labels', type=Path, help='The CSV file')
-        command.add_argument('--workspace', type=Path, default=Path.home() / '.save-post-wiki')
+        command.add_argument('--workspace', type=Path, default=default_workspace(),
+                             help='The workspace to read (default: the one spw uses)')
     args = parser.parse_args()
     try:
         if args.command == 'export':

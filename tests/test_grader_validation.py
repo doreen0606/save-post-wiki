@@ -53,6 +53,17 @@ class PlantedErrorTests(unittest.TestCase):
 class AgreementTests(DraftingTestCase):
     topics = ('Good', 'Lenient', 'Strict', 'Later')
 
+    def test_reads_the_workspace_saved_by_setup(self) -> None:
+        self.draft()
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'XDG_CONFIG_HOME': folder}):
+            config = Path(folder) / 'savepostwiki' / 'workspace'
+            config.parent.mkdir()
+            config.write_text(str(self.lib.path))
+            labels = Path(folder) / 'labels.csv'
+            with patch('sys.argv', ['grader_agreement', 'export', str(labels)]), contextlib.redirect_stdout(io.StringIO()):
+                grader_agreement.main()
+            self.assertEqual(len(labels.read_text(encoding='utf-8-sig').splitlines()), 5)
+
     def test_labels_are_blind_and_compared_with_the_grades(self) -> None:
         self.scores = {'Good': PASS, 'Lenient': PASS, 'Strict': FAIL, 'Later': PASS}
         self.draft()

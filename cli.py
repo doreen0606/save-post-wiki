@@ -21,6 +21,7 @@ from scripts.ui import ask, box, clip, enable_line_editing, live, pad, paint, pr
 from scripts.models.commands import add_parser as add_models_parser, route_args
 from scripts.models.presets import require_clis, requirement
 from scripts.models.errors import StageFailure
+from scripts.storage.location import default_workspace, saved_workspace, workspace_config
 from scripts.storage.library import Library, ROOT, atomic, clean_name, digest, passed
 from scripts.collection.sources import read_csv, threads_pages, x_pages
 from scripts.models import menu
@@ -379,9 +380,9 @@ def startup_language(arguments, workspace):
     return (workspace_language(workspace) if workspace else None) or DEFAULT_LANGUAGE
 
 def main():
-    config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home()/'.config')/'savepostwiki'/'workspace'
-    saved_workspace = Path(config.read_text().strip()) if config.is_file() else None
-    set_language(startup_language(sys.argv[1:], saved_workspace))
+    config = workspace_config()
+    saved = saved_workspace()
+    set_language(startup_language(sys.argv[1:], saved))
     parser=Parser(prog='spw',description=tr('把收藏的貼文整理成 Obsidian 主題筆記'))
     parser.add_argument('--workspace',type=Path,metavar=metavar('路徑'),help=tr('這次改用另一個工作區；要放在指令名稱前面'))
     commands=parser.add_subparsers(dest='command',metavar=metavar('指令'))
@@ -428,17 +429,17 @@ def main():
     args=parser.parse_args()
     if not args.command:
         helps = {action.dest: action.help for action in commands._choices_actions}
-        home(helps, saved_workspace, next_step(saved_workspace) if saved_workspace else 'setup')
+        home(helps, saved, next_step(saved) if saved else 'setup')
         return
-    default = saved_workspace or Path.home()/'.save-post-wiki'
-    default_workspace = getattr(args, 'default_workspace', None)
-    workspace = default_workspace or args.workspace or default
+    default = default_workspace()
+    new_default = getattr(args, 'default_workspace', None)
+    workspace = new_default or args.workspace or default
     if args.command == 'usage':
         if args.days < 1:
             parser.error(tr('--days 必須是正整數'))
         print(workspace_report(workspace.expanduser().resolve(), args.days, args.stage, args.details, args.last_run))
         return
-    interactive_setup = args.command == 'setup' and not (default_workspace or args.workspace or args.vault or args.language) and sys.stdin.isatty()
+    interactive_setup = args.command == 'setup' and not (new_default or args.workspace or args.vault or args.language) and sys.stdin.isatty()
     if interactive_setup:
         # Asked first so that the remaining questions use the answer.
         chosen_language = choose_language(workspace_language(default) or DEFAULT_LANGUAGE)
