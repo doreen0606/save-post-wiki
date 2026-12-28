@@ -14,4 +14,4 @@ Evaluate each supplied topic independently against its rendered draft, source ex
 
 Return one item per topic. Copy topic exactly. Provide scores as five integers in the order above, fatal as a boolean, and issue and evidence as strings in output_language (zh-TW or en), preserving verbatim evidence. Cite a source ID and the short phrase supporting each material finding. Identify the precise omission or disputed wording. When no material defect is supported, record that outcome.
 
-Set fatal to true for fabricated evidence, incorrect attribution or a proposed design presented as verified implementation. A pass requires at least 85 total, 32 fidelity and 20 technical coverage points, with no fatal finding.
+Set fatal to true for fabricated evidence, incorrect attribution or a proposed design presented as verified implementation. Score each dimension from the evidence alone; whether the note can be published is decided elsewhere.

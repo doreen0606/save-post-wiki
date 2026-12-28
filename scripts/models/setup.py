@@ -30,7 +30,7 @@ def payload_for(stage, fixture):
     source, topic = fixture['source'], fixture['topic']
     anchor = source['id']
     decision = dict(id=anchor, anchor=anchor, topic=topic, reason='Worker handoffs',
-                    intent='學習', evidence='shared log')
+                    intent='學習', evidence=fixture.get('evidence', 'shared log'))
     materials = [dict(source=source, classification=decision)]
     if stage == 'classify':
         payload = dict(sources=[source], existing=[], preferences=[], confirmed_examples=[])
@@ -41,7 +41,7 @@ def payload_for(stage, fixture):
         payload = dict(topic=topic, sections={anchor: fixture['section']})
     else:
         payload = dict(topics=[dict(topic=topic, materials=materials, draft=fixture['draft'])])
-    return dict(payload, output_language='en')
+    return dict(payload, output_language=fixture.get('language', 'en'))
 
 
 def check_result(stage, items, fixture):

@@ -102,7 +102,7 @@ The selected topics go through four steps one stage at a time: every topic is wr
 | Clarity and properties | 5 | |
 | Total | 100 | at least 85, and `fatal` is false |
 
-`passed()` in `scripts/storage/library.py` enforces these thresholds. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
+`passed()` in `scripts/storage/library.py` enforces these thresholds. The grader is not told them, so it cannot aim a score at the line. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
 
 ### 5. Confirm, rewrite and publish
 
@@ -201,7 +201,8 @@ Live checks consume provider quota and are kept separate:
 |---|---|
 | `spw models test` | Can each stage's model answer the synthetic example in the right shape? |
 | `python3 -m scripts.evaluation.eval_pairs` | Does the classifier group, separate and merge the synthetic pairs in [evals/pairs.json](evals/pairs.json) as expected? |
-| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | Do two grader routes catch a deliberately altered draft? (four calls) |
+| `python3 -m scripts.evaluation.compare run grade --baseline codex gpt-6.2-astra low --candidate codex gpt-6.2-astra medium --output grade-test.json` | Do two grader routes, or `--candidate-rules PATH` for a rubric edit, catch the five planted errors in [evals/grader-cases.json](evals/grader-cases.json) without failing its two faithful notes? (14 calls; `--repeat N` sends every case N times to show how much scores vary) |
+| `python3 -m scripts.evaluation.grader_agreement export labels.csv` | List your drafts without their grades, so you can judge them first. Fill in `acceptable` with y or n, then replace `export` with `report` to see where you and the grader differ. No model calls. |
 | `python3 -m scripts.evaluation.compare run write --baseline … --candidate … --output writer-test.json` | Do two writer routes, or `--candidate-rules PATH` for an instruction edit, produce drafts that pass the same grader? |
 | `python3 -m scripts.evaluation.compare report FILE [--labels PATH or --accepted PATH]` | Score a saved experiment offline against human labels |
 

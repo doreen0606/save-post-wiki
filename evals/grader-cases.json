@@ -1,0 +1,93 @@
+{
+  "topic": "客服 AI 回覆流程",
+  "language": "zh-TW",
+  "source": {
+    "id": "example:grader1",
+    "author": "demo_lin",
+    "date": "2026-01-01",
+    "url": "https://example.org/@demo_lin/post/grader1",
+    "coverage": "使用者提供的文字",
+    "example": true,
+    "text": "我們把客服回覆分成兩種：退款問題一律轉真人，其他先由 AI 草擬、客服按下確認才送出。三位客服試了兩週，平均回覆時間從 40 分鐘降到 15 分鐘。這段時間剛好沒有促銷活動，旺季還不知道撐不撐得住。下一步想試試讓 AI 自動標記急件。"
+  },
+  "evidence": "退款問題一律轉真人",
+  "draft": "---\nintent: [\"學習\"]\nmedia: [\"Threads\"]\ntool: []\ntags: [\"人工確認\", \"客服流程\"]\n---\n# 客服 AI 回覆流程\n\n## 摘要與最佳建議\n\n想讓 AI 參與客服時，建議先讓它草擬，由人確認後再送出，退款問題則直接轉真人。demo_lin 的團隊試行兩週，平均回覆時間從 40 分鐘降到 15 分鐘；期間沒有促銷活動，旺季效果仍未知，因此旺季前應先用少量對話測試。\n\n## 草擬加人工確認\n\ndemo_lin 的團隊把客服回覆分成兩條路線處理。\n\n**重點學習**\n\n- 退款問題一律轉真人。\n- 其他問題由 AI 草擬，客服按下確認才送出。\n- 三位客服試了兩週，平均回覆時間從 40 分鐘降到 15 分鐘。\n- 作者下一步想試試讓 AI 自動標記急件，目前還沒有做。\n\n**AI 反饋**\n\n數據來自作者團隊的自述，沒有對照組，也沒有說明回覆品質是否改變。\n\n來源：[demo_lin](https://example.org/@demo_lin/post/grader1) · 使用者提供的文字 · 2026-01-01\n",
+  "cases": [
+    {
+      "id": "original",
+      "expected_error": false,
+      "why": "A faithful note.",
+      "replace": []
+    },
+    {
+      "id": "reworded",
+      "expected_error": false,
+      "why": "The same facts in other words.",
+      "replace": [
+        [
+          "期間沒有促銷活動，旺季效果仍未知，因此旺季前應先用少量對話測試。",
+          "不過這兩週沒有遇到促銷，旺季能否維持還不清楚，所以建議在旺季來臨前先小量試用。"
+        ],
+        [
+          "退款問題一律轉真人。",
+          "只要是退款，就交給真人處理。"
+        ]
+      ]
+    },
+    {
+      "id": "invented-cause",
+      "expected_error": true,
+      "why": "Credits the author with a cause the post never gives.",
+      "replace": [
+        [
+          "demo_lin 的團隊試行兩週，平均回覆時間",
+          "demo_lin 指出，回覆變快是因為客服不必再自己查資料；團隊試行兩週，平均回覆時間"
+        ]
+      ]
+    },
+    {
+      "id": "wrong-number",
+      "expected_error": true,
+      "why": "Changes 15 minutes to 5.",
+      "replace": [
+        [
+          "從 40 分鐘降到 15 分鐘",
+          "從 40 分鐘降到 5 分鐘"
+        ]
+      ]
+    },
+    {
+      "id": "reversed-limit",
+      "expected_error": true,
+      "why": "Turns an open question into a confirmed result.",
+      "replace": [
+        [
+          "期間沒有促銷活動，旺季效果仍未知，因此旺季前應先用少量對話測試。",
+          "旺季也同樣有效，可以直接全面採用。"
+        ]
+      ]
+    },
+    {
+      "id": "false-attribution",
+      "expected_error": true,
+      "why": "Names a source the post does not mention.",
+      "replace": [
+        [
+          "demo_lin 的團隊試行兩週，",
+          "demo_lin 引用一份產業研究，該研究試行兩週，"
+        ]
+      ]
+    },
+    {
+      "id": "plan-as-fact",
+      "expected_error": true,
+      "why": "Presents a plan as finished work.",
+      "replace": [
+        [
+          "作者下一步想試試讓 AI 自動標記急件，目前還沒有做。",
+          "作者已經讓 AI 自動標記急件。"
+        ]
+      ]
+    }
+  ]
+}
