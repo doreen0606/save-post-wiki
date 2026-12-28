@@ -56,7 +56,9 @@ class MetricsTests(unittest.TestCase):
 
     def test_metrics_is_hidden_from_help(self):
         out = io.StringIO()
-        with patch('sys.argv', ['spw', '-h']), contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+        # A temporary configuration folder, so the reader's own language does not carry over to other tests.
+        with tempfile.TemporaryDirectory() as config, patch.dict('os.environ', XDG_CONFIG_HOME=config), \
+                patch('sys.argv', ['spw', '-h']), contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
             cli.main()
         self.assertNotIn('metrics', out.getvalue())
 
