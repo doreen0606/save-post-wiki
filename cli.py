@@ -216,9 +216,11 @@ def publishable(lib, topics, grades):
     pending={}
     for s,d,c in lib.rows():
         if d and not s['example'] and s['text'] and not c: pending[d['topic']]=pending.get(d['topic'],0)+1
+    held=lib.get('preview',{}).get('held',{})
     ready,waiting=[],{}
     for topic in topics:
         if not passed(grades[topic]): waiting[topic]=tr('評分未通過，執行 spw rewrite 重寫')
+        elif topic in held: waiting[topic]=tr('依你的意見重寫的新版未通過評分，執行 spw rewrite 再試一次')
         elif topic in pending: waiting[topic]=tr('還有 {0} 則貼文未確認，執行 spw confirm', pending[topic])
         else: ready.append(topic)
     return ready,waiting
@@ -267,7 +269,7 @@ def next_step(workspace):
     if not rows: return 'sync'
     if not all(c for (c,) in rows): return 'confirm'
     preview=json.loads(settings.get('preview','{}'))
-    if json.loads(settings.get('draft_pending','false')) or not all(passed(g) for g in preview.get('grades',{}).values()):
+    if json.loads(settings.get('draft_pending','false')) or preview.get('held') or not all(passed(g) for g in preview.get('grades',{}).values()):
         return 'rewrite'
     if approved and json.loads(approved[0]).get('fingerprint')==preview.get('fingerprint'): return 'sync'
     return 'publish'

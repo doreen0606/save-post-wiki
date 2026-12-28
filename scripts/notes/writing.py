@@ -1,6 +1,6 @@
 from scripts.i18n import listing, tr
 from scripts.progress import done, heading, progress, warn
-from scripts.ui import live, pad, paint, width, wrap
+from scripts.ui import live, pad, paint, short_path, width, wrap
 from scripts.notes.evidence import attach, check_quotes, missing_quotes, quote_lines, trusted_grade
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.usage import STAGES, evidence_report
@@ -174,11 +174,16 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     if not topics: raise ValueError(tr('還沒有已分類的貼文，請先執行 spw sync。'))
     prior=lib.get('preview',{})
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
+    # Rewrites that a reader asked for but that failed grading, while the version that passed stayed in place.
+    held={t:h for t,h in prior.get('held',{}).items() if t in topics}
+    if repair: feedback.update({t:h['grade'] for t,h in held.items()})
     versions={r:[lib.routes[r],stage_instructions(r)] for r in ('write','synthesize','grade')}
     user_feedback=lib.get('writing_feedback',{})
     temporary=lib.get('one_time_feedback',{})
     language=lib.get('language','zh-TW')
     signatures={t:digest([es,versions,language,user_feedback.get(t,[])]) for t,es in topics.items()}
+    # Two grades of a topic are comparable while its posts, the language and the grader stay the same.
+    comparable={t:digest([es,language,versions['grade']]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
     requested = feedback.keys() | {t for t in selected if temporary.get(t, [])}
     redrafts = [t for t in selected if t in prior.get('drafts', {}) and t not in requested]
@@ -234,13 +239,16 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
         return {'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':trusted_grade(feedback.get(topic))}
     def write(child, topic):
         anchors=dict.fromkeys(e['classification']['anchor'] for e in selected[topic]) if topic in revising else ()
-        previous=[prior['sections'][a] for a in anchors if a in prior['sections']]
+        assessed=held[topic]['sections'] if topic in held else prior.get('sections',{})
+        previous=[assessed[a] for a in anchors if a in assessed]
         return draft_sections(child,{topic:selected[topic]},note_feedback(topic),previous)
     def synthesize(child, topic):
         payload={'topic':topic,'sections':written[topic]}
         comments=note_feedback(topic)
         if comments['reader'] or comments['grader']: payload['feedback']=comments
-        if topic in revising and topic in prior['abstracts']:
+        if topic in revising and topic in held:
+            payload['previous']={k:held[topic][k] for k in ('overview','display_title')}
+        elif topic in revising and topic in prior['abstracts']:
             payload['previous']={'overview':prior['abstracts'][topic],'display_title':prior['titles'].get(topic,topic)}
         item,=child.infer('synthesize',payload,check_synthesis)
         return item
@@ -276,19 +284,30 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     overviews=stage('synthesize', synthesize, lambda line, t, item: done(
         (line + (tr('  標題：{0}', item["display_title"]) if item.get('display_title') not in (None, '', t) else '')).rstrip()))
     new_drafts={}
+    new_titles={t:item.get('display_title') or t for t,item in overviews.items()}
     for topic, materials in selected.items():
-        item=overviews[topic]
-        titles[topic]=item.get('display_title') or topic
-        abstracts[topic]=item['overview']
-        new_drafts[topic]=render(titles[topic],materials,written[topic],item['overview'],language)
+        new_drafts[topic]=render(new_titles[topic],materials,written[topic],overviews[topic]['overview'],language)
     graded=stage('grade', grade, report_grade)
+    def keeps_passing_version(topic):
+        return (not passed(graded[topic]) and topic in grades and passed(grades[topic])
+                and prior.get('comparable',{}).get(topic)==comparable[topic])
     for topic in selected:
+        if keeps_passing_version(topic):
+            rejected=lib.path/'rejected-drafts'/(clean_name(topic)+'.md')
+            atomic(rejected,new_drafts[topic])
+            warn(tr('「{topic}」的新版未通過評分，保留原本 {0} 分的版本；新版存到：{1}', sum(grades[topic]['scores']), short_path(rejected), topic=topic))
+            if topic in held or traces[topic]['trigger']=='reader feedback':
+                held[topic]={'grade':graded[topic],'sections':written[topic],'overview':overviews[topic]['overview'],'display_title':new_titles[topic]}
+            continue
+        held.pop(topic,None)
+        titles[topic]=new_titles[topic]
+        abstracts[topic]=overviews[topic]['overview']
         draft_versions[topic]=traces[topic]['version']
         sections.update(written[topic])
         drafts[topic]=new_drafts[topic]
         grades[topic]=graded[topic]
     if set(grades)!=set(topics): raise ValueError(tr('評分結果和主題對不上，請再執行一次 spw rewrite。'))
-    preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    preview={'held':held,'comparable':comparable,'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
         lib.put('draft_pending',False)

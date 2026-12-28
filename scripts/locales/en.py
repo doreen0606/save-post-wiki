@@ -211,6 +211,8 @@ MESSAGES = {
 
     # Publish
     '評分未通過，執行 spw rewrite 重寫': 'failed grading; run spw rewrite',
+    '依你的意見重寫的新版未通過評分，執行 spw rewrite 再試一次': 'the version rewritten from your feedback failed grading; run spw rewrite to try again',
+    '「{topic}」的新版未通過評分，保留原本 {0} 分的版本；新版存到：{1}': 'The new version of "{topic}" failed grading, so the version with {0} points stays; the new one was saved to: {1}',
     '還有 {0} 則貼文未確認，執行 spw confirm': '{0:post|posts} not confirmed; run spw confirm',
     '還有意見尚未套用，請先執行 spw rewrite。': 'Some feedback has not been applied. Run spw rewrite first.',
     '還沒有可發布的筆記，請先執行 spw sync。': 'There are no notes to publish yet. Run spw sync first.',

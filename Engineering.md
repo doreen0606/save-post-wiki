@@ -102,7 +102,7 @@ The selected topics go through four steps one stage at a time: every topic is wr
 | Clarity and properties | 5 | |
 | Total | 100 | at least 85, and `fatal` is false |
 
-`passed()` in `scripts/storage/library.py` enforces these thresholds. The grader is not told them, so it cannot aim a score at the line. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
+`passed()` in `scripts/storage/library.py` enforces these thresholds. The grader is not told them, so it cannot aim a score at the line. When a rewrite fails but the current version passed, `make_preview()` keeps the current one, provided the posts, language and grader are unchanged, since other grades are not comparable. The rejected draft goes to `rejected-drafts/`. If a reader comment caused the rewrite, `preview.held` keeps the rejected version and its grade: the topic is not published, and the next `rewrite` corrects that version. `export_preview()` writes the drafts and `review/Evidence/開始驗收.md` to the workspace; review files that are no longer produced and were not edited move to `review-history/`.
 
 ### 5. Confirm, rewrite and publish
 
@@ -170,7 +170,7 @@ Routes come from the workspace's `routes.json`, written whenever a choice passes
 | `rules` | `confirm --rule` | Future classification requests and the approval record |
 | `writing_feedback`, `one_time_feedback` | `rewrite N "…"` | Writer requests and topic signatures |
 | `draft_pending` | `rewrite N "…"`; cleared by `make_preview()` | Blocks approval until drafts are refreshed |
-| `preview` | `make_preview()` | Sections, overviews, drafts, grades, signatures and fingerprint |
+| `preview` | `make_preview()` | Sections, overviews, drafts, grades, signatures, fingerprint and rejected rewrites (`held`) |
 | `review_files` | `export_preview()` | Hashes that detect manual edits to review files |
 | `published:<destination>`, `vault` | `publish()` | Hashes that detect manual edits in the vault; remembered destination |
 | `language` | `setup` | Note language sent as `output_language` |
