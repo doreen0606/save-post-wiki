@@ -210,6 +210,7 @@ def sync(lib,args):
             return
         make_preview(lib, allow_redraft=args.allow_redraft, command='sync')
     draft_summary(lib, tr('同步完成'), [(tr('新增收藏'), tr('{added} 則', added=added))])
+    report_incomplete(lib,'sync')
 
 def publishable(lib, topics, grades):
     """Split topics into those ready to publish and the reason each other one waits."""
@@ -217,9 +218,11 @@ def publishable(lib, topics, grades):
     for s,d,c in lib.rows():
         if d and not s['example'] and s['text'] and not c: pending[d['topic']]=pending.get(d['topic'],0)+1
     held=lib.get('preview',{}).get('held',{})
+    incomplete=lib.get('preview',{}).get('incomplete',{})
     ready,waiting=[],{}
     for topic in topics:
-        if not passed(grades[topic]): waiting[topic]=tr('評分未通過，執行 spw rewrite 重寫')
+        if topic in incomplete or topic not in grades: waiting[topic]=tr('上次沒有完成，執行 spw rewrite 繼續')
+        elif not passed(grades[topic]): waiting[topic]=tr('評分未通過，執行 spw rewrite 重寫')
         elif topic in held: waiting[topic]=tr('依你的意見重寫的新版未通過評分，執行 spw rewrite 再試一次')
         elif topic in pending: waiting[topic]=tr('還有 {0} 則貼文未確認，執行 spw confirm', pending[topic])
         else: ready.append(topic)
@@ -227,14 +230,24 @@ def publishable(lib, topics, grades):
 
 def draft_summary(lib, title, rows=()):
     """After drafting: how many topics passed grading, where to read them, and what to run next."""
-    grades=lib.get('preview',{}).get('grades',{})
+    preview=lib.get('preview',{})
+    incomplete=preview.get('incomplete',{})
+    grades={t:g for t,g in preview.get('grades',{}).items() if t not in incomplete}
     topics=groups(lib,examples=False)
     failed=[t for t in topics if t in grades and not passed(grades[t])]
     line=tr('{0} 篇通過評分', sum(1 for t in topics if t in grades)-len(failed))
     if failed: line+=tr('，{0} 篇未通過（{1}，可用 spw rewrite 重寫）', len(failed), listing(failed))
+    unfinished=[t for t in topics if t in incomplete]
+    if unfinished: line+=tr('，{0} 篇未完成（{1}）', len(unfinished), listing(unfinished))
     unconfirmed=sum(1 for s,d,c in lib.rows() if d and not s['example'] and s['text'] and not c)
     rows=[*rows, (tr('草稿'), line), (tr('待確認'), tr('{unconfirmed} 則貼文', unconfirmed=unconfirmed)), (tr('驗收頁'), short_path(export_preview(lib)))]
     run_summary(title, rows, unconfirmed)
+
+def report_incomplete(lib, command):
+    """After the finished notes are saved and summarized, end with the reasons the others stopped."""
+    reasons=[r for r in dict.fromkeys(lib.get('preview',{}).get('incomplete',{}).values()) if r]
+    if reasons:
+        with resumable(command): raise StageFailure('\n'.join(reasons))
 
 def choose_language(current):
     """Pick the interface and note language with arrow keys, or by typing when there is no full terminal."""
@@ -269,7 +282,7 @@ def next_step(workspace):
     if not rows: return 'sync'
     if not all(c for (c,) in rows): return 'confirm'
     preview=json.loads(settings.get('preview','{}'))
-    if json.loads(settings.get('draft_pending','false')) or preview.get('held') or not all(passed(g) for g in preview.get('grades',{}).values()):
+    if json.loads(settings.get('draft_pending','false')) or preview.get('held') or preview.get('incomplete') or not all(passed(g) for g in preview.get('grades',{}).values()):
         return 'rewrite'
     if approved and json.loads(approved[0]).get('fingerprint')==preview.get('fingerprint'): return 'sync'
     return 'publish'
@@ -520,6 +533,7 @@ def main():
                 lib.classify()
                 make_preview(lib,repair=True,allow_redraft=args.allow_redraft)
             draft_summary(lib, tr('重寫完成'))
+            report_incomplete(lib,'rewrite')
         elif args.command=='metrics': metrics(lib,args.switch)
         elif args.command=='publish':
             vault=args.vault or lib.get('vault')

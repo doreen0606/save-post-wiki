@@ -2,6 +2,10 @@
 from scripts.i18n import tr
 
 COMMAND = 'spw'
+# Parts of provider errors that end every later request too, so a run stops instead of repeating them.
+BLOCKING = ('Install the', 'Sign in', 'Select a supported effort', 'account access', 'model identifier', 'quota')
+# Parts of provider errors that a second attempt often clears. Timeouts are left out: another try could take minutes.
+PASSING = ('unreadable response', 'items array', 'Invalid stage output', 'connection', 'exited with status')
 
 
 def explain(stage, route, error, retry=None):
@@ -33,6 +37,11 @@ def explain(stage, route, error, retry=None):
 class StageFailure(RuntimeError):
     """A model stage failed; the message says which stage, for what, why and what to do."""
 
+    def __init__(self, message, error=''):
+        super().__init__(message)
+        self.blocking = any(part in error for part in BLOCKING)
+        self.passing = any(part in error for part in PASSING)
+
 
 def stage_failure(stage, route, subject, error, saved=None):
     from scripts.models.usage import STAGES
@@ -40,4 +49,4 @@ def stage_failure(stage, route, subject, error, saved=None):
     lines = [tr('{0}失敗（{subject}）：{reason}。', STAGES.get(stage, stage), subject=subject, reason=reason), f'→ {fix}']
     if saved:
         lines.append(tr('模型的原始回應已存到：{saved}', saved=saved))
-    return StageFailure('\n'.join(lines))
+    return StageFailure('\n'.join(lines), error)

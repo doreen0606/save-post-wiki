@@ -211,6 +211,11 @@ MESSAGES = {
 
     # Publish
     '評分未通過，執行 spw rewrite 重寫': 'failed grading; run spw rewrite',
+    '上次沒有完成，執行 spw rewrite 繼續': 'the last run did not finish it; run spw rewrite to continue',
+    '，{0} 篇未完成（{1}）': ', {0} unfinished ({1})',
+    '{line}  失敗，其他主題會繼續': '{line}  failed; the other topics continue',
+    '{line}  失敗，停止產生其餘草稿': '{line}  failed; the remaining drafts are not started',
+    '{0}（{1}）沒有得到可用的回應，自動重試一次': '{0} ({1}) got no usable reply; trying once more',
     '依你的意見重寫的新版未通過評分，執行 spw rewrite 再試一次': 'the version rewritten from your feedback failed grading; run spw rewrite to try again',
     '「{topic}」的新版未通過評分，保留原本 {0} 分的版本；新版存到：{1}': 'The new version of "{topic}" failed grading, so the version with {0} points stays; the new one was saved to: {1}',
     '還有 {0} 則貼文未確認，執行 spw confirm': '{0:post|posts} not confirmed; run spw confirm',

@@ -8,13 +8,13 @@ from uuid import uuid4
 from pathlib import Path
 
 from scripts.i18n import tr
-from scripts.progress import done, heading
+from scripts.progress import done, heading, progress
 from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate, stage_instructions
 from scripts.models.presets import load_routes
-from scripts.models.errors import stage_failure
+from scripts.models.errors import StageFailure, stage_failure
 from scripts.models.usage import STAGES
 
 def encode(obj):
@@ -148,7 +148,16 @@ class Library:
         ).fetchone())
 
     def infer(self,role,payload,check=None):
-        """Cache only replies that pass check(items); a cached reply that fails it is requested again."""
+        """Cache only replies that pass check(items); a fault that often passes is tried again once."""
+        try:
+            return self.request(role,payload,check)
+        except StageFailure as exc:
+            if not exc.passing: raise
+            progress.info('%s', tr('{0}（{1}）沒有得到可用的回應，自動重試一次', STAGES.get(role,role), self.subject(role,payload)))
+        return self.request(role,payload,check)
+
+    def request(self,role,payload,check=None):
+        """Return a cached reply that still passes check(items), or send the request."""
         payload = dict(payload, output_language=self.get('language','zh-TW'))
         instructions = stage_instructions(role, payload)
         key=digest([role,self.routes[role],instructions,payload])
