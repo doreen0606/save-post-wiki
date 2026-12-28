@@ -2,9 +2,11 @@
 import argparse
 import contextlib
 import io
+import os
 import re
 import shlex
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -42,7 +44,9 @@ def parse(command):
         raise Parsed(original(self, *args, **kwargs))
 
     err = io.StringIO()
-    with patch.object(sys, 'argv', shlex.split(command)), \
+    # An empty config folder keeps the reader's own workspace, and its language, out of the tests.
+    with tempfile.TemporaryDirectory() as config, patch.dict(os.environ, XDG_CONFIG_HOME=config), \
+            patch.object(sys, 'argv', shlex.split(command)), \
             patch.object(argparse.ArgumentParser, 'parse_args', stop_after_parsing), \
             contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
         try:
