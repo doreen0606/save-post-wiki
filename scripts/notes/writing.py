@@ -1,14 +1,16 @@
 from scripts.i18n import listing, tr
 from scripts.progress import done, heading, progress, warn
-from scripts.ui import live, pad, paint, width, wrap
-from scripts.notes.evidence import attach
+from scripts.ui import live, pad, paint, short_path, width, wrap
+from scripts.notes.evidence import attach, check_quotes, missing_quotes, quote_lines, quotes, trusted_grade
 from scripts.notes.note_tags import normalize_tag
 from scripts.models.usage import STAGES, evidence_report
 from collections import defaultdict
+from threading import Event
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import shutil
 import sys
+from scripts.models.errors import StageFailure
 from scripts.models.providers import stage_instructions
 from scripts.storage.library import Library, atomic, clean_name, digest, encode, failed_checks, passed, topic_key
 
@@ -26,8 +28,11 @@ def groups(lib, examples=True):
     return by_topic
 
 
-def draft_sections(lib, topics, feedback=None):
-    """Write every section of the given topics in one request; each section carries its intent."""
+def draft_sections(lib, topics, feedback=None, previous=None):
+    """Write every section of the given topics in one request; each section carries its intent.
+
+    `previous` holds the sections that the feedback is about.
+    """
     inputs=[]
     for topic, entries in topics.items():
         by_anchor=defaultdict(list)
@@ -35,7 +40,9 @@ def draft_sections(lib, topics, feedback=None):
         inputs.extend({'topic':topic,'anchor':anchor,'materials':parts} for anchor,parts in by_anchor.items())
     if not inputs: return {}
     check=lambda items: validate_sections(items, {i['anchor'] for i in inputs})
-    return check(lib.infer('write',{'sections':inputs,'feedback':feedback or {}},check))
+    payload={'sections':inputs,'feedback':feedback or {}}
+    if previous: payload['previous']=previous
+    return check(lib.infer('write',payload,check))
 
 
 def validate_sections(items, expected):
@@ -68,7 +75,7 @@ def check_synthesis(items):
 
 
 def check_grade(items, topic):
-    """One item for this topic with five in-range integer scores, a boolean fatal flag, an issue and evidence."""
+    """One item for this topic with five in-range integer scores, a boolean fatal flag, an issue and a list of quotes."""
     if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
         raise ValueError('Grader must return exactly one item.')
     grade = items[0]
@@ -78,8 +85,10 @@ def check_grade(items, topic):
     if not (isinstance(scores, list) and len(scores) == len(SCORE_MAXIMA)
             and all(type(x) is int and 0 <= x <= top for x, top in zip(scores, SCORE_MAXIMA))):
         raise ValueError('Grade scores must be five integers within the rubric maxima.')
-    if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str) or 'evidence' not in grade:
-        raise ValueError('Grade needs fatal, issue and evidence.')
+    if type(grade.get('fatal')) is not bool or not isinstance(grade.get('issue'), str):
+        raise ValueError('Grade needs fatal and issue.')
+    if quotes(grade) is None:
+        raise ValueError('Grade evidence must be a list of source and quote pairs.')
     return items
 
 
@@ -165,11 +174,16 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
     if not topics: raise ValueError(tr('還沒有已分類的貼文，請先執行 spw sync。'))
     prior=lib.get('preview',{})
     feedback={t:g for t,g in prior.get('grades',{}).items() if not passed(g)} if repair else {}
+    # Rewrites that a reader asked for but that failed grading, while the version that passed stayed in place.
+    held={t:h for t,h in prior.get('held',{}).items() if t in topics}
+    if repair: feedback.update({t:h['grade'] for t,h in held.items()})
     versions={r:[lib.routes[r],stage_instructions(r)] for r in ('write','synthesize','grade')}
     user_feedback=lib.get('writing_feedback',{})
     temporary=lib.get('one_time_feedback',{})
     language=lib.get('language','zh-TW')
     signatures={t:digest([es,versions,language,user_feedback.get(t,[])]) for t,es in topics.items()}
+    # Two grades of a topic are comparable while its posts, the language and the grader stay the same.
+    comparable={t:digest([es,language,versions['grade']]) for t,es in topics.items()}
     selected={t:es for t,es in topics.items() if t in feedback or temporary.get(t,[])!=prior.get('applied_feedback',{}).get(t,[]) or signatures[t]!=prior.get('signatures',{}).get(t)}
     requested = feedback.keys() | {t for t in selected if temporary.get(t, [])}
     redrafts = [t for t in selected if t in prior.get('drafts', {}) and t not in requested]
@@ -179,6 +193,10 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
             lib.audit('preview_reuse', dict(lib.trace, topic=topic, version=prior.get('versions', {}).get(topic)))
     if not selected and prior.get('fingerprint')==fingerprint(lib):
         progress.info(tr('✓ 草稿已是最新版本'))
+        if prior.get('incomplete'):
+            # An earlier failure that this run does not retry must not be reported again.
+            prior=dict(prior,incomplete={})
+            with lib.db: lib.put('preview',prior)
         return prior
     sections=dict(prior.get('sections',{}))
     grades={t:g for t,g in prior.get('grades',{}).items() if t in topics}
@@ -200,43 +218,84 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
         for topic in selected: lib.audit('draft_start', traces[topic])
     topic_width = max(map(width, selected), default=0)
 
+    # Topics that did not finish, with the reason; empty for those a blocking failure left unstarted.
+    incomplete={}
+    blocked=Event()
+
     def stage(role, work, report, note=''):
-        """Run one stage for every selected topic, DRAFT_WORKERS at a time, reporting each as it finishes."""
-        if not selected: return {}
-        heading(tr('{0} · {1} 個主題{note}', STAGES[role], len(selected), note=note))
+        """Run one stage for every topic still going, DRAFT_WORKERS at a time, reporting each as it finishes."""
+        active=[t for t in selected if t not in incomplete]
+        if blocked.is_set(): incomplete.update(dict.fromkeys(active,''))
+        if not active or blocked.is_set(): return {}
+        heading(tr('{0} · {1} 個主題{note}', STAGES[role], len(active), note=note))
         def task(topic):
+            if blocked.is_set(): return None
             child=Library(lib.path)
             child.trace=traces[topic]
             try: return work(child, topic)
+            except StageFailure as exc:
+                # Set here, before this worker takes the next topic.
+                if exc.blocking: blocked.set()
+                raise
             finally: child.db.close()
         results={}
         with ThreadPoolExecutor(max_workers=DRAFT_WORKERS) as pool:
-            running={pool.submit(task, topic): topic for topic in selected}
+            running={pool.submit(task, topic): topic for topic in active}
             for number, future in enumerate(as_completed(running), 1):
                 topic=running[future]
-                results[topic]=future.result()
-                counter=f'[{number:>{len(str(len(selected)))}}/{len(selected)}]'
-                report(f'{counter} {pad(topic, topic_width)}', topic, results[topic])
+                counter=f'[{number:>{len(str(len(active)))}}/{len(active)}]'
+                line=f'{counter} {pad(topic, topic_width)}'
+                try:
+                    result=future.result()
+                except StageFailure as exc:
+                    incomplete[topic]=str(exc)
+                    warn(tr('{line}  失敗，其他主題會繼續', line=line) if not exc.blocking else tr('{line}  失敗，停止產生其餘草稿', line=line))
+                    continue
+                if result is None:
+                    incomplete[topic]=''
+                    continue
+                results[topic]=result
+                report(line, topic, result)
         return results
 
+    # Only these rewrites correct an existing version; changed posts or settings start afresh.
+    revising={t for t in selected if traces[t]['trigger'] in ('failed-grade revision','reader feedback')}
+    def note_feedback(topic):
+        return {'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':trusted_grade(feedback.get(topic))}
     def write(child, topic):
-        note_feedback={'reader':user_feedback.get(topic,[])+temporary.get(topic,[]),'grader':feedback.get(topic)}
-        return draft_sections(child,{topic:selected[topic]},note_feedback)
+        anchors=dict.fromkeys(e['classification']['anchor'] for e in selected[topic]) if topic in revising else ()
+        assessed=held[topic]['sections'] if topic in held else prior.get('sections',{})
+        previous=[assessed[a] for a in anchors if a in assessed]
+        return draft_sections(child,{topic:selected[topic]},note_feedback(topic),previous)
     def synthesize(child, topic):
-        item,=child.infer('synthesize',{'topic':topic,'sections':written[topic]},check_synthesis)
+        payload={'topic':topic,'sections':written[topic]}
+        comments=note_feedback(topic)
+        if comments['reader'] or comments['grader']: payload['feedback']=comments
+        if topic in revising and topic in held:
+            payload['previous']={k:held[topic][k] for k in ('overview','display_title')}
+        elif topic in revising and topic in prior['abstracts']:
+            payload['previous']={'overview':prior['abstracts'][topic],'display_title':prior['titles'].get(topic,topic)}
+        item,=child.infer('synthesize',payload,check_synthesis)
         return item
     def grade(child, topic):
         result,=child.infer('grade',{'topics':[{'topic':topic,'materials':selected[topic],'draft':new_drafts[topic]}]},
                             lambda items: check_grade(items, topic))
+        result=check_quotes(result,selected[topic],new_drafts[topic])
         with child.db:
             child.audit('draft_grade', dict(child.trace, draft_digest=digest(new_drafts[topic]),
                         scores=result['scores'], passed=passed(result)))
         return result
 
+    def report_missing(count):
+        progress.info('%s%s', REASON_INDENT, tr('評分引用了 {count} 段找不到的文字，先到驗收頁核對，再決定是否採信', count=count))
+
     def report_grade(line, topic, result):
         score=tr('{line}  {0} 分', sum(result["scores"]), line=line)
+        missing=missing_quotes(result)
         if passed(result):
-            return done(score)
+            done(score)
+            if missing: report_missing(missing)
+            return
         warn(score + tr('，未通過'))
         for reason in failed_checks(result):
             progress.info('%s%s', REASON_INDENT, reason)
@@ -244,24 +303,47 @@ def make_preview(lib, repair=False, allow_redraft=False, command='rewrite'):
             columns = shutil.get_terminal_size().columns - len(REASON_INDENT) - 1
             for part in wrap(tr('模型說明：') + result['issue'], max(20, columns)):
                 progress.info('%s%s', REASON_INDENT, paint(part, 'dim', live.stream))
+        if missing: report_missing(missing)
 
     written=stage('write', write, lambda line, t, w: done(tr('{line}  {0} 段', len(w), line=line)), tr('，一次處理 {DRAFT_WORKERS} 個', DRAFT_WORKERS=DRAFT_WORKERS))
     overviews=stage('synthesize', synthesize, lambda line, t, item: done(
         (line + (tr('  標題：{0}', item["display_title"]) if item.get('display_title') not in (None, '', t) else '')).rstrip()))
     new_drafts={}
-    for topic, materials in selected.items():
-        item=overviews[topic]
-        titles[topic]=item.get('display_title') or topic
-        abstracts[topic]=item['overview']
-        new_drafts[topic]=render(titles[topic],materials,written[topic],item['overview'],language)
+    overviews={t:item for t,item in overviews.items() if t not in incomplete}
+    new_titles={t:item.get('display_title') or t for t,item in overviews.items()}
+    for topic in overviews:
+        materials=selected[topic]
+        new_drafts[topic]=render(new_titles[topic],materials,written[topic],overviews[topic]['overview'],language)
     graded=stage('grade', grade, report_grade)
-    for topic in selected:
+    def keeps_passing_version(topic):
+        return (not passed(graded[topic]) and topic in grades and passed(grades[topic])
+                and prior.get('comparable',{}).get(topic)==comparable[topic])
+    for topic in graded:
+        if topic in incomplete: continue
+        if keeps_passing_version(topic):
+            rejected=lib.path/'rejected-drafts'/(clean_name(topic)+'.md')
+            atomic(rejected,new_drafts[topic])
+            warn(tr('「{topic}」的新版未通過評分，保留原本 {0} 分的版本；新版存到：{1}', sum(grades[topic]['scores']), short_path(rejected), topic=topic))
+            if topic in held or traces[topic]['trigger']=='reader feedback':
+                held[topic]={'grade':graded[topic],'sections':written[topic],'overview':overviews[topic]['overview'],'display_title':new_titles[topic]}
+            continue
+        held.pop(topic,None)
+        titles[topic]=new_titles[topic]
+        abstracts[topic]=overviews[topic]['overview']
         draft_versions[topic]=traces[topic]['version']
         sections.update(written[topic])
         drafts[topic]=new_drafts[topic]
         grades[topic]=graded[topic]
-    if set(grades)!=set(topics): raise ValueError(tr('評分結果和主題對不上，請再執行一次 spw rewrite。'))
-    preview={'versions':draft_versions,'feedback_digests':{t:digest(v) for t,v in user_feedback.items()},'titles':titles,'applied_feedback':temporary,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
+    if set(grades)|set(incomplete)!=set(topics): raise ValueError(tr('評分結果和主題對不上，請再執行一次 spw rewrite。'))
+    # An unfinished topic keeps its earlier records, so the next run selects it again.
+    def unless_incomplete(new, key):
+        old=prior.get(key,{})
+        return {**{t:v for t,v in new.items() if t not in incomplete}, **{t:old[t] for t in incomplete if t in old}}
+    signatures=unless_incomplete(signatures,'signatures')
+    comparable=unless_incomplete(comparable,'comparable')
+    applied=unless_incomplete(temporary,'applied_feedback')
+    feedback_digests=unless_incomplete({t:digest(v) for t,v in user_feedback.items()},'feedback_digests')
+    preview={'incomplete':incomplete,'held':held,'comparable':comparable,'versions':draft_versions,'feedback_digests':feedback_digests,'titles':titles,'applied_feedback':applied,'abstracts':abstracts,'signatures':signatures,'grades':grades,'sections':sections,'fingerprint':fingerprint(lib),'drafts':drafts}
     with lib.db:
         lib.put('preview',preview)
         lib.put('draft_pending',False)
@@ -286,15 +368,17 @@ def export_preview(lib):
     details=[]
     for n,(s,d,c) in enumerate(lib.rows(),1):
         if not d: continue
-        t=d['topic']; name=clean_name(t); g=p['grades'][t]
-        heading=p['sections'][d['anchor']]['heading']
-        out.append(f"| {n} | {tr(d['intent'])} | [[{name}#{heading}|{t}・{heading}]] | {sum(g['scores'])}/100 | {tr('已確認') if c else tr('待確認')} |")
+        t=d['topic']; name=clean_name(t); g=p['grades'].get(t); section=p['sections'].get(d['anchor'])
+        link=f"[[{name}#{section['heading']}|{t}・{section['heading']}]]" if g and section else t+tr('（{0}）', tr('尚無草稿'))
+        score=f"{sum(g['scores'])}/100" if g else '—'
+        out.append(f"| {n} | {tr(d['intent'])} | {link} | {score} | {tr('已確認') if c else tr('待確認')} |")
         original=lib.db.execute('select initial from source where id=?',(s['id'],)).fetchone()[0]
         import json
         original=json.loads(original)
         details += [tr('## {n}．{t}', n=n, t=t),'',tr('貼文 ID：`')+s['id']+'`','',tr('初判：')+tr(original['intent'])+tr('／')+original['topic'],'',tr('目前判定：')+tr(d['intent'])+tr('／')+d['topic'],'',tr(d['reason']),'',tr('引用原文：')+d['evidence'],'',
                     tr('原文（{0}）：', coverage_label(s['coverage'], lib.get('language','zh-TW'))),'',*['> '+l for l in s['text'].splitlines()],'',
-                    tr('評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：')+listing(map(str,g['scores'])),'',tr('評分意見：')+g['issue'],'',tr('評分依據：')+str(g['evidence']),'',tr('[原文連結](')+s['url']+')','']
+                    *([tr('評分（忠實／技術細節／AI 查核／整合歸類／清晰度）：')+listing(map(str,g['scores'])),'',tr('評分意見：')+g['issue'],'',tr('評分依據：'),'',*quote_lines(g),''] if g else []),
+                    tr('[原文連結](')+s['url']+')','']
     files={clean_name(t)+'.md':v for t,v in p['drafts'].items()}
     files[f"Evidence/{tr('模型用量')}.md"]=evidence_report(lib.db)
     files[f"Evidence/{tr('開始驗收')}.md"]='\n'.join(out+['']+details)

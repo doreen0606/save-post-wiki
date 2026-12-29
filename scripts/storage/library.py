@@ -8,13 +8,13 @@ from uuid import uuid4
 from pathlib import Path
 
 from scripts.i18n import tr
-from scripts.progress import done, heading
+from scripts.progress import done, heading, progress
 from scripts.models.telemetry import register
 from scripts.models.runs import prompt_metadata
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ROOT, RULES, generate, stage_instructions
 from scripts.models.presets import load_routes
-from scripts.models.errors import stage_failure
+from scripts.models.errors import StageFailure, stage_failure
 from scripts.models.usage import STAGES
 
 def encode(obj):
@@ -148,7 +148,16 @@ class Library:
         ).fetchone())
 
     def infer(self,role,payload,check=None):
-        """Cache only replies that pass check(items); a cached reply that fails it is requested again."""
+        """Cache only replies that pass check(items); a fault that often passes is tried again once."""
+        try:
+            return self.request(role,payload,check)
+        except StageFailure as exc:
+            if not exc.passing: raise
+            progress.info('%s', tr('{0}（{1}）沒有得到可用的回應，自動重試一次', STAGES.get(role,role), self.subject(role,payload)))
+        return self.request(role,payload,check)
+
+    def request(self,role,payload,check=None):
+        """Return a cached reply that still passes check(items), or send the request."""
         payload = dict(payload, output_language=self.get('language','zh-TW'))
         instructions = stage_instructions(role, payload)
         key=digest([role,self.routes[role],instructions,payload])
@@ -204,21 +213,15 @@ class Library:
             return
         if not pending: return
         heading(tr('分類 · {0} 則貼文', len(pending)))
-        existing=[{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']} for s,d,_ in rows if d and s['example']==pending[0]['example']]
-        def grams(text):
-            t=re.sub(r'\s+','',text.lower())
-            return {t[i:i+2] for i in range(len(t)-1)}
-        selected={}
-        for s in pending:
-            terms=grams(s['text'])
-            ranked=sorted(existing,key=lambda d:len(terms & grams(d['topic'])),reverse=True)
-            selected[s['id']]=ranked[:5]
+        # Every section, once: a shortlist could leave out the right topic and cause a duplicate note.
+        existing=list({d['anchor']:{'topic':d['topic'],'anchor':d['anchor'],'intent':d['intent']}
+                       for s,d,_ in rows if d and s['example']==pending[0]['example']}.values())
         confirmed = self.db.execute('select data,decision from source where confirmed=1 and decision is not null order by rowid desc limit 20').fetchall()
         examples = []
         for raw, assignment in reversed(confirmed):
             source, decision = json.loads(raw), json.loads(assignment)
             examples.append(dict(excerpt=source['text'][:240], intent=decision['intent'], topic=decision['topic']))
-        payload={'sources':pending,'existing':selected,'preferences':self.get('rules',[]),
+        payload={'sources':pending,'existing':existing,'preferences':self.get('rules',[]),
                  'confirmed_examples':examples}
         baseline=[]
         if self.get('measure_baseline',False) and self.has_preferences() and not training and incoming is None:
@@ -255,7 +258,7 @@ class Library:
             if rule: self.put('rules',self.get('rules',[])+[rule])
             self.audit('decision',{'before':old,'after':d,'rule':rule})
 
-# Pass thresholds from evals/rubric.md: total, fidelity (score 1) and technical coverage (score 2).
+# Pass thresholds, kept out of evals/rubric.md so the grader cannot aim at them: total, fidelity (score 1) and technical coverage (score 2).
 PASS_TOTAL, PASS_FIDELITY, PASS_COVERAGE = 85, 32, 20
 
 def passed(g):

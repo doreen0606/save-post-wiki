@@ -9,7 +9,7 @@ from scripts.notes.writing import check_grade, check_synthesis
 from scripts.storage import library
 from scripts.storage.library import Library
 
-GRADE = dict(topic='T', scores=[33, 22, 18, 13, 5], fatal=False, issue='ok', evidence='e')
+GRADE = dict(topic='T', scores=[33, 22, 18, 13, 5], fatal=False, issue='ok', evidence=[dict(source='a', quote='e')])
 
 
 class CheckSynthesisTests(unittest.TestCase):
@@ -30,7 +30,8 @@ class CheckGradeTests(unittest.TestCase):
 
     def test_rejects_wrong_topic_scores_or_fields(self):
         for change in (dict(topic='U'), dict(scores=[33, 22, 18, 13]), dict(scores=[36, 22, 18, 13, 5]),
-                       dict(scores=[33.0, 22, 18, 13, 5]), dict(fatal='false'), dict(issue=None)):
+                       dict(scores=[33.0, 22, 18, 13, 5]), dict(fatal='false'), dict(issue=None),
+                       dict(evidence='e'), dict(evidence=[dict(source='a')])):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 check_grade([dict(GRADE, **change)], 'T')
         with self.assertRaises(ValueError):
@@ -40,7 +41,7 @@ class CheckGradeTests(unittest.TestCase):
 class CacheTests(unittest.TestCase):
     def test_an_invalid_grade_is_not_cached_and_the_next_run_asks_again(self):
         bad = dict(GRADE, scores=[99, 0, 0, 0, 0])
-        replies = iter([([bad], {'usage': {}}), ([GRADE], {'usage': {}})])
+        replies = iter([([bad], {'usage': {}}), ([bad], {'usage': {}}), ([GRADE], {'usage': {}})])
         with tempfile.TemporaryDirectory() as folder:
             lib = Library(Path(folder))
             check = lambda items: check_grade(items, 'T')
@@ -49,7 +50,7 @@ class CacheTests(unittest.TestCase):
                     lib.infer('grade', {'topics': [{'topic': 'T'}]}, check)
                 self.assertEqual(lib.db.execute('select count(*) from cache').fetchone()[0], 0)
                 self.assertEqual(lib.infer('grade', {'topics': [{'topic': 'T'}]}, check), [GRADE])
-            self.assertEqual(generate.call_count, 2)
+            self.assertEqual(generate.call_count, 3)  # The invalid reply was tried again once.
             lib.db.close()
 
 

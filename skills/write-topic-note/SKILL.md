@@ -15,6 +15,10 @@ Return one item per anchor with anchor, heading, summary, points, feedback, tool
 - Tools lists named products or protocols used by the source. Tags lists a few reusable subject concepts. The renderer derives intent and platform from classified source data.
 - For the topic-level recommendation, apply [the synthesis contract](synthesis.md).
 
+## Revision
+
+When `feedback` is supplied, `reader` holds the reader's requests and `grader` the assessment of the last draft. Apply every reader request that concerns a section. Correct every section statement the grader disputes: remove it, or state it as the source does. When `previous` is supplied, it holds the sections that were assessed; revise them, keep the text nobody disputed, and still cover every supplied material. Comments about the opening recommendation belong to the synthesis stage. The supplied materials remain the only evidence.
+
 ## Serialization check
 
 Copy the supplied anchor exactly. Use strings for heading, summary and feedback. Use arrays of strings for points, tools and tags. Provide at least one substantive point and one topical tag. Match the length to the material: a single short post needs one to three points that do not repeat the summary. When the source names no tool, return an empty tools array. A reference supports only its stated finding: a documented transport feature cannot establish a project's measured setup time.

@@ -133,7 +133,7 @@ the author explains the risk in three sentences first.
 
 A Chromium window opens. Sign in to Threads there, then press Enter in the terminal; SavePostWiki opens your saved posts itself and keeps asking until you are signed in (type `q` to stop). SavePostWiki reads them, sorts them and writes a draft note per topic. Later runs read only posts saved since the last run. To try a small batch first, run `spw sync --limit 5`.
 
-Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: Write, Synthesize and Grade. Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command:
+Each step has its own heading: collection, sorting and the three drafting stages. Collection lists each new post with its author and first words, so you can see how far it has read. Drafting then runs three stages, each with its own heading: Write, Synthesize and Grade. Each stage handles two topics at a time; every request in progress keeps one line at the bottom with its elapsed time, and each finished topic prints a line above them. A draft that fails grading lists the rules it missed and the grader's explanation; only drafts graded in this run are listed. A box at the end shows the new posts, how many drafts passed grading, how many posts wait for confirmation and where the dashboard is, followed by the next command. If a request for one topic fails, that topic shows `failed; the other topics continue` and the rest are still finished and saved; the box counts it as unfinished, and the command ends with the reason and `spw rewrite` to continue. The whole run looks like this:
 
 ```text
 ━━ Collect saved posts · Threads ━━
@@ -180,7 +180,7 @@ Next  spw confirm  Confirm the classifications, then run spw publish
 
     spw confirm
 
-Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note.
+Lists every post with the AI's decision, without calling any model. Confirm or edit each one as in calibration; editing can also save a rule for future sorting. When a topic has several unconfirmed posts, **Confirm all N unconfirmed posts** confirms them together. The drafts and a dashboard are in the workspace at `review/Evidence/Review dashboard.md`; its Posts table numbers each post and its Notes table numbers each note. Below them, each post lists the quotes its grade relies on; **quote not found** marks one that is missing from the text it cites, so check that grade yourself.
 
 To confirm or correct one post without the list, give its post number:
 
@@ -191,7 +191,7 @@ To confirm or correct one post without the list, give its post number:
 
     spw rewrite
 
-Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again; a failed note's grade goes back to the writer.
+Choose a note from the list, type what to change and whether to keep the request for every future rewrite, then pick **Start rewriting**. The notes you commented on, plus any whose posts changed or that failed grading, are rewritten and graded again. Your comments, a failed note's grade and the previous version go to both writing stages, `write` and `synthesize`, so the opening is corrected too. If a new version fails grading but the current one passed, the current one stays and the new one goes to the workspace's `rejected-drafts` folder. This applies while the posts, note language and grading model are unchanged; otherwise the new version replaces the old one. If it came from your comment, the note waits to be published until `spw rewrite` produces a version that passes.
 
 ```text
 ? Choose a note to change, or start rewriting (↑↓ move, Enter select, q back)
@@ -215,7 +215,7 @@ Without the list, give the note number from the dashboard's Notes table; `--keep
 
     spw publish
 
-Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` ("saved posts wiki") folder in your vault, which has the same name in both languages, then lists the notes still waiting and what to run for each (`spw rewrite` for a failed grade, `spw confirm` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
+Writes each note that passed grading and whose posts you have all confirmed to the `收藏知識庫` ("saved posts wiki") folder in your vault, which has the same name in both languages, then lists the notes still waiting and what to run for each (`spw rewrite` for a failed grade, an unfinished topic or a rewrite from your comment that failed grading, `spw confirm` for unconfirmed posts). A note published earlier keeps its old version until its new draft is ready. If you edited a published note by hand, your version stays and the new proposal goes to the workspace's `conflicts` folder.
 
 ```text
 ┌─ Published ─────────────────────────────────┐
@@ -313,7 +313,7 @@ A pass means the model is reachable and answers in the expected format, not that
 | `The Chromium that this Playwright version needs is missing` | The browser for the installed Playwright is missing, usually after installing or upgrading `spw`. Run `playwright install chromium`, then `spw sync` again. |
 | sync asks `y`, `c` or `q` | No preferences yet. `y` sorts with the defaults, `c` starts calibration, `q` quits. To skip the question, use `spw sync --skip-calibrate`. |
 | `These notes were edited by hand in the vault and were not replaced` | A published note was edited by hand, so it was not replaced. The new version is in the workspace's `conflicts` folder. To publish it, copy it over the note in your vault and run `spw publish` again; turn any edits you want to keep into a request with `spw rewrite`, giving the note number and what to change. |
-| `Write failed (topic "…")` or another stage name with `failed` | A model request failed during `sync`, `rewrite` or `calibrate`. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). Collected posts and finished topics are kept: after `sync`, run `spw rewrite` to continue without collecting again; finished requests are reused, not sent again. |
+| `Write failed (topic "…")` or another stage name with `failed` | A model request failed during `sync`, `rewrite` or `calibrate`. An unusable reply or lost connection is tried once more first. The message gives the reason, what to change and where the model's raw reply was saved (`model-errors` in the workspace). The other topics are still finished and saved; only a problem that affects all of them, such as sign-in or quota, stops the rest. Collected posts are kept too: run `spw rewrite` to continue with the unfinished topics without collecting again; finished requests are reused, not sent again. |
 
 To switch an existing workspace to English, run `spw setup --language en`. The interface changes at once and no model is called. Existing drafts then have to be rewritten in the new language before you can publish: run `spw rewrite`, which uses AI requests for every topic, and check the new drafts. Titles, reasons and grades that a model already wrote stay in their original language until then.
 

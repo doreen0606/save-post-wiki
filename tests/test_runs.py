@@ -17,7 +17,7 @@ def provider(role, payload, routes, instructions):
     elif role == 'synthesize':
         items = [dict(overview='Overview')]
     else:
-        items = [dict(topic=payload['topics'][0]['topic'], scores=[35,25,20,15,5], fatal=False, issue='OK', evidence='source')]
+        items = [dict(topic=payload['topics'][0]['topic'], scores=[35,25,20,15,5], fatal=False, issue='OK', evidence=[])]
     return items, dict(usage={'input_tokens': 10, 'output_tokens': 2})
 
 
@@ -66,7 +66,8 @@ class RunsTest(unittest.TestCase):
             report = self.report()
             self.assertIn('reader feedback', report)
             self.assertIn('整份草稿重用 1', report)
-            self.assertIn('2/3 (67%)', report)
+            # The comment changes the write and synthesize requests; the unchanged draft reuses its grade.
+            self.assertIn('1/3 (33%)', report)
             self.assertNotIn('private-feedback', report)
 
     def test_legacy_interrupted_and_unfinished(self):

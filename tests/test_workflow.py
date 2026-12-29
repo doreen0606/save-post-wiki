@@ -25,7 +25,7 @@ class WorkflowTest(unittest.TestCase):
                     items=[dict(anchor=s['anchor'],heading='方法'+str(n),summary='來源摘要',points=['原文重點'],
                                 feedback=['缺少量測。'],tags=['工具','Obsidian','學習'],tools=['Obsidian']) for n,s in enumerate(payload['sections'])]
                 elif role=='synthesize': items=[dict(topic=payload['topic'],overview='先建立可驗證條件。')]
-                else: items=[dict(topic=e['topic'],scores=[35,25,20,15,5],fatal=False,issue='可回溯',evidence='原文') for e in payload['topics']]
+                else: items=[dict(topic=e['topic'],scores=[35,25,20,15,5],fatal=False,issue='可回溯',evidence=[]) for e in payload['topics']]
                 return items,dict(usage={},request_id='test',reported_model=None)
             with patch('scripts.storage.library.generate',side_effect=fake):
                 lib.classify()

@@ -13,7 +13,7 @@ from scripts.models import menu, verify_report
 from scripts.notes.intents import INTENTS
 from scripts.models.providers import ProviderFailure, ROOT, generate, stage_instructions
 from scripts.models.usage import STAGES
-from scripts.notes.writing import validate_sections
+from scripts.notes.writing import check_grade, validate_sections
 from scripts.storage.library import atomic, digest
 from scripts.models.presets import describe, load_presets, load_routes
 
@@ -30,10 +30,10 @@ def payload_for(stage, fixture):
     source, topic = fixture['source'], fixture['topic']
     anchor = source['id']
     decision = dict(id=anchor, anchor=anchor, topic=topic, reason='Worker handoffs',
-                    intent='學習', evidence='shared log')
+                    intent='學習', evidence=fixture.get('evidence', 'shared log'))
     materials = [dict(source=source, classification=decision)]
     if stage == 'classify':
-        payload = dict(sources=[source], existing={anchor: []}, preferences=[], confirmed_examples=[])
+        payload = dict(sources=[source], existing=[], preferences=[], confirmed_examples=[])
     elif stage == 'write':
         payload = dict(sections=[dict(topic=topic, anchor=anchor, materials=materials)],
                        feedback=dict(reader=[], grader=None))
@@ -41,7 +41,7 @@ def payload_for(stage, fixture):
         payload = dict(topic=topic, sections={anchor: fixture['section']})
     else:
         payload = dict(topics=[dict(topic=topic, materials=materials, draft=fixture['draft'])])
-    return dict(payload, output_language='en')
+    return dict(payload, output_language=fixture.get('language', 'en'))
 
 
 def check_result(stage, items, fixture):
@@ -60,11 +60,8 @@ def check_result(stage, items, fixture):
         fields = ('overview', 'display_title')
         valid = item.get('topic') == fixture['topic']
     else:
-        fields = ('issue', 'evidence')
-        scores = item.get('scores')
-        valid = (item.get('topic') == fixture['topic'] and type(item.get('fatal')) is bool
-                 and isinstance(scores, list) and len(scores) == 5 and
-                 all(type(s) is int and 0 <= s <= m for s, m in zip(scores, (35, 25, 20, 15, 5))))
+        check_grade(items, fixture['topic'])
+        fields, valid = ('issue',), True
     if not valid or not all(isinstance(item.get(k), str) and item[k].strip() for k in fields):
         raise ValueError('Response does not meet the stage contract.')
 

@@ -45,7 +45,7 @@ class CommandFlowTests(unittest.TestCase):
             elif role == 'synthesize':
                 item = dict(overview='Read the source')
             elif role == 'grade':
-                item = dict(topic='Panel', scores=[35,25,20,15,5], fatal=False, issue='', evidence='ntfy')
+                item = dict(topic='Panel', scores=[35,25,20,15,5], fatal=False, issue='', evidence=[])
             else:
                 self.fail(role)
             return [item], dict(usage={}, request_id='test', reported_model=None)
